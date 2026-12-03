@@ -32,4 +32,9 @@ Thumbs.db
 # Test
 coverage/
 .playwright-cli
-.kiro
+# .kiro/ se versiona: steering, specs, knowledge y skills son fuente del proyecto.
+
+# Claude Code: .claude/skills son junctions a .kiro/skills (crear con scripts/link-claude-skills.ps1)
+.claude/skills/
+.claude/settings.local.json
+.kiro/settings/.kirocrew-cli-settings.lock
