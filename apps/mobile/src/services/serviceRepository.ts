@@ -179,3 +179,20 @@ export async function setServiceActive(
     })
   );
 }
+
+/**
+ * Eliminación con soft delete (is_deleted): el servicio sale de las listas y no se
+ * borra físicamente. Para pausarlo sin quitarlo, usar setServiceActive(false).
+ */
+export async function deleteService(profile: UserProfile, serviceId: string): Promise<ServiceModel> {
+  assertCanManageServices(profile);
+  const service = await getService(profile, serviceId);
+
+  return database.write(async () =>
+    service.update((record) => {
+      assertServiceBelongsToProfile(record, profile);
+      record.isDeleted = true;
+      record.updatedAt = Date.now();
+    })
+  );
+}

@@ -13,7 +13,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const GEN = join(__dirname, '..', 'src', 'theme', 'palettes.generated.ts');
+const FILES = ['palettes.generated.ts', 'palettes.tinted.generated.ts'].map((f) =>
+  join(__dirname, '..', 'src', 'theme', f),
+);
 
 const EXPECTED_KEYS = [
   'carmelita-light', 'carmelita-dark',
@@ -30,6 +32,7 @@ function fail(msg) {
   process.exit(1);
 }
 
+for (const GEN of FILES) {
 const src = readFileSync(GEN, 'utf8');
 const objStart = src.indexOf('= {', src.indexOf('export const PALETTES'));
 const objText = src.slice(src.indexOf('{', objStart), src.lastIndexOf('} as const;') + 1);
@@ -37,7 +40,7 @@ let palettes;
 try {
   palettes = JSON.parse(objText);
 } catch (e) {
-  fail(`no se pudo parsear el objeto PALETTES: ${e.message}`);
+  fail(`no se pudo parsear el objeto PALETTES de ${GEN}: ${e.message}`);
 }
 
 const keys = Object.keys(palettes);
@@ -66,4 +69,7 @@ for (const [name, pal] of Object.entries(palettes)) {
   }
 }
 
-console.log(`OK: 14 paletas, ${reference.length} tokens cada una, todas con las mismas claves.`);
+console.log(
+  `OK: ${GEN.split(/[\\/]/).pop()}: 14 paletas, ${reference.length} tokens cada una, todas con las mismas claves.`,
+);
+}

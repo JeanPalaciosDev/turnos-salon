@@ -180,14 +180,9 @@ export default function GalleryScreen() {
           avatar={{ name: 'Rocío Fernández', colorIndex: 0 }}
           title="Rocío Fernández"
           subtitle="Última visita: 12 sep"
-          badge={{ label: 'Activo', active: true }}
-          trailing={<IconButton icon="✎" onPress={() => {}} />}
+          onMenu={() => {}}
         />
-        <ListItem
-          title="Manicura"
-          subtitle="40 min · $18,00 USD"
-          badge={{ label: 'Inactivo', active: false }}
-        />
+        <ListItem title="Manicura" subtitle="40 min · $18,00 USD" onMenu={() => {}} />
       </Section>
 
       <Section title="Listas · Home">

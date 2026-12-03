@@ -31,7 +31,14 @@
     },
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Permite importar clientes desde tu agenda."
+        }
+      ],
+      "./plugins/withWatermelonDBJSI"
     ],
     "extra": {
       "router": {

@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
+import { useBusinessSettings } from '../../../../src/business/businessSettingsRepository';
 import {
   ServiceValidationError,
   getService,
@@ -46,7 +47,8 @@ export default function ServiceEditScreen() {
   const [hours, setHours] = useState('0');
   const [minutes, setMinutes] = useState('0');
   const [price, setPrice] = useState('');
-  const [currency, setCurrency] = useState('USD');
+  // Moneda siempre igual a la base del negocio, en vivo (no la guardada en el servicio).
+  const currency = useBusinessSettings(profile)?.baseCurrency ?? 'ARS';
   const [reapplication, setReapplication] = useState('');
   const [busy, setBusy] = useState(false);
   const [isActive, setIsActive] = useState(true);
@@ -64,7 +66,6 @@ export default function ServiceEditScreen() {
         setHours(String(Math.floor(s.durationMinutes / 60)));
         setMinutes(String(s.durationMinutes % 60));
         setPrice(centsToInput(s.defaultPriceAmount));
-        setCurrency(s.defaultPriceCurrency);
         setReapplication(s.reapplicationDays !== undefined ? String(s.reapplicationDays) : '');
         setIsActive(s.isActive);
         setLoaded(true);
@@ -134,7 +135,13 @@ export default function ServiceEditScreen() {
 
         <FormGroup>
           <FormLabel label="Precio" />
-          <FieldWithSuffix value={price} onChangeText={setPrice} suffix={currency} placeholder="0,00" />
+          <FieldWithSuffix
+            value={price}
+            onChangeText={setPrice}
+            suffix={currency}
+            placeholder="0,00"
+            keyboardType="decimal-pad"
+          />
         </FormGroup>
 
         <ToggleRow label="Servicio activo" value={isActive} onValueChange={setIsActive} />

@@ -19,7 +19,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const GEN = join(__dirname, '..', 'src', 'theme', 'palettes.generated.ts');
+// Se audita la paleta que la app usa en runtime (la teñida).
+const GEN = join(__dirname, '..', 'src', 'theme', 'palettes.tinted.generated.ts');
 
 const AA_TEXT = 4.5;
 // WCAG 1.4.11: elementos no textuales que transportan información (bordes, puntos).
@@ -69,14 +70,6 @@ function buildChecks() {
  * código. Clave: "<etiqueta>|<paleta>".
  */
 const KNOWN_PENDING = new Set([
-  // Texto blanco sobre brandPrimary: falla en 6 de 7 paletas claras.
-  // Oscurecimiento mínimo calculado en .kiro/knowledge/design-audit-2026-11.md.
-  'texto del boton primario|morado-light',
-  'texto del boton primario|azul-light',
-  'texto del boton primario|rosa-light',
-  'texto del boton primario|verde-light',
-  'texto del boton primario|amarillo-light',
-  'texto del boton primario|naranja-light',
   // textMuted (#A79484) sobre blanco = 2,91:1 en los modos claros.
   ...['carmelita', 'morado', 'azul', 'rosa', 'verde', 'amarillo', 'naranja'].map(
     (c) => `placeholder sobre tarjeta|${c}-light`

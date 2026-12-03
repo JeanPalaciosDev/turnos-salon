@@ -1,15 +1,21 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
-import { observeServices } from '../../../src/services/serviceRepository';
+import { observeServices, setServiceActive } from '../../../src/services/serviceRepository';
 import type { ServiceModel } from '../../../src/database/models';
 import { useObservable } from '../../../src/lib/useObservable';
 import { AppScreen } from '../../../src/components/AppScreen';
-import { FabButton, IconButton } from '../../../src/components/atoms';
+import { FabButton } from '../../../src/components/atoms';
 import { SearchInputBar } from '../../../src/components/forms';
-import { FilterBar, ListItem, ListScreenHeader } from '../../../src/components/lists';
+import {
+  FilterBar,
+  ListItem,
+  ListScreenHeader,
+  RowActionMenu,
+  type RowAnchor,
+} from '../../../src/components/lists';
 import { createStyles } from '../../../src/theme';
 
 function formatPrice(amount: number, currency: string): string {
@@ -22,8 +28,9 @@ function formatPrice(amount: number, currency: string): string {
 
 /** Pantalla 6 — Servicios, Lista (§8.5). Conectada a datos reales. */
 export default function ServicesListScreen() {
-  const { profile } = useAuth();
+  const { profile, syncNow } = useAuth();
   const [filter, setFilter] = useState('Todos');
+  const [menu, setMenu] = useState<{ service: ServiceModel; anchor: RowAnchor } | null>(null);
   const styles = useStyles();
 
   const services = useObservable(
@@ -59,17 +66,35 @@ export default function ServicesListScreen() {
               avatar={{ name: s.name }}
               title={s.name}
               subtitle={`${s.durationMinutes} min · ${formatPrice(s.defaultPriceAmount, s.defaultPriceCurrency)}`}
-              badge={{ label: s.isActive ? 'Activo' : 'Inactivo', active: s.isActive }}
-              trailing={
-                <IconButton
-                  icon="✎"
-                  onPress={() => router.push(`/(app)/services/${s.id}/edit`)}
-                />
-              }
+              inactive={!s.isActive}
+              onMenu={(anchor) => setMenu({ service: s, anchor })}
             />
           ))
         )}
       </ScrollView>
+      <RowActionMenu
+        anchor={menu?.anchor ?? null}
+        onClose={() => setMenu(null)}
+        actions={
+          menu && profile
+            ? [
+                { label: 'Editar', onPress: () => router.push(`/(app)/services/${menu.service.id}/edit`) },
+                {
+                  label: menu.service.isActive ? 'Desactivar' : 'Activar',
+                  onPress: () =>
+                    void setServiceActive(profile, menu.service.id, !menu.service.isActive)
+                      .then(() => syncNow())
+                      .catch(() => Alert.alert('No se pudo cambiar el estado', 'Intenta de nuevo.')),
+                },
+                {
+                  label: 'Eliminar',
+                  destructive: true,
+                  onPress: () => router.push(`/(app)/services/${menu.service.id}/delete`),
+                },
+              ]
+            : []
+        }
+      />
     </AppScreen>
   );
 }

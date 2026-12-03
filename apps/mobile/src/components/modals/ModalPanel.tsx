@@ -7,22 +7,30 @@ interface ModalPanelProps {
   visible: boolean;
   onClose: () => void;
   children: React.ReactNode;
+  /** bottom: hoja desde abajo (por defecto). center: popover centrado en la pantalla. */
+  placement?: 'bottom' | 'center';
 }
 
 /**
- * Base de los modales-buscadores: overlay + panel inferior (bottom sheet).
- * En nativo se monta en un <Modal> de react-native para cubrir toda la pantalla
- * sin depender del contenedor padre; en web usa Views normales porque un <Modal>
- * anidado en una ruta modal rompe el foco/aria-hidden.
+ * Base de los modales-buscadores: overlay + panel inferior (bottom sheet) o, con
+ * placement="center", un popover centrado. En nativo se monta en un <Modal> de
+ * react-native para cubrir toda la pantalla sin depender del contenedor padre; en
+ * web usa Views normales porque un <Modal> anidado en una ruta modal rompe el
+ * foco/aria-hidden.
  */
-export function ModalPanel({ visible, onClose, children }: ModalPanelProps) {
+export function ModalPanel({ visible, onClose, children, placement = 'bottom' }: ModalPanelProps) {
   const styles = useStyles();
 
   if (!visible) return null;
 
+  const centered = placement === 'center';
+
   const sheet = (
-    <Pressable style={styles.overlay} onPress={onClose}>
-      <Pressable style={styles.panel} onPress={(e) => e.stopPropagation()}>
+    <Pressable style={[styles.overlay, centered && styles.overlayCenter]} onPress={onClose}>
+      <Pressable
+        style={[styles.panel, centered && styles.panelCenter]}
+        onPress={(e) => e.stopPropagation()}
+      >
         {children}
       </Pressable>
     </Pressable>
@@ -31,7 +39,13 @@ export function ModalPanel({ visible, onClose, children }: ModalPanelProps) {
   if (Platform.OS === 'web') return sheet;
 
   return (
-    <Modal transparent animationType="fade" statusBarTranslucent visible onRequestClose={onClose}>
+    <Modal
+      transparent
+      animationType={centered ? 'none' : 'fade'}
+      statusBarTranslucent
+      visible
+      onRequestClose={onClose}
+    >
       {sheet}
     </Modal>
   );
@@ -43,6 +57,11 @@ const useStyles = createStyles((t) => ({
     justifyContent: 'flex-end',
     backgroundColor: t.palette.overlayModal,
   },
+  overlayCenter: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: t.spacing.xl,
+  },
   panel: {
     backgroundColor: t.palette.bgSurface,
     borderTopLeftRadius: t.radius.modal,
@@ -52,5 +71,11 @@ const useStyles = createStyles((t) => ({
     paddingHorizontal: t.spacing.xl,
     paddingBottom: t.spacing.xxl,
     ...themedShadow(t, 'modal'),
+  },
+  panelCenter: {
+    width: '100%',
+    maxWidth: 360,
+    maxHeight: undefined,
+    borderRadius: t.radius.modal,
   },
 }));

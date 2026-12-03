@@ -1,0 +1,146 @@
+import { useEffect, useState } from 'react';
+import {
+  canManageBusinessSettings,
+  validateBusinessSettings,
+  type UserProfile,
+} from '@turnos/core';
+import { TABLES } from '@turnos/models';
+
+import { database } from '../database';
+import type { BusinessConfigModel } from '../database/models';
+import { findTimezone } from '../lib/timezones';
+import { getSupabaseClient } from '../lib/supabase';
+
+/** Ajustes editables del negocio (business_config). */
+export type BusinessSettings = {
+  name: string;
+  baseCurrency: string;
+  timezone: string;
+};
+
+export class BusinessSettingsValidationError extends Error {
+  readonly messages: string[];
+
+  constructor(messages: string[]) {
+    super(messages.join('. '));
+    this.name = 'BusinessSettingsValidationError';
+    this.messages = messages;
+  }
+}
+
+function readSettings(record: BusinessConfigModel): BusinessSettings {
+  const name = record._getRaw('name');
+  const currency = record._getRaw('base_currency');
+  const timezone = record._getRaw('timezone');
+  return {
+    name: typeof name === 'string' ? name : '',
+    baseCurrency: typeof currency === 'string' ? currency : 'ARS',
+    timezone: typeof timezone === 'string' ? timezone : 'America/Argentina/Buenos_Aires',
+  };
+}
+
+/** Lee una vez los ajustes del negocio desde la base local. Null si el primer pull aún no los trajo. */
+export async function getBusinessSettings(
+  profile: UserProfile
+): Promise<BusinessSettings | null> {
+  try {
+    const record = await database
+      .get<BusinessConfigModel>(TABLES.BUSINESS_CONFIG)
+      .find(profile.business_id);
+    return readSettings(record);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Actualiza nombre, moneda base y zona horaria del negocio. business_config no es
+ * mutable por el push genérico, así que el cambio va por la RPC update_business_settings
+ * (owner-only, SECURITY DEFINER) con update local optimista; el pull confirma el valor
+ * autoritativo. Requiere conexión.
+ */
+export async function updateBusinessSettings(
+  profile: UserProfile,
+  settings: BusinessSettings
+): Promise<void> {
+  if (!canManageBusinessSettings(profile)) {
+    throw new Error('Solo la cuenta owner puede editar los ajustes del negocio.');
+  }
+
+  const name = settings.name.trim();
+  const baseCurrency = settings.baseCurrency.trim().toUpperCase();
+  const timezone = settings.timezone.trim();
+
+  const errors = validateBusinessSettings({
+    name,
+    base_currency: baseCurrency,
+    timezone,
+  });
+  if (!findTimezone(timezone)) {
+    errors.push('Elige una zona horaria de la lista');
+  }
+  if (errors.length > 0) throw new BusinessSettingsValidationError(errors);
+
+  const { error } = await getSupabaseClient().rpc('update_business_settings', {
+    p_name: name,
+    p_base_currency: baseCurrency,
+    p_timezone: timezone,
+  });
+
+  if (error) {
+    throw new Error(`No se pudo guardar los ajustes del negocio: ${error.message}`);
+  }
+
+  let record: BusinessConfigModel;
+  try {
+    record = await database
+      .get<BusinessConfigModel>(TABLES.BUSINESS_CONFIG)
+      .find(profile.business_id);
+  } catch {
+    return;
+  }
+
+  await database.write(async () =>
+    record.update((row) => {
+      row._setRaw('name', name);
+      row._setRaw('base_currency', baseCurrency);
+      row._setRaw('timezone', timezone);
+      row._setRaw('updated_at', Date.now());
+    })
+  );
+}
+
+/**
+ * Observa los ajustes del negocio. Emite undefined hasta que el primer pull trae
+ * business_config y se actualiza cuando la fila cambia.
+ */
+export function useBusinessSettings(profile: UserProfile | null): BusinessSettings | undefined {
+  const [settings, setSettings] = useState<BusinessSettings | undefined>(undefined);
+
+  useEffect(() => {
+    if (!profile) {
+      setSettings(undefined);
+      return;
+    }
+
+    let active = true;
+    const subscription = database
+      .get<BusinessConfigModel>(TABLES.BUSINESS_CONFIG)
+      .findAndObserve(profile.business_id)
+      .subscribe({
+        next: (record) => {
+          if (active) setSettings(record ? readSettings(record) : undefined);
+        },
+        error: () => {
+          if (active) setSettings(undefined);
+        },
+      });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [profile?.business_id]);
+
+  return settings;
+}

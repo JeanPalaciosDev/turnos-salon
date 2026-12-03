@@ -31,12 +31,12 @@ export function ConfirmModal({
   const styles = useStyles();
 
   return (
-    <ModalPanel visible={visible} onClose={onCancel}>
+    <ModalPanel visible={visible} onClose={onCancel} placement="center">
       <View style={styles.content}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.message}>{message}</Text>
         <View style={styles.actions}>
-          <Button variant="danger-ghost" label={confirmLabel} onPress={onConfirm} />
+          <Button variant="danger" label={confirmLabel} onPress={onConfirm} />
           <Button variant="secondary" label={cancelLabel} onPress={onCancel} />
         </View>
       </View>

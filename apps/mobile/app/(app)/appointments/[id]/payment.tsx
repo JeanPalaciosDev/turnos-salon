@@ -19,7 +19,13 @@ import {
   FormHint,
   FormInput,
   FormLabel,
+  FormSelect,
 } from '../../../../src/components/forms';
+import { SelectModal } from '../../../../src/components/modals';
+import {
+  CURRENCY_OPTIONS,
+  currencyDisplay,
+} from '../../../../src/components/modals/currencyOptions';
 import { createStyles } from '../../../../src/theme';
 
 const METHODS: { value: PaymentMethod; label: string }[] = [
@@ -54,6 +60,7 @@ export default function RecordPaymentScreen() {
   const [currency, setCurrency] = useState('ARS');
   const [baseCurrency, setBaseCurrency] = useState('ARS');
   const [rate, setRate] = useState('');
+  const [currencyOpen, setCurrencyOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const styles = useStyles();
@@ -108,6 +115,7 @@ export default function RecordPaymentScreen() {
             onChangeText={setAmount}
             suffix={currency}
             placeholder="0,00"
+            keyboardType="decimal-pad"
           />
         </FormGroup>
 
@@ -127,10 +135,10 @@ export default function RecordPaymentScreen() {
 
         <FormGroup>
           <FormLabel label="Moneda" />
-          <FormInput
-            value={currency}
-            onChangeText={(v) => setCurrency(v.toUpperCase())}
-            placeholder="ARS"
+          <FormSelect
+            value={currencyDisplay(currency)}
+            placeholder="Elegir moneda"
+            onPress={() => setCurrencyOpen(true)}
           />
           <FormHint text={`Moneda base del negocio: ${baseCurrency}`} />
         </FormGroup>
@@ -142,7 +150,7 @@ export default function RecordPaymentScreen() {
               value={rate}
               onChangeText={setRate}
               placeholder="Ej. 1200"
-              keyboardType="number-pad"
+              keyboardType="decimal-pad"
             />
             <FormHint text={`Cuánto vale 1 ${currency.toUpperCase()} en ${baseCurrency}.`} />
           </FormGroup>
@@ -164,6 +172,17 @@ export default function RecordPaymentScreen() {
           <Button variant="secondary" label="Cancelar" onPress={() => router.back()} />
         </FormFooter>
       </View>
+
+      <SelectModal
+        visible={currencyOpen}
+        title="Moneda del cobro"
+        options={CURRENCY_OPTIONS}
+        searchable
+        searchPlaceholder="Buscar moneda..."
+        selected={currency}
+        onSelect={setCurrency}
+        onClose={() => setCurrencyOpen(false)}
+      />
     </AppScreen>
   );
 }

@@ -56,3 +56,7 @@ export function canViewCommissions(user: UserProfile): boolean {
 export function canViewDashboard(user: UserProfile): boolean {
   return user.role === 'owner';
 }
+
+export function canManageBusinessSettings(user: UserProfile): boolean {
+  return user.role === 'owner';
+}

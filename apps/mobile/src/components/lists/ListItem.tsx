@@ -1,48 +1,58 @@
-import React from 'react';
-import { Text, View } from 'react-native';
+import React, { useRef } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { Avatar } from '../atoms/Avatar';
 import { createStyles } from '../../theme';
+import type { RowAnchor } from './RowActionMenu';
 
 interface ListItemProps {
   avatar?: { name: string; colorIndex?: number };
   title: string;
   subtitle?: string;
-  badge?: { label: string; active: boolean };
-  trailing?: React.ReactNode;
+  /** Abre el menú de acciones junto al botón ⋯, con la posición del botón en pantalla. */
+  onMenu?: (anchor: RowAnchor) => void;
+  /** Marca la fila como inactiva: se atenúa y el subtítulo indica "Inactivo". */
+  inactive?: boolean;
 }
 
-export function ListItem({ avatar, title, subtitle, badge, trailing }: ListItemProps) {
+export function ListItem({ avatar, title, subtitle, onMenu, inactive = false }: ListItemProps) {
   const styles = useStyles();
+  const subtitleText = inactive ? [subtitle, 'Inactivo'].filter(Boolean).join(' · ') : subtitle;
+  const menuRef = useRef<View>(null);
+
+  const openMenu = () => {
+    menuRef.current?.measureInWindow((x, y, width, height) => onMenu?.({ x, y, width, height }));
+  };
 
   return (
     <View style={styles.row}>
       {avatar && (
-        <Avatar name={avatar.name} size={32} colorIndex={avatar.colorIndex ?? 0} />
+        <View style={inactive ? styles.dimmed : undefined}>
+          <Avatar name={avatar.name} size={32} colorIndex={avatar.colorIndex ?? 0} />
+        </View>
       )}
       <View style={styles.content}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={[styles.title, inactive && styles.titleInactive]} numberOfLines={1}>
           {title}
         </Text>
-        {subtitle ? (
+        {subtitleText ? (
           <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
+            {subtitleText}
           </Text>
         ) : null}
       </View>
-      {badge ? <BadgePill label={badge.label} active={badge.active} /> : null}
-      {trailing ? <View>{trailing}</View> : null}
-    </View>
-  );
-}
-
-function BadgePill({ label, active }: { label: string; active: boolean }) {
-  const styles = useBadgeStyles();
-  return (
-    <View style={[styles.pill, active ? styles.pillActive : styles.pillInactive]}>
-      <Text style={[styles.label, active ? styles.labelActive : styles.labelInactive]}>
-        {label}
-      </Text>
+      {onMenu ? (
+        <Pressable
+          ref={menuRef}
+          onPress={openMenu}
+          style={({ pressed }) => [styles.menuButton, pressed && styles.menuButtonPressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`Más acciones de ${title}`}
+          hitSlop={4}
+        >
+          <Text style={styles.menuIcon}>⋯</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -53,7 +63,8 @@ const useStyles = createStyles((t) => ({
     alignItems: 'center',
     gap: t.spacing.md,
     paddingVertical: t.spacing.md,
-    paddingHorizontal: t.spacing.xl,
+    paddingLeft: t.spacing.xl,
+    paddingRight: t.spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: t.palette.borderSubtle,
     backgroundColor: t.palette.bgSurface,
@@ -68,35 +79,31 @@ const useStyles = createStyles((t) => ({
     fontFamily: t.typeScale.h3.fontFamily,
     color: t.palette.textPrimary,
   },
+  titleInactive: {
+    color: t.palette.textMuted,
+  },
+  dimmed: {
+    opacity: 0.5,
+  },
   subtitle: {
     fontSize: t.typeScale.small.fontSize,
     lineHeight: t.typeScale.small.lineHeight,
     fontFamily: t.typeScale.small.fontFamily,
     color: t.palette.textSecondary,
   },
-}));
-
-const useBadgeStyles = createStyles((t) => ({
-  pill: {
+  menuButton: {
+    width: 48,
+    height: 48,
     borderRadius: t.radius.pill,
-    paddingHorizontal: t.spacing.md,
-    paddingVertical: t.spacing.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  pillActive: {
-    backgroundColor: t.palette.brandSoft,
-  },
-  pillInactive: {
+  menuButtonPressed: {
     backgroundColor: t.palette.bgSunken,
   },
-  label: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-  },
-  labelActive: {
-    color: t.palette.brandPrimary,
-  },
-  labelInactive: {
-    color: t.palette.textMuted,
+  menuIcon: {
+    fontSize: 26,
+    lineHeight: 28,
+    color: t.palette.textSecondary,
   },
 }));

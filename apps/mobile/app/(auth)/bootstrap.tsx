@@ -13,32 +13,14 @@ import {
   FormLabel,
   FormSelect,
 } from '../../src/components/forms';
-import { SelectModal, type SelectOption } from '../../src/components/modals';
+import { SelectModal } from '../../src/components/modals';
+import { CURRENCY_OPTIONS, currencyDisplay } from '../../src/components/modals/currencyOptions';
+import {
+  getTimezoneOptions,
+  timezoneDisplay,
+} from '../../src/components/modals/timezoneOptions';
 import { BrandBlock } from '../../src/components/detail';
 import { createStyles } from '../../src/theme';
-
-const CURRENCIES: SelectOption[] = [
-  { value: 'ARS', label: 'ARS', subtitle: 'Peso argentino' },
-  { value: 'USD', label: 'USD', subtitle: 'Dólar estadounidense' },
-  { value: 'UYU', label: 'UYU', subtitle: 'Peso uruguayo' },
-  { value: 'BRL', label: 'BRL', subtitle: 'Real brasileño' },
-  { value: 'CLP', label: 'CLP', subtitle: 'Peso chileno' },
-  { value: 'EUR', label: 'EUR', subtitle: 'Euro' },
-];
-
-const TIMEZONES: SelectOption[] = [
-  { value: 'America/Argentina/Buenos_Aires', label: 'Buenos Aires', subtitle: 'GMT-3' },
-  { value: 'America/Montevideo', label: 'Montevideo', subtitle: 'GMT-3' },
-  { value: 'America/Santiago', label: 'Santiago', subtitle: 'GMT-3/-4' },
-  { value: 'America/Sao_Paulo', label: 'São Paulo', subtitle: 'GMT-3' },
-  { value: 'America/Mexico_City', label: 'Ciudad de México', subtitle: 'GMT-6' },
-  { value: 'America/Bogota', label: 'Bogotá', subtitle: 'GMT-5' },
-  { value: 'Europe/Madrid', label: 'Madrid', subtitle: 'GMT+1/+2' },
-];
-
-function labelFor(options: SelectOption[], value: string): string {
-  return options.find((o) => o.value === value)?.label ?? value;
-}
 
 /**
  * Alta del negocio del owner (status needs-bootstrap). Moneda base y zona
@@ -54,6 +36,8 @@ export default function BootstrapScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const styles = useStyles();
+  // Lista de zonas solo al abrir el selector (cacheada tras la primera vez).
+  const timezoneOptions = timezoneOpen ? getTimezoneOptions() : [];
 
   const onSubmit = async () => {
     setBusy(true);
@@ -81,7 +65,7 @@ export default function BootstrapScreen() {
         <FormGroup>
           <FormLabel label="Moneda base" />
           <FormSelect
-            value={`${currency} — ${CURRENCIES.find((o) => o.value === currency)?.subtitle ?? currency}`}
+            value={currencyDisplay(currency)}
             placeholder="Elegir moneda"
             onPress={() => setCurrencyOpen(true)}
           />
@@ -90,7 +74,7 @@ export default function BootstrapScreen() {
         <FormGroup>
           <FormLabel label="Zona horaria" />
           <FormSelect
-            value={labelFor(TIMEZONES, timezone)}
+            value={timezoneDisplay(timezone)}
             placeholder="Elegir zona horaria"
             onPress={() => setTimezoneOpen(true)}
           />
@@ -113,7 +97,9 @@ export default function BootstrapScreen() {
       <SelectModal
         visible={currencyOpen}
         title="Moneda base"
-        options={CURRENCIES}
+        options={CURRENCY_OPTIONS}
+        searchable
+        searchPlaceholder="Buscar moneda..."
         selected={currency}
         onSelect={setCurrency}
         onClose={() => setCurrencyOpen(false)}
@@ -121,7 +107,9 @@ export default function BootstrapScreen() {
       <SelectModal
         visible={timezoneOpen}
         title="Zona horaria"
-        options={TIMEZONES}
+        options={timezoneOptions}
+        searchable
+        searchPlaceholder="Buscar país o ciudad..."
         selected={timezone}
         onSelect={setTimezone}
         onClose={() => setTimezoneOpen(false)}

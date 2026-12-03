@@ -1,16 +1,39 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
-import {
-  getPalette,
-  type Palette,
-  type PaletteColor,
-  type PaletteMode,
-} from './palettes.generated';
+import { secureStore } from '../lib/secureStore';
+
+import type { Palette, PaletteColor, PaletteMode } from './palettes.generated';
+import { getPalette } from './palettes.tinted.generated';
 import { elevation, personColors, radius, spacing, tabularNums, typeScale } from './tokens';
 
 /** Familia de color por defecto y modo por defecto (§5.1). */
 const DEFAULT_COLOR: PaletteColor = 'carmelita';
 const DEFAULT_MODE: PaletteMode = 'light';
+
+/** Clave del tema elegido en el almacenamiento del dispositivo. */
+const THEME_STORAGE_KEY = 'turnos_theme';
+
+/** Lee el tema guardado y descarta valores que no sean un modo o una familia válidos. */
+function parseStoredTheme(raw: string): { mode?: PaletteMode; color?: PaletteColor } {
+  try {
+    const value = JSON.parse(raw) as { mode?: unknown; color?: unknown };
+    const mode = value.mode === 'light' || value.mode === 'dark' ? value.mode : undefined;
+    const color = COLOR_FAMILIES.some((f) => f.key === value.color)
+      ? (value.color as PaletteColor)
+      : undefined;
+    return { mode, color };
+  } catch {
+    return {};
+  }
+}
 
 /** Metadatos de cada familia para el ThemePanel (swatch = brand-primary en claro). */
 export const COLOR_FAMILIES: { key: PaletteColor; label: string; swatch: string }[] = [
@@ -71,13 +94,47 @@ export function ThemeProvider({
   initialColor?: PaletteColor;
   initialMode?: PaletteMode;
 }) {
-  const [mode, setMode] = useState<PaletteMode>(initialMode);
-  const [color, setColor] = useState<PaletteColor>(initialColor);
+  const [mode, setModeState] = useState<PaletteMode>(initialMode);
+  const [color, setColorState] = useState<PaletteColor>(initialColor);
+  const userChanged = useRef(false);
 
-  const toggleMode = useCallback(
-    () => setMode((m) => (m === 'light' ? 'dark' : 'light')),
-    [],
-  );
+  useEffect(() => {
+    let active = true;
+    void secureStore
+      .getItem(THEME_STORAGE_KEY)
+      .then((raw) => {
+        if (!active || !raw || userChanged.current) return;
+        const saved = parseStoredTheme(raw);
+        if (saved.mode) setModeState(saved.mode);
+        if (saved.color) setColorState(saved.color);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!userChanged.current) return;
+    void secureStore
+      .setItem(THEME_STORAGE_KEY, JSON.stringify({ mode, color }))
+      .catch(() => undefined);
+  }, [mode, color]);
+
+  const setMode = useCallback((next: PaletteMode) => {
+    userChanged.current = true;
+    setModeState(next);
+  }, []);
+
+  const setColor = useCallback((next: PaletteColor) => {
+    userChanged.current = true;
+    setColorState(next);
+  }, []);
+
+  const toggleMode = useCallback(() => {
+    userChanged.current = true;
+    setModeState((m) => (m === 'light' ? 'dark' : 'light'));
+  }, []);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -86,7 +143,7 @@ export function ThemeProvider({
       setColor,
       toggleMode,
     }),
-    [color, mode, toggleMode],
+    [color, mode, setMode, setColor, toggleMode],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

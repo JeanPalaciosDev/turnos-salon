@@ -7,15 +7,13 @@ import { useAuth } from '../auth/AuthProvider';
 import { goHome } from '../navigation/navigate';
 import { createStyles } from '../theme';
 import { SideNav } from './SideNav';
-import { ThemePanel } from './ThemePanel';
 
 /**
- * Header real de la app (§6.1): 🖌 a la izquierda (abre el panel de tema) y
- * ●●● a la derecha (abre el side nav). Sin barra de estado falsa — va debajo
- * del área segura (AppScreen aplica el inset).
+ * Header real de la app (§6.1): 🏠 a la izquierda fuera de la pantalla principal
+ * y ●●● a la derecha (abre el side nav). El tema se cambia en Ajustes. Sin barra
+ * de estado falsa — va debajo del área segura (AppScreen aplica el inset).
  */
 export function AppHeader() {
-  const [themeOpen, setThemeOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const styles = useStyles();
   const { profile } = useAuth();
@@ -25,20 +23,6 @@ export function AppHeader() {
   return (
     <View style={styles.bar}>
       <View style={styles.leftGroup}>
-        <View style={styles.themeWrap}>
-          <Pressable
-            style={styles.iconBtn}
-            onPress={() => setThemeOpen((v) => !v)}
-            accessibilityLabel="Tema"
-            accessibilityRole="button"
-            // El botón se dibuja de 22px para no romper el diseño del header, pero
-            // el área pulsable llega a 44px, que es el mínimo recomendado.
-            hitSlop={6}
-          >
-            <Text style={styles.brush}>🖌</Text>
-          </Pressable>
-          {themeOpen && <ThemePanel onClose={() => setThemeOpen(false)} />}
-        </View>
         {!isHome && (
           <Pressable
             style={styles.iconBtn}
@@ -79,8 +63,7 @@ const useStyles = createStyles((t) => ({
     // del panel de tema y le robaba los clics.
     zIndex: 20,
   },
-  leftGroup: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
-  themeWrap: { position: 'relative' },
+  leftGroup: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, minHeight: 44 },
   iconBtn: {
     width: 44,
     height: 44,

@@ -6,7 +6,25 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '../src/auth/AuthProvider';
 import { database } from '../src/database';
-import { ThemeProvider } from '../src/theme';
+import { ThemeProvider, useTheme } from '../src/theme';
+
+/** Barra de estado y fondo de navegación según el modo y la paleta activos. */
+function ThemedRoot() {
+  const { mode, palette } = useTheme();
+  return (
+    <>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bgBase } }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(app)" />
+        <Stack.Screen name="(dev)" />
+      </Stack>
+    </>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -28,13 +46,7 @@ export default function RootLayout() {
       <ThemeProvider>
         <AuthProvider>
           <DatabaseProvider database={database}>
-            <StatusBar style="dark" />
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="(auth)" />
-              <Stack.Screen name="(app)" />
-              <Stack.Screen name="(dev)" />
-            </Stack>
+            <ThemedRoot />
           </DatabaseProvider>
         </AuthProvider>
       </ThemeProvider>

@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
+import * as Contacts from 'expo-contacts';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
+import { SelectModal, type SelectOption } from '../../../src/components/modals';
 import {
   ClientValidationError,
   createClient,
@@ -31,7 +33,37 @@ export default function ClientNewScreen() {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
+  const [contactOptions, setContactOptions] = useState<SelectOption[]>([]);
+  const [contactsOpen, setContactsOpen] = useState(false);
   const styles = useStyles();
+
+  // Lee la agenda (solo contactos con teléfono) y abre el selector con búsqueda.
+  const onImportContacts = async () => {
+    const { status } = await Contacts.requestPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Sin acceso a contactos', 'Activa el permiso de contactos en Ajustes del teléfono.');
+      return;
+    }
+    const { data } = await Contacts.getContactsAsync({
+      fields: [Contacts.Fields.Name, Contacts.Fields.PhoneNumbers],
+    });
+    const options: SelectOption[] = data
+      .filter((c) => c.name && c.phoneNumbers?.[0]?.number)
+      .map((c) => ({
+        value: c.id ?? c.name,
+        label: c.name,
+        subtitle: c.phoneNumbers?.[0]?.number,
+      }));
+    setContactOptions(options);
+    setContactsOpen(true);
+  };
+
+  const onPickContact = (value: string) => {
+    const picked = contactOptions.find((o) => o.value === value);
+    if (!picked) return;
+    setName(picked.label);
+    setPhone(picked.subtitle ?? '');
+  };
 
   const onSave = async () => {
     if (!profile) return;
@@ -57,6 +89,8 @@ export default function ClientNewScreen() {
     <AppScreen header={false}>
       <FormHeaderRow title="Nuevo cliente" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.body}>
+        <Button variant="secondary" label="Importar desde contactos" onPress={() => void onImportContacts()} />
+
         <FormGroup>
           <FormLabel label="Nombre" required />
           <FormInput value={name} onChangeText={setName} placeholder="Nombre del cliente" />
@@ -86,6 +120,17 @@ export default function ClientNewScreen() {
           <FormHint key={msg} text={msg} variant="error" />
         ))}
       </ScrollView>
+
+      <SelectModal
+        visible={contactsOpen}
+        title="Elegir contacto"
+        options={contactOptions}
+        searchable
+        searchPlaceholder="Buscar contacto..."
+        selected=""
+        onSelect={onPickContact}
+        onClose={() => setContactsOpen(false)}
+      />
 
       <View style={styles.footerWrap}>
         <FormFooter>

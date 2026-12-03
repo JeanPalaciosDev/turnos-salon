@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
@@ -6,15 +7,22 @@ import { observeClients } from '../../../src/clients/clientRepository';
 import type { ClientModel } from '../../../src/database/models';
 import { useObservable } from '../../../src/lib/useObservable';
 import { AppScreen } from '../../../src/components/AppScreen';
-import { FabButton, IconButton } from '../../../src/components/atoms';
+import { FabButton } from '../../../src/components/atoms';
 import { SearchInputBar } from '../../../src/components/forms';
-import { ListItem, ListScreenHeader } from '../../../src/components/lists';
+import {
+  ListItem,
+  ListScreenHeader,
+  RowActionMenu,
+  type RowAnchor,
+} from '../../../src/components/lists';
+import { openCall, openSms, openWhatsApp } from '../../../src/lib/contactLinks';
 import { createStyles } from '../../../src/theme';
 
 /** Pantalla 10 — Clientes, Lista (§8.5). Conectada a datos reales. */
 export default function ClientsListScreen() {
   const { profile } = useAuth();
   const styles = useStyles();
+  const [menu, setMenu] = useState<{ client: ClientModel; anchor: RowAnchor } | null>(null);
 
   const clients = useObservable(
     () => (profile ? observeClients(profile) : undefined),
@@ -38,16 +46,34 @@ export default function ClientsListScreen() {
               avatar={{ name: c.name }}
               title={c.name}
               subtitle={c.lastVisit ? `Última visita: ${c.lastVisit}` : 'Sin visitas'}
-              trailing={
-                <IconButton
-                  icon="✎"
-                  onPress={() => router.push(`/(app)/clients/${c.id}/edit`)}
-                />
-              }
+              onMenu={(anchor) => setMenu({ client: c, anchor })}
             />
           ))
         )}
       </ScrollView>
+      <RowActionMenu
+        anchor={menu?.anchor ?? null}
+        onClose={() => setMenu(null)}
+        actions={
+          menu
+            ? [
+                ...(menu.client.phone
+                  ? [
+                      { label: 'Llamar', onPress: () => openCall(menu.client.phone as string) },
+                      { label: 'Mensaje', onPress: () => openSms(menu.client.phone as string) },
+                      { label: 'WhatsApp', onPress: () => openWhatsApp(menu.client.phone as string) },
+                    ]
+                  : []),
+                { label: 'Editar', onPress: () => router.push(`/(app)/clients/${menu.client.id}/edit`) },
+                {
+                  label: 'Eliminar',
+                  destructive: true,
+                  onPress: () => router.push(`/(app)/clients/${menu.client.id}/delete`),
+                },
+              ]
+            : []
+        }
+      />
     </AppScreen>
   );
 }

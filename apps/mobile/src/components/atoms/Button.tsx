@@ -3,7 +3,7 @@ import { Pressable, Text } from 'react-native';
 
 import { createStyles, themedShadow } from '../../theme';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger-ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-ghost';
 
 interface ButtonProps {
   variant: ButtonVariant;
@@ -25,6 +25,8 @@ export function Button({ variant, label, onPress, disabled = false }: ButtonProp
         variant === 'primary' && pressed && styles.primaryPressed,
         variant === 'secondary' && styles.secondary,
         variant === 'secondary' && pressed && styles.secondaryPressed,
+        variant === 'danger' && styles.danger,
+        variant === 'danger' && pressed && styles.dangerPressed,
         variant === 'danger-ghost' && styles.dangerGhost,
         variant === 'danger-ghost' && pressed && styles.dangerGhostPressed,
         disabled && styles.disabled,
@@ -36,6 +38,7 @@ export function Button({ variant, label, onPress, disabled = false }: ButtonProp
             styles.label,
             variant === 'primary' && styles.labelPrimary,
             variant === 'secondary' && styles.labelSecondary,
+            variant === 'danger' && styles.labelOnDanger,
             variant === 'danger-ghost' && styles.labelDanger,
             variant === 'danger-ghost' && pressed && styles.labelDangerPressed,
           ]}
@@ -70,6 +73,16 @@ const useStyles = createStyles((t) => ({
   },
   secondaryPressed: {
     backgroundColor: t.palette.bgSunken,
+  },
+  danger: {
+    backgroundColor: t.palette.statusCancelledBorder,
+  },
+  dangerPressed: {
+    backgroundColor: t.palette.statusCancelledBorder,
+    opacity: 0.85,
+  },
+  labelOnDanger: {
+    color: t.palette.bgSurface,
   },
   dangerGhost: {
     backgroundColor: 'transparent',

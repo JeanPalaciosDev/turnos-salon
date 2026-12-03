@@ -50,7 +50,7 @@ const useStyles = createStyles((t) => ({
     fontSize: t.typeScale.body.fontSize,
     lineHeight: t.typeScale.body.lineHeight,
     fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textMuted,
+    color: t.palette.textPrimary,
   },
   placeholder: {
     color: t.palette.textMuted,

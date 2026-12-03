@@ -1,25 +1,28 @@
 import { useState } from 'react';
+import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
 import { returnTo } from '../../../../src/navigation/navigate';
-import { setWorkerActive } from '../../../../src/workers/workerRepository';
+import { deleteWorker } from '../../../../src/workers/workerRepository';
 import { ConfirmModal } from '../../../../src/components/modals';
 
-/** Confirmar eliminación de trabajador, modal. Baja lógica: desactivar. */
+/** Confirmar eliminación de trabajador, modal. Borrado lógico (is_deleted); conserva historial. */
 export default function WorkerDeleteModal() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, syncNow } = useAuth();
   const [busy, setBusy] = useState(false);
 
   const onConfirm = async () => {
-    if (!profile || !id) return;
+    if (!profile || !id || busy) return;
     setBusy(true);
     try {
-      await setWorkerActive(profile, id, false);
+      await deleteWorker(profile, id);
       await syncNow();
-    } finally {
       returnTo('/(app)/workers');
+    } catch (e) {
+      setBusy(false);
+      Alert.alert('No se pudo eliminar', e instanceof Error ? e.message : 'Intenta de nuevo.');
     }
   };
 
@@ -27,7 +30,7 @@ export default function WorkerDeleteModal() {
     <ConfirmModal
       visible
       title="¿Eliminar trabajador?"
-      message="El trabajador quedará inactivo. Puedes reactivarlo luego."
+      message="El trabajador se quitará de la lista. Su historial de turnos y comisiones se conserva."
       confirmLabel={busy ? 'Eliminando…' : 'Eliminar'}
       cancelLabel="Cancelar"
       onConfirm={() => void onConfirm()}

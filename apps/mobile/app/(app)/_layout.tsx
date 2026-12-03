@@ -19,27 +19,27 @@ export default function AppLayout() {
       <Stack.Screen name="services/index" />
       <Stack.Screen name="services/new" />
       <Stack.Screen name="services/[id]/edit" />
-      <Stack.Screen name="services/[id]/delete" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="services/[id]/delete" options={{ presentation: 'transparentModal', animation: 'fade' }} />
 
       {/* Trabajadores */}
       <Stack.Screen name="workers/index" />
       <Stack.Screen name="workers/new" />
       <Stack.Screen name="workers/[id]/edit" />
       <Stack.Screen name="workers/[id]/commission" />
-      <Stack.Screen name="workers/[id]/delete" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="workers/[id]/delete" options={{ presentation: 'transparentModal', animation: 'fade' }} />
       <Stack.Screen name="workers/[id]/invite" options={{ presentation: 'modal' }} />
 
       {/* Clientes */}
       <Stack.Screen name="clients/index" />
       <Stack.Screen name="clients/new" />
       <Stack.Screen name="clients/[id]/edit" />
-      <Stack.Screen name="clients/[id]/delete" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="clients/[id]/delete" options={{ presentation: 'transparentModal', animation: 'fade' }} />
 
       {/* Turnos */}
       <Stack.Screen name="appointments/[id]/index" />
       <Stack.Screen name="appointments/new" />
       <Stack.Screen name="appointments/[id]/edit" />
-      <Stack.Screen name="appointments/[id]/delete" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="appointments/[id]/delete" options={{ presentation: 'transparentModal', animation: 'fade' }} />
       <Stack.Screen name="appointments/[id]/payment" options={{ presentation: 'modal' }} />
       <Stack.Screen name="appointments/pick-date" options={{ presentation: 'modal' }} />
       <Stack.Screen name="appointments/pick-time" options={{ presentation: 'modal' }} />

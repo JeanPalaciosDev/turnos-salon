@@ -1,14 +1,15 @@
 import { useState } from 'react';
+import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
 import { returnTo } from '../../../../src/navigation/navigate';
-import { setServiceActive } from '../../../../src/services/serviceRepository';
+import { deleteService } from '../../../../src/services/serviceRepository';
 import { ConfirmModal } from '../../../../src/components/modals';
 
 /**
  * Pantalla 8 — Confirmar eliminación de servicio (§8.6), modal.
- * Baja lógica: desactivar (is_active=false), NO borrado físico (regla de dominio).
+ * Borrado lógico (is_deleted): el servicio deja de aparecer en las listas.
  */
 export default function ServiceDeleteModal() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,13 +17,15 @@ export default function ServiceDeleteModal() {
   const [busy, setBusy] = useState(false);
 
   const onConfirm = async () => {
-    if (!profile || !id) return;
+    if (!profile || !id || busy) return;
     setBusy(true);
     try {
-      await setServiceActive(profile, id, false);
+      await deleteService(profile, id);
       await syncNow();
-    } finally {
       returnTo('/(app)/services');
+    } catch (e) {
+      setBusy(false);
+      Alert.alert('No se pudo eliminar', e instanceof Error ? e.message : 'Intenta de nuevo.');
     }
   };
 
@@ -30,7 +33,7 @@ export default function ServiceDeleteModal() {
     <ConfirmModal
       visible
       title="¿Eliminar servicio?"
-      message="El servicio quedará inactivo. Puedes reactivarlo luego."
+      message="El servicio se quitará de la lista. Los turnos ya registrados lo conservan."
       confirmLabel={busy ? 'Eliminando…' : 'Eliminar'}
       cancelLabel="Cancelar"
       onConfirm={() => void onConfirm()}

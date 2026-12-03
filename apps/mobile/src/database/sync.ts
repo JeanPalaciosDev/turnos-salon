@@ -59,6 +59,23 @@ function parseChanges(value: unknown): SyncChanges {
   return value as SyncChanges;
 }
 
+/**
+ * Mueve las filas remotas de `created` a `updated`. El servidor manda el primer
+ * pull completo como `created`; con `sendCreatedAsUpdated` WatermelonDB aplica
+ * `updated` como alta si la fila no existe, así que el resultado es el mismo.
+ */
+function mergeCreatedIntoUpdated(changes: SyncChanges): SyncChanges {
+  const merged: SyncChanges = {};
+  for (const [table, collection] of Object.entries(changes) as [TableName, CollectionChanges][]) {
+    merged[table] = {
+      created: [],
+      updated: [...collection.created, ...collection.updated],
+      deleted: collection.deleted,
+    };
+  }
+  return merged;
+}
+
 const SYNC_REQUEST_TIMEOUT_MS = 15000;
 
 async function postJson<T>(
@@ -123,7 +140,7 @@ export function synchronizeWithServer(configuration: SyncConfiguration): Promise
       }
 
       return {
-        changes: parseChanges(response.changes),
+        changes: mergeCreatedIntoUpdated(parseChanges(response.changes)),
         timestamp: response.timestamp,
       };
     },

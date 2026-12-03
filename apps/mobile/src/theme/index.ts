@@ -22,8 +22,6 @@ export {
 } from './ThemeProvider';
 export { createStyles, themedShadow } from './createStyles';
 export {
-  getPalette,
-  PALETTES,
   PALETTE_COLORS,
   PALETTE_MODES,
   type Palette,
@@ -31,6 +29,7 @@ export {
   type PaletteMode,
   type PaletteToken,
 } from './palettes.generated';
+export { getPalette, PALETTES } from './palettes.tinted.generated';
 // Tokens nuevos que NO colisionan con la capa de compat. `spacing` y `radius`
 // nuevos se consumen vía useTheme().spacing / .radius (o import directo de
 // './tokens'), para no chocar con los homónimos deprecados de abajo que las

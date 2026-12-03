@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
@@ -6,23 +7,22 @@ import { returnTo } from '../../../../src/navigation/navigate';
 import { deleteClient } from '../../../../src/clients/clientRepository';
 import { ConfirmModal } from '../../../../src/components/modals';
 
-/**
- * Confirmar eliminación de cliente, modal. clients no tiene is_active: la baja
- * es soft delete con is_deleted (nunca borrado físico, working-rules.md).
- */
+/** Confirmar eliminación de cliente, modal. Borrado lógico; el cliente se oculta del listado. */
 export default function ClientDeleteModal() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, syncNow } = useAuth();
   const [busy, setBusy] = useState(false);
 
   const onConfirm = async () => {
-    if (!profile || !id) return;
+    if (!profile || !id || busy) return;
     setBusy(true);
     try {
       await deleteClient(profile, id);
       await syncNow();
-    } finally {
       returnTo('/(app)/clients');
+    } catch (e) {
+      setBusy(false);
+      Alert.alert('No se pudo eliminar', e instanceof Error ? e.message : 'Intenta de nuevo.');
     }
   };
 

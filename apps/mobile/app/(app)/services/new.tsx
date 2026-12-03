@@ -1,13 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
-import {
-  ServiceValidationError,
-  createService,
-  getBusinessBaseCurrency,
-} from '../../../src/services/serviceRepository';
+import { useBusinessSettings } from '../../../src/business/businessSettingsRepository';
+import { ServiceValidationError, createService } from '../../../src/services/serviceRepository';
 import { AppScreen } from '../../../src/components/AppScreen';
 import { Button } from '../../../src/components/atoms';
 import {
@@ -37,26 +34,13 @@ export default function ServiceNewScreen() {
   const [hours, setHours] = useState('0');
   const [minutes, setMinutes] = useState('0');
   const [price, setPrice] = useState('');
-  // La moneda del servicio arranca en la moneda base del negocio (business_config),
-  // no en un hardcode. Se carga de forma asíncrona cuando hay profile.
-  const [currency, setCurrency] = useState('ARS');
+  // La moneda del servicio es siempre la moneda base del negocio (business_config),
+  // leída en vivo para que refleje los ajustes sin depender de un fetch inicial.
+  const currency = useBusinessSettings(profile)?.baseCurrency ?? 'ARS';
   const [reapplication, setReapplication] = useState('');
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const styles = useStyles();
-
-  // Trae la moneda base del negocio (business_config) para prellenar el sufijo
-  // del precio, en vez de asumir una moneda fija.
-  useEffect(() => {
-    if (!profile) return;
-    let active = true;
-    void getBusinessBaseCurrency(profile).then((c) => {
-      if (active) setCurrency(c);
-    });
-    return () => {
-      active = false;
-    };
-  }, [profile?.id]);
 
   const onSave = async () => {
     if (!profile) return;
@@ -116,7 +100,13 @@ export default function ServiceNewScreen() {
 
         <FormGroup>
           <FormLabel label="Precio" />
-          <FieldWithSuffix value={price} onChangeText={setPrice} suffix={currency} placeholder="0,00" />
+          <FieldWithSuffix
+            value={price}
+            onChangeText={setPrice}
+            suffix={currency}
+            placeholder="0,00"
+            keyboardType="decimal-pad"
+          />
         </FormGroup>
 
         {errors.map((msg) => (

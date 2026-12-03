@@ -103,3 +103,34 @@ export function validateWorker(data: {
 
   return errors;
 }
+
+export const BUSINESS_NAME_MAX_LENGTH = 100;
+
+/**
+ * Valida los ajustes editables del negocio: nombre, moneda base (ISO 4217 de
+ * 3 letras mayúsculas) y zona horaria (identificador IANA no vacío).
+ */
+export function validateBusinessSettings(data: {
+  name?: string;
+  base_currency?: string;
+  timezone?: string;
+}): string[] {
+  const errors: string[] = [];
+
+  const name = data.name?.trim() ?? '';
+  if (name.length === 0) {
+    errors.push('El nombre del salón es requerido');
+  } else if (name.length > BUSINESS_NAME_MAX_LENGTH) {
+    errors.push(`El nombre del salón no puede superar ${BUSINESS_NAME_MAX_LENGTH} caracteres`);
+  }
+
+  if (!data.base_currency || !/^[A-Z]{3}$/.test(data.base_currency)) {
+    errors.push('La moneda base debe ser un código de 3 letras');
+  }
+
+  if (!data.timezone || data.timezone.trim().length === 0) {
+    errors.push('La zona horaria es requerida');
+  }
+
+  return errors;
+}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { TextInput, Text, View } from 'react-native';
+import { TextInput, Text, View, type KeyboardTypeOptions } from 'react-native';
 
 import { createStyles } from '../../theme';
 
@@ -8,6 +8,7 @@ interface FieldWithSuffixProps {
   onChangeText: (text: string) => void;
   suffix: string;
   placeholder?: string;
+  keyboardType?: KeyboardTypeOptions;
 }
 
 export function FieldWithSuffix({
@@ -15,6 +16,7 @@ export function FieldWithSuffix({
   onChangeText,
   suffix,
   placeholder,
+  keyboardType = 'number-pad',
 }: FieldWithSuffixProps) {
   const [focused, setFocused] = useState(false);
   const styles = useStyles();
@@ -25,7 +27,7 @@ export function FieldWithSuffix({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        keyboardType="number-pad"
+        keyboardType={keyboardType}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={styles.input}
