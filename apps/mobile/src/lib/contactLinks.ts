@@ -1,4 +1,4 @@
-import { Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 
 /**
  * Enlaces del sistema para contactar a un cliente por su teléfono.
@@ -14,6 +14,11 @@ export function openSms(phone: string): void {
 }
 
 export function openWhatsApp(phone: string): void {
+  // ponytail: sin código de país no hay forma de saber el país; no abrir un número equivocado.
+  if (!phone.trim().startsWith('+')) {
+    Alert.alert('Falta el código de país', 'Edita el teléfono del cliente y escríbelo con +código de país, por ejemplo +53…');
+    return;
+  }
   const digits = phone.replace(/\D/g, '');
   void Linking.openURL(`https://wa.me/${digits}`);
 }
