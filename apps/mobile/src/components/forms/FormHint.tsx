@@ -21,7 +21,7 @@ const useStyles = createStyles((t) => ({
     fontSize: t.typeScale.micro.fontSize,
     lineHeight: t.typeScale.micro.lineHeight,
     fontFamily: t.typeScale.micro.fontFamily,
-    color: t.palette.textMuted,
+    color: t.palette.textSecondary,
   },
   hintError: {
     color: t.palette.statusCancelledBorder,

@@ -27,6 +27,7 @@ import {
   currencyDisplay,
 } from '../../../../src/components/modals/currencyOptions';
 import { createStyles } from '../../../../src/theme';
+import { parseMoneyInput } from '../../../../src/lib/money';
 
 const METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'cash', label: 'Efectivo' },
@@ -37,10 +38,7 @@ const METHODS: { value: PaymentMethod; label: string }[] = [
 
 /** Convierte "45,00" o "45.00" a enteros de la unidad mínima (4500). */
 function parseAmountToMinorUnits(input: string): number {
-  const normalized = input.replace(/\s/g, '').replace(',', '.');
-  const value = Number.parseFloat(normalized);
-  if (!Number.isFinite(value) || value < 0) return NaN;
-  return Math.round(value * 100);
+  return parseMoneyInput(input);
 }
 
 /** Convierte un tipo de cambio tecleado a número (acepta coma decimal). */

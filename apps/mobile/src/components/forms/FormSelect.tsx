@@ -21,7 +21,7 @@ export function FormSelect({ value, placeholder, onPress, avatar }: FormSelectPr
       style={({ pressed }) => [styles.select, pressed && styles.selectPressed]}
     >
       {avatar && (
-        <Avatar name={avatar.name} size={28} colorIndex={avatar.colorIndex ?? 0} />
+        <Avatar name={avatar.name} size={28} colorIndex={avatar.colorIndex} />
       )}
       <Text
         style={[styles.value, !hasValue && styles.placeholder]}

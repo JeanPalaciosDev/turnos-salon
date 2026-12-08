@@ -16,7 +16,7 @@ export function AppScreen({
   fab,
 }: {
   children: React.ReactNode;
-  /** Mostrar el AppHeader (🖌 + ●●●). Off en splash/login. */
+  /** Mostrar el AppHeader (inicio + menú). Off en splash/login. */
   header?: boolean;
   /** Nodo del FAB, posicionado absoluto abajo-derecha por el CSS del propio FAB. */
   fab?: React.ReactNode;

@@ -3,6 +3,7 @@ import {router} from 'expo-router';
 
 import {AppScreen} from '../../src/components';
 import {BrandBlock} from '../../src/components/detail';
+import {NavIcon} from '../../src/components/atoms/NavIcon';
 import {createStyles} from '../../src/theme';
 
 /**
@@ -24,7 +25,7 @@ export default function ChooseRoleScreen() {
             onPress={() => router.push('/(auth)/bootstrap')}
             accessibilityRole="button"
           >
-            <Text style={styles.cardIcon}>🏠</Text>
+            <NavIcon name="storefront-outline" size={36} />
             <Text style={styles.cardTitle}>Soy dueño de un salón</Text>
             <Text style={styles.cardSubtitle}>
               Crea tu salón, agrega trabajadores y gestiona la agenda.
@@ -36,7 +37,7 @@ export default function ChooseRoleScreen() {
             onPress={() => router.push('/(auth)/link-worker')}
             accessibilityRole="button"
           >
-            <Text style={styles.cardIcon}>✂️</Text>
+            <NavIcon name="cut-outline" size={36} />
             <Text style={styles.cardTitle}>Soy profesional</Text>
             <Text style={styles.cardSubtitle}>
               Ingresa el código que te dio el dueño del salón para vincularte.

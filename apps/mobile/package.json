@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@expo/metro-runtime": "~4.0.1",
+    "@expo/vector-icons": "^14.0.4",
     "@nozbe/watermelondb": "0.28.0",
     "@supabase/supabase-js": "2.112.4",
     "@turnos/core": "*",

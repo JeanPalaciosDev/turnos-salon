@@ -24,12 +24,10 @@ import {
   ToggleRow,
 } from '../../../../src/components/forms';
 import { createStyles } from '../../../../src/theme';
+import { parseMoneyInput } from '../../../../src/lib/money';
 
 function parsePriceToCents(input: string): number {
-  const normalized = input.replace(/\s/g, '').replace(',', '.');
-  const value = Number.parseFloat(normalized);
-  if (!Number.isFinite(value) || value < 0) return NaN;
-  return Math.round(value * 100);
+  return parseMoneyInput(input);
 }
 
 function centsToInput(amount: number): string {

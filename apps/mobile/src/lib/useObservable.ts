@@ -36,3 +36,34 @@ export function useObservable<T>(
 
   return value;
 }
+
+/**
+ * Igual que useObservable, pero indica si ya llegó la primera emisión.
+ * Sirve para no mostrar "No hay …" mientras la lista aún carga.
+ */
+export function useObservableLoaded<T>(
+  factory: () => Observable<T> | undefined,
+  deps: ReadonlyArray<unknown>,
+  initial: T,
+): { value: T; loaded: boolean } {
+  const [value, setValue] = useState<T>(initial);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    setLoaded(false);
+    const observable = factory();
+    if (!observable) {
+      return;
+    }
+    const subscription = observable.subscribe({
+      next: (next) => {
+        setValue(next);
+        setLoaded(true);
+      },
+    });
+    return () => subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+
+  return { value, loaded };
+}

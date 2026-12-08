@@ -1,8 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { useAuth } from '../../auth/AuthProvider';
-import { goHome } from '../../navigation/navigate';
 import { createStyles } from '../../theme';
 import { BackArrow } from '../atoms';
 
@@ -13,7 +11,6 @@ interface FormHeaderRowProps {
 
 export function FormHeaderRow({ title, onBack }: FormHeaderRowProps) {
   const styles = useStyles();
-  const { status, profile } = useAuth();
 
   return (
     <View style={styles.row}>
@@ -25,19 +22,8 @@ export function FormHeaderRow({ title, onBack }: FormHeaderRowProps) {
       <Text style={styles.title} numberOfLines={1}>
         {title}
       </Text>
-      {onBack && status === 'ready' ? (
-        <Pressable
-          style={styles.home}
-          onPress={() => goHome(profile?.role)}
-          accessibilityLabel="Ir a la pantalla principal"
-          accessibilityRole="button"
-          hitSlop={8}
-        >
-          <Text style={styles.homeIcon}>🏠</Text>
-        </Pressable>
-      ) : (
-        <View style={styles.spacer} />
-      )}
+      {/* Sin botón de inicio: en un formulario, ← es la única salida y no descarta datos sin aviso. */}
+      <View style={styles.spacer} />
     </View>
   );
 }
@@ -60,15 +46,4 @@ const useStyles = createStyles((t) => ({
   spacer: {
     width: 44,
   },
-  home: {
-    width: 44,
-    height: 44,
-    borderRadius: t.radius.control,
-    backgroundColor: t.palette.bgSunken,
-    borderWidth: 1,
-    borderColor: t.palette.borderSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  homeIcon: { fontSize: 22 },
 }));

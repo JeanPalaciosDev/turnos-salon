@@ -28,7 +28,7 @@ export function ListItem({ avatar, title, subtitle, onMenu, inactive = false }: 
     <View style={styles.row}>
       {avatar && (
         <View style={inactive ? styles.dimmed : undefined}>
-          <Avatar name={avatar.name} size={32} colorIndex={avatar.colorIndex ?? 0} />
+          <Avatar name={avatar.name} size={32} colorIndex={avatar.colorIndex} />
         </View>
       )}
       <View style={styles.content}>

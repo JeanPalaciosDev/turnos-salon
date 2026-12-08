@@ -37,7 +37,7 @@ export function PickerOptionRow({
       </View>
 
       {avatar !== undefined && (
-        <Avatar name={avatar.name} size={32} colorIndex={avatar.colorIndex ?? 0} />
+        <Avatar name={avatar.name} size={32} colorIndex={avatar.colorIndex} />
       )}
 
       <View style={styles.textBlock}>

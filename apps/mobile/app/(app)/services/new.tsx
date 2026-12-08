@@ -18,13 +18,11 @@ import {
   FormLabel,
 } from '../../../src/components/forms';
 import { createStyles } from '../../../src/theme';
+import { parseMoneyInput } from '../../../src/lib/money';
 
 /** Convierte "45,00" o "45.00" a centavos enteros (4500). */
 function parsePriceToCents(input: string): number {
-  const normalized = input.replace(/\s/g, '').replace(',', '.');
-  const value = Number.parseFloat(normalized);
-  if (!Number.isFinite(value) || value < 0) return NaN;
-  return Math.round(value * 100);
+  return parseMoneyInput(input);
 }
 
 /** Pantalla 7 — Servicios, Nuevo (§8.6). Conectada a createService. */

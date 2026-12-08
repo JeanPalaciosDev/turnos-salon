@@ -70,7 +70,10 @@ function assignEditableFields(client: ClientModel, draft: ClientDraft): void {
  * El aislamiento por business_id vive en la query y en el assert de pertenencia.
  */
 export function observeClients(profile: UserProfile) {
-  assertCanManageClients(profile);
+  // El worker solo lee (nombres de clientes de sus turnos; el pull ya omite phone/notes).
+  if (profile.role !== 'worker') {
+    assertCanManageClients(profile);
+  }
 
   return getClientsCollection()
     .query(

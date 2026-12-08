@@ -1,7 +1,8 @@
 import React from 'react';
-import { TextInput, Text, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { NavIcon } from '../atoms/NavIcon';
 
 interface SearchInputBarProps {
   placeholder?: string;
@@ -18,7 +19,7 @@ export function SearchInputBar({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.icon}>🔍</Text>
+      <NavIcon name="search-outline" size={18} color={styles.icon.color as string} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -35,14 +36,15 @@ const useStyles = createStyles((t) => ({
     flexDirection: 'row',
     alignItems: 'center',
     height: 40,
+    // Mismo margen horizontal que ListScreenHeader y FilterBar (spacing.xl).
+    marginHorizontal: t.spacing.xl,
+    marginBottom: t.spacing.md,
     backgroundColor: t.palette.bgSunken,
     borderRadius: t.radius.pill,
     paddingHorizontal: t.spacing.lg,
     gap: t.spacing.sm,
   },
   icon: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
     color: t.palette.textMuted,
   },
   input: {

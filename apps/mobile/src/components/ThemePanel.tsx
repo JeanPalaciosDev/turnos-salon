@@ -84,10 +84,11 @@ const useStyles = createStyles((t) => ({
     color: t.palette.textSecondary,
   },
   modeTextActive: { color: t.palette.textPrimary },
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.xs },
   swatch: {
-    width: 44,
-    height: 44,
+    // 40 px + gap sm: los 7 colores caben en una fila en pantallas de ~400 dp.
+    width: 40,
+    height: 40,
     borderRadius: t.radius.card,
     alignItems: 'center',
     justifyContent: 'center',

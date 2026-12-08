@@ -21,5 +21,23 @@ export function formatMoney(amountMinorUnits: number, currency: string): string 
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const sign = isNegative ? '-' : '';
 
-  return `${sign}$${grouped},${decimals} ${currency.trim().toUpperCase()}`;
+  // Sin centavos (.00) no se muestran decimales; con centavos, dos decimales.
+  const cents = decimals === '00' ? '' : `,${decimals}`;
+  return `${sign}$${grouped}${cents} ${currency.trim().toUpperCase()}`;
+}
+
+/**
+ * Convierte lo tecleado a enteros en unidad mínima (4500 = $45,00). Acepta formato
+ * español ("5.000,00", "45,5") y decimal con punto ("45.00"). Devuelve NaN si no es válido.
+ */
+export function parseMoneyInput(input: string): number {
+  let normalized = input.replace(/\s/g, '');
+  if (normalized.includes(',')) {
+    normalized = normalized.replace(/\./g, '').replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(normalized)) {
+    normalized = normalized.replace(/\./g, '');
+  }
+  const value = Number.parseFloat(normalized);
+  if (!Number.isFinite(value) || value < 0) return NaN;
+  return Math.round(value * 100);
 }

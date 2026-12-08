@@ -5,8 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '../auth/AuthProvider';
 import { goToSection } from '../navigation/navigate';
-import { NAV_ROUTES } from '../navigation/routes';
+import { navRoutesFor } from '../navigation/routes';
 import { createStyles, useTheme } from '../theme';
+import { NavIcon } from './atoms/NavIcon';
 
 /**
  * Side nav (§6.3): overlay que cierra al tocar afuera + panel con header
@@ -54,9 +55,11 @@ export function SideNav({ visible, onClose }: { visible: boolean; onClose: () =>
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.list}>
-          {NAV_ROUTES.map((route) => (
+          {navRoutesFor(profile?.role).map((route) => (
             <Pressable key={route.href} style={styles.link} onPress={() => go(route.href)}>
-              <Text style={styles.linkIcon}>{route.icon}</Text>
+              <View style={styles.linkIcon}>
+                <NavIcon name={route.icon} size={22} />
+              </View>
               <Text style={styles.linkLabel}>{route.label}</Text>
             </Pressable>
           ))}

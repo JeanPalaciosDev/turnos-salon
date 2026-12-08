@@ -7,7 +7,7 @@ import { dateToIso } from '../../../src/lib/clock';
 import { Calendar } from '../../../src/components/modals';
 import { createStyles } from '../../../src/theme';
 
-/** Pantalla 15 — Selector de fecha (§8.7). allowPast=false, escribe en el borrador. */
+/** Pantalla 15 — Selector de fecha (§8.7). allowPast=true, escribe en el borrador. */
 export default function PickDateModal() {
   const [selected, setSelected] = useState<Date | undefined>(undefined);
   const styles = useStyles();
@@ -22,7 +22,7 @@ export default function PickDateModal() {
       <Calendar
         selected={selected}
         onSelect={setSelected}
-        allowPast={false}
+        allowPast={true}
         onCancel={() => router.back()}
         onConfirm={confirm}
       />

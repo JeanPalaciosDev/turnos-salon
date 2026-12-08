@@ -7,6 +7,7 @@ export { Divider } from './Divider';
 export { FabButton } from './FabButton';
 export { IconButton } from './IconButton';
 export { LinkText } from './LinkText';
+export { NavIcon, type NavIconName } from './NavIcon';
 export { ServiceCountPill } from './ServiceCountPill';
 export { ServiceTag } from './ServiceTag';
 export { StatusChip, type AppointmentStatus } from './StatusChip';

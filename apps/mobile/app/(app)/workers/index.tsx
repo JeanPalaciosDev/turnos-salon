@@ -5,7 +5,8 @@ import { router } from 'expo-router';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeWorkers, setWorkerActive } from '../../../src/workers/workerRepository';
 import type { WorkerModel } from '../../../src/database/models';
-import { useObservable } from '../../../src/lib/useObservable';
+import { useObservableLoaded } from '../../../src/lib/useObservable';
+import { SyncNotice } from '../../../src/components/lists';
 import { AppScreen } from '../../../src/components/AppScreen';
 import { FabButton } from '../../../src/components/atoms';
 import { SearchInputBar } from '../../../src/components/forms';
@@ -24,32 +25,53 @@ export default function WorkersListScreen() {
   const styles = useStyles();
   const [menu, setMenu] = useState<{ worker: WorkerModel; anchor: RowAnchor } | null>(null);
   const [filter, setFilter] = useState('Todos');
+  const [query, setQuery] = useState('');
 
-  const workers = useObservable(
+  const { value: workers, loaded: workersLoaded } = useObservableLoaded(
     () => (profile ? observeWorkers(profile) : undefined),
     [profile?.id],
     [] as WorkerModel[],
   );
 
   const visible = useMemo(() => {
-    if (filter === 'Activos') return workers.filter((w) => w.isActive);
-    if (filter === 'Inactivos') return workers.filter((w) => !w.isActive);
-    return workers;
-  }, [workers, filter]);
+    const byStatus =
+      filter === 'Activos'
+        ? workers.filter((w) => w.isActive)
+        : filter === 'Inactivos'
+          ? workers.filter((w) => !w.isActive)
+          : workers;
+    const term = normalizeText(query.trim());
+    return term ? byStatus.filter((w) => normalizeText(w.name).includes(term)) : byStatus;
+  }, [workers, filter, query]);
 
   return (
     <AppScreen fab={<FabButton onPress={() => router.push('/(app)/workers/new')} />}>
       <ScrollView>
-        <ListScreenHeader title="Trabajadores" count={workers.length} />
-        <SearchInputBar placeholder="Buscar trabajadores..." />
+        <SyncNotice />
+        <ListScreenHeader
+          title="Trabajadores"
+          count={workers.length}
+          countLabel={workers.length === 1 ? 'trabajador' : 'trabajadores'}
+        />
+        <SearchInputBar placeholder="Buscar trabajadores..." value={query} onChangeText={setQuery} />
         <FilterBar
           filters={['Todos', 'Activos', 'Inactivos']}
           selected={filter}
           onSelect={setFilter}
         />
-        {visible.length === 0 ? (
+        {!workersLoaded ? null : workers.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No hay trabajadores para mostrar.</Text>
+            <Text style={styles.emptyText}>Aún no tienes trabajadores. Agrega el primero con +.</Text>
+          </View>
+        ) : visible.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>
+              {query.trim()
+                ? 'Ningún trabajador coincide con la búsqueda.'
+                : filter === 'Activos'
+                  ? 'No hay trabajadores activos.'
+                  : 'No hay trabajadores inactivos.'}
+            </Text>
           </View>
         ) : (
           visible.map((w) => (
@@ -101,3 +123,6 @@ const useStyles = createStyles((t) => ({
     textAlign: 'center',
   },
 }));
+
+// Búsqueda sin tildes ni mayúsculas.
+const normalizeText = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

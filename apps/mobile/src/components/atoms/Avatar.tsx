@@ -10,9 +10,16 @@ interface AvatarProps {
   colorIndex?: number;
 }
 
-export function Avatar({ name, size = 40, colorIndex = 0 }: AvatarProps) {
+/** Índice estable (0-2) derivado del nombre: cada persona conserva su color. */
+function colorIndexFromName(name: string): number {
+  let sum = 0;
+  for (let i = 0; i < name.length; i++) sum += name.charCodeAt(i);
+  return sum % 3;
+}
+
+export function Avatar({ name, size = 40, colorIndex }: AvatarProps) {
   const { personColors, typeScale } = useTheme();
-  const bg = personColors[colorIndex % 3];
+  const bg = personColors[(colorIndex ?? colorIndexFromName(name)) % 3];
   const initial = (name.charAt(0) || '?').toUpperCase();
   const fontSize = Math.round(size * 0.4);
 

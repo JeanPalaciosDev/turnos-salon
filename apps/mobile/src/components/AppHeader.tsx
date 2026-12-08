@@ -7,10 +7,11 @@ import { useAuth } from '../auth/AuthProvider';
 import { goHome } from '../navigation/navigate';
 import { createStyles } from '../theme';
 import { SideNav } from './SideNav';
+import { NavIcon } from './atoms/NavIcon';
 
 /**
  * Header real de la app (§6.1): 🏠 a la izquierda fuera de la pantalla principal
- * y ●●● a la derecha (abre el side nav). El tema se cambia en Ajustes. Sin barra
+ * y el botón de menú a la derecha (abre el side nav). El tema se cambia en Ajustes. Sin barra
  * de estado falsa — va debajo del área segura (AppScreen aplica el inset).
  */
 export function AppHeader() {
@@ -31,7 +32,7 @@ export function AppHeader() {
             accessibilityRole="button"
             hitSlop={6}
           >
-            <Text style={styles.brush}>🏠</Text>
+            <NavIcon name="home-outline" size={22} />
           </Pressable>
         )}
       </View>
@@ -43,7 +44,7 @@ export function AppHeader() {
         accessibilityRole="button"
         hitSlop={6}
       >
-        <Text style={styles.dots}>●●●</Text>
+        <NavIcon name="menu-outline" size={24} />
       </Pressable>
 
       <SideNav visible={navOpen} onClose={() => setNavOpen(false)} />

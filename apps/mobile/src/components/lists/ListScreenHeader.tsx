@@ -6,16 +6,18 @@ import { createStyles } from '../../theme';
 interface ListScreenHeaderProps {
   title: string;
   count?: number;
+  /** Texto que acompaña al contador, p. ej. "clientes" (el llamador resuelve singular/plural). */
+  countLabel?: string;
 }
 
-export function ListScreenHeader({ title, count }: ListScreenHeaderProps) {
+export function ListScreenHeader({ title, count, countLabel }: ListScreenHeaderProps) {
   const styles = useStyles();
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{title}</Text>
       {count !== undefined ? (
-        <Text style={styles.count}>{count}</Text>
+        <Text style={styles.count}>{countLabel ? `${count} ${countLabel}` : count}</Text>
       ) : null}
     </View>
   );

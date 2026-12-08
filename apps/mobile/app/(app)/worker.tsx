@@ -1,6 +1,7 @@
 import {useMemo, useState} from 'react';
-import {Pressable, Text, View} from 'react-native';
+import {Alert, Pressable, Text, View} from 'react-native';
 import {router} from 'expo-router';
+import {DateTime} from 'luxon';
 
 import {useAuth} from '../../src/auth/AuthProvider';
 import {
@@ -8,8 +9,9 @@ import {
   completeOwnAppointment,
   observeAppointmentsForDay,
 } from '../../src/appointments/appointmentRepository';
-// Client names resolved from appointment data (worker has no client list access);
-import type {AppointmentModel} from '../../src/database';
+import type {AppointmentModel, ClientModel, ServiceModel} from '../../src/database';
+import {observeClients} from '../../src/clients/clientRepository';
+import {observeServiceCatalog} from '../../src/services/serviceRepository';
 import {useObservable} from '../../src/lib/useObservable';
 import {useBusinessTimezone} from '../../src/lib/businessConfig';
 import {todayIso} from '../../src/lib/clock';
@@ -17,9 +19,13 @@ import {AppScreen} from '../../src/components';
 import {Button} from '../../src/components/atoms';
 import {HomeHeader} from '../../src/components/detail';
 import {AppointmentCard} from '../../src/components/agenda';
+import {SyncNotice} from '../../src/components/lists';
 import {createStyles} from '../../src/theme';
 
-/** Pantalla 5 — Principal Worker (§8.3). Muestra el próximo turno propio real. */
+/**
+ * Inicio del trabajador: lista de sus turnos de hoy. El nombre del cliente sale de
+ * los clientes que el pull le envía (solo los de sus turnos, sin teléfono ni notas).
+ */
 export default function WorkerHomeScreen() {
   const {profile, syncNow} = useAuth();
   const timeZone = useBusinessTimezone(profile);
@@ -32,14 +38,41 @@ export default function WorkerHomeScreen() {
     [profile?.id, timeZone],
     [] as AppointmentModel[],
   );
+  const clients = useObservable(
+    () => (profile ? observeClients(profile) : undefined),
+    [profile?.id],
+    [] as ClientModel[],
+  );
+  const services = useObservable(
+    () => (profile ? observeServiceCatalog(profile) : undefined),
+    [profile?.id],
+    [] as ServiceModel[],
+  );
+  const clientNames = useMemo(
+    () => new Map(clients.map((c) => [c.id, c.name])),
+    [clients],
+  );
+  const serviceById = useMemo(
+    () => new Map(services.map((s) => [s.id, s])),
+    [services],
+  );
+  const todayLabel = useMemo(() => {
+    const raw = DateTime.now().setLocale('es').setZone(timeZone).toLocaleString({
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  }, [timeZone]);
 
-  const clientNames = useMemo(() => new Map<string, string>(), []);
-  // Worker sees "Cliente" as fallback - no access to client list;
+  // Próximo turno pendiente del día (status created); es el que se marca completado.
+  const next = useMemo(
+    () => appointments.find((a) => a.status === 'created'),
+    [appointments],
+  );
+  const pendingCount = appointments.filter((a) => a.status === 'created').length;
 
-  // Próximo turno "pendiente" del día (status created).
-  const next = appointments.find((a) => a.status === 'created') ?? appointments[0];
-
-  const onComplete = async () => {
+  const runComplete = async () => {
     if (!profile || !next) return;
     setBusy(true);
     setMsg(null);
@@ -55,39 +88,84 @@ export default function WorkerHomeScreen() {
     }
   };
 
+  // Pide confirmación con el turno concreto: marcar completado cambia datos.
+  const onComplete = () => {
+    if (!next) return;
+    const client = clientNames.get(next.clientId) ?? 'Cliente';
+    Alert.alert(
+      'Marcar turno como completado',
+      `${next.startTime} · ${client}`,
+      [
+        {text: 'Cancelar', style: 'cancel'},
+        {text: 'Marcar completado', onPress: () => void runComplete()},
+      ],
+    );
+  };
+
+  const summary =
+    appointments.length === 0
+      ? null
+      : pendingCount > 0
+        ? `${pendingCount} ${pendingCount === 1 ? 'turno pendiente' : 'turnos pendientes'} hoy`
+        : 'Todos tus turnos de hoy están completados';
+
   return (
     <AppScreen>
       <View style={styles.container}>
-        <HomeHeader greeting="¡Hola!" subgreeting="Tu próximo turno"/>
+        <SyncNotice />
+        <HomeHeader greeting="Hoy" subgreeting={todayLabel} />
 
-        {next ? (
-          <>
-            <View style={styles.card}>
-              <Pressable onPress={() => router.push(`/(app)/appointments/${next.id}`)}>
-                <AppointmentCard
-                  time={next.startTime}
-                  clientName={clientNames.get(next.clientId) ?? 'Cliente'}
-                  serviceName=""
-                  status="active"
-                />
-              </Pressable>
-            </View>
+        <View style={styles.sectionRow}>
+          <Text style={styles.sectionTitle}>Turnos de hoy</Text>
+          <Pressable
+            onPress={() => router.push('/(app)/agenda')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Ver mi agenda"
+          >
+            <Text style={styles.agendaLink}>Mi agenda ›</Text>
+          </Pressable>
+        </View>
 
-            <View style={styles.footer}>
-              <Button
-                variant="secondary"
-                label={busy ? 'Marcando…' : 'Marcar completado'}
-                onPress={() => void onComplete()}
-                disabled={busy}
-              />
-              {msg ? <Text style={styles.msg}>{msg}</Text> : null}
-            </View>
-          </>
+        {summary ? <Text style={styles.summary}>{summary}</Text> : null}
+
+        {appointments.length > 0 ? (
+          <View style={styles.list}>
+            {appointments.map((a) => {
+              const service = a.serviceId ? serviceById.get(a.serviceId) : undefined;
+              const serviceName = service
+                ? `${service.name} · ${service.durationMinutes} min`
+                : '';
+              return (
+                <View key={a.id} style={styles.card}>
+                  <AppointmentCard
+                    time={a.startTime}
+                    endTime={a.endTime}
+                    clientName={clientNames.get(a.clientId) ?? 'Cliente'}
+                    serviceName={serviceName}
+                    status={a.status === 'created' ? 'confirmed' : 'done'}
+                  />
+                </View>
+              );
+            })}
+          </View>
         ) : (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>No tienes turnos para hoy.</Text>
           </View>
         )}
+
+        <View style={styles.footer}>
+          {next ? (
+            <Button
+              variant="secondary"
+              label={busy ? 'Marcando…' : 'Marcar próximo turno completado'}
+              onPress={onComplete}
+              disabled={busy}
+            />
+          ) : null}
+          {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+        </View>
       </View>
     </AppScreen>
   );
@@ -95,7 +173,35 @@ export default function WorkerHomeScreen() {
 
 const useStyles = createStyles((t) => ({
   container: {flex: 1},
-  card: {paddingHorizontal: t.spacing.xl, paddingTop: t.spacing.md},
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: t.spacing.xl,
+    paddingTop: t.spacing.lg,
+    paddingBottom: t.spacing.sm,
+  },
+  sectionTitle: {
+    fontSize: t.typeScale.h3.fontSize,
+    lineHeight: t.typeScale.h3.lineHeight,
+    fontFamily: t.typeScale.h3.fontFamily,
+    color: t.palette.textPrimary,
+  },
+  agendaLink: {
+    fontSize: t.typeScale.body.fontSize,
+    fontFamily: t.typeScale.body.fontFamily,
+    color: t.palette.brandPrimary,
+  },
+  summary: {
+    paddingHorizontal: t.spacing.xl,
+    paddingBottom: t.spacing.sm,
+    fontSize: t.typeScale.small.fontSize,
+    lineHeight: t.typeScale.small.lineHeight,
+    fontFamily: t.typeScale.small.fontFamily,
+    color: t.palette.textSecondary,
+  },
+  list: {paddingHorizontal: t.spacing.xl, gap: t.spacing.sm},
+  card: {},
   footer: {paddingHorizontal: t.spacing.xl, paddingTop: t.spacing.lg, gap: t.spacing.sm},
   msg: {
     fontSize: t.typeScale.small.fontSize,

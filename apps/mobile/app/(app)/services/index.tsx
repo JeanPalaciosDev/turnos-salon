@@ -5,7 +5,8 @@ import { router } from 'expo-router';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeServices, setServiceActive } from '../../../src/services/serviceRepository';
 import type { ServiceModel } from '../../../src/database/models';
-import { useObservable } from '../../../src/lib/useObservable';
+import { useObservableLoaded } from '../../../src/lib/useObservable';
+import { SyncNotice } from '../../../src/components/lists';
 import { AppScreen } from '../../../src/components/AppScreen';
 import { FabButton } from '../../../src/components/atoms';
 import { SearchInputBar } from '../../../src/components/forms';
@@ -17,47 +18,63 @@ import {
   type RowAnchor,
 } from '../../../src/components/lists';
 import { createStyles } from '../../../src/theme';
+import { formatMoney } from '../../../src/lib/money';
 
-function formatPrice(amount: number, currency: string): string {
-  const value = (amount / 100).toLocaleString('es', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `$${value} ${currency}`;
-}
+const formatPrice = formatMoney;
 
 /** Pantalla 6 — Servicios, Lista (§8.5). Conectada a datos reales. */
 export default function ServicesListScreen() {
   const { profile, syncNow } = useAuth();
   const [filter, setFilter] = useState('Todos');
+  const [query, setQuery] = useState('');
   const [menu, setMenu] = useState<{ service: ServiceModel; anchor: RowAnchor } | null>(null);
   const styles = useStyles();
 
-  const services = useObservable(
+  const { value: services, loaded: servicesLoaded } = useObservableLoaded(
     () => (profile ? observeServices(profile) : undefined),
     [profile?.id],
     [] as ServiceModel[],
   );
 
   const visible = useMemo(() => {
-    if (filter === 'Activos') return services.filter((s) => s.isActive);
-    if (filter === 'Inactivos') return services.filter((s) => !s.isActive);
-    return services;
-  }, [services, filter]);
+    const byStatus =
+      filter === 'Activos'
+        ? services.filter((s) => s.isActive)
+        : filter === 'Inactivos'
+          ? services.filter((s) => !s.isActive)
+          : services;
+    const term = normalizeText(query.trim());
+    return term ? byStatus.filter((s) => normalizeText(s.name).includes(term)) : byStatus;
+  }, [services, filter, query]);
 
   return (
     <AppScreen fab={<FabButton onPress={() => router.push('/(app)/services/new')} />}>
       <ScrollView>
-        <ListScreenHeader title="Servicios" count={services.length} />
-        <SearchInputBar placeholder="Buscar servicios..." />
+        <SyncNotice />
+        <ListScreenHeader
+          title="Servicios"
+          count={services.length}
+          countLabel={services.length === 1 ? 'servicio' : 'servicios'}
+        />
+        <SearchInputBar placeholder="Buscar servicios..." value={query} onChangeText={setQuery} />
         <FilterBar
           filters={['Todos', 'Activos', 'Inactivos']}
           selected={filter}
           onSelect={setFilter}
         />
-        {visible.length === 0 ? (
+        {!servicesLoaded ? null : services.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No hay servicios para mostrar.</Text>
+            <Text style={styles.emptyText}>Aún no tienes servicios. Crea el primero con +.</Text>
+          </View>
+        ) : visible.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>
+              {query.trim()
+                ? 'Ningún servicio coincide con la búsqueda.'
+                : filter === 'Activos'
+                  ? 'No hay servicios activos.'
+                  : 'No hay servicios inactivos.'}
+            </Text>
           </View>
         ) : (
           visible.map((s) => (
@@ -109,3 +126,6 @@ const useStyles = createStyles((t) => ({
     textAlign: 'center',
   },
 }));
+
+// Búsqueda sin tildes ni mayúsculas.
+const normalizeText = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

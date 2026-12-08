@@ -85,6 +85,20 @@ function assignEditableFields(service: ServiceModel, draft: ServiceDraft): void 
   service.updatedAt = Date.now();
 }
 
+/**
+ * Lectura del catálogo para cualquier rol (el trabajador lo necesita para mostrar
+ * el nombre y la duración de sus turnos). Solo lectura: no expone escrituras.
+ */
+export function observeServiceCatalog(profile: UserProfile) {
+  return getServicesCollection()
+    .query(
+      Q.where('business_id', profile.business_id),
+      Q.where('is_deleted', false),
+      Q.sortBy('name', Q.asc)
+    )
+    .observe();
+}
+
 export function observeServices(profile: UserProfile) {
   assertCanManageServices(profile);
 

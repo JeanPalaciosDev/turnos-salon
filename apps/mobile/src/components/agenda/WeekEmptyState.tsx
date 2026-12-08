@@ -1,14 +1,16 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 
-import { createStyles } from '../../theme';
+import { createStyles, useTheme } from '../../theme';
+import { NavIcon } from '../atoms/NavIcon';
 
 export function WeekEmptyState() {
   const styles = useStyles();
+  const { palette } = useTheme();
 
   return (
     <View style={styles.container}>
-      <Text style={styles.emoji}>📋</Text>
+      <NavIcon name="calendar-outline" size={32} color={palette.textMuted} />
       <Text style={styles.message}>No hay turnos agendados para este día</Text>
     </View>
   );
@@ -21,11 +23,6 @@ const useStyles = createStyles((t) => ({
     justifyContent: 'center',
     padding: t.spacing.xl,
     gap: t.spacing.lg,
-  },
-  emoji: {
-    fontSize: 32,
-    lineHeight: 40,
-    textAlign: 'center',
   },
   message: {
     fontSize: t.typeScale.body.fontSize,

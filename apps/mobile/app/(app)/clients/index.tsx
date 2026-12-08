@@ -5,7 +5,8 @@ import { router } from 'expo-router';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeClients } from '../../../src/clients/clientRepository';
 import type { ClientModel } from '../../../src/database/models';
-import { useObservable } from '../../../src/lib/useObservable';
+import { useObservableLoaded } from '../../../src/lib/useObservable';
+import { SyncNotice } from '../../../src/components/lists';
 import { AppScreen } from '../../../src/components/AppScreen';
 import { FabButton } from '../../../src/components/atoms';
 import { SearchInputBar } from '../../../src/components/forms';
@@ -23,24 +24,37 @@ export default function ClientsListScreen() {
   const { profile } = useAuth();
   const styles = useStyles();
   const [menu, setMenu] = useState<{ client: ClientModel; anchor: RowAnchor } | null>(null);
+  const [query, setQuery] = useState('');
 
-  const clients = useObservable(
+  const { value: clients, loaded: clientsLoaded } = useObservableLoaded(
     () => (profile ? observeClients(profile) : undefined),
     [profile?.id],
     [] as ClientModel[],
   );
+  // Búsqueda sin tildes ni mayúsculas.
+  const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const shown = clients.filter((c) => normalize(c.name).includes(normalize(query.trim())));
 
   return (
     <AppScreen fab={<FabButton onPress={() => router.push('/(app)/clients/new')} />}>
       <ScrollView>
-        <ListScreenHeader title="Clientes" count={clients.length} />
-        <SearchInputBar placeholder="Buscar clientes..." />
-        {clients.length === 0 ? (
+        <SyncNotice />
+        <ListScreenHeader
+          title="Clientes"
+          count={clients.length}
+          countLabel={clients.length === 1 ? 'cliente' : 'clientes'}
+        />
+        <SearchInputBar placeholder="Buscar clientes..." value={query} onChangeText={setQuery} />
+        {!clientsLoaded ? null : clients.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No hay clientes para mostrar.</Text>
+            <Text style={styles.emptyText}>Aún no tienes clientes. Crea el primero con +.</Text>
+          </View>
+        ) : shown.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>Ningún cliente coincide con la búsqueda.</Text>
           </View>
         ) : (
-          clients.map((c) => (
+          shown.map((c) => (
             <ListItem
               key={c.id}
               avatar={{ name: c.name }}

@@ -9,6 +9,7 @@ import {
   createAppointmentWithServices,
 } from '../../../src/appointments/appointmentRepository';
 import {
+  getAppointmentDraft,
   resetAppointmentDraft,
   useAppointmentDraft,
 } from '../../../src/appointments/appointmentDraft';
@@ -37,7 +38,9 @@ export default function AppointmentNewScreen() {
   // Al abrir un turno nuevo, empezar con el borrador limpio (una sola vez).
   useEffect(() => {
     if (!initialized) {
-      resetAppointmentDraft();
+      // Conserva la fecha que llegó desde la agenda; limpia el resto.
+      const { date } = getAppointmentDraft();
+      resetAppointmentDraft(date ? { date } : undefined);
       setInitialized(true);
     }
   }, [initialized]);
@@ -116,7 +119,7 @@ export default function AppointmentNewScreen() {
           />
         </FormGroup>
 
-        <FormHint text="El turno se crea con estado Creado. No se permiten fechas anteriores a hoy." />
+        <FormHint text="El turno se crea con estado Creado." />
         {errors.map((msg) => (
           <FormHint key={msg} text={msg} variant="error" />
         ))}

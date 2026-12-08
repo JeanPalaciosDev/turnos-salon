@@ -43,9 +43,9 @@ export default function AppLayout() {
       <Stack.Screen name="appointments/[id]/payment" options={{ presentation: 'modal' }} />
       <Stack.Screen name="appointments/pick-date" options={{ presentation: 'modal' }} />
       <Stack.Screen name="appointments/pick-time" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="appointments/pick-services" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="appointments/pick-client" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="appointments/pick-worker" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="appointments/pick-services" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', animationDuration: 250 }} />
+      <Stack.Screen name="appointments/pick-client" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', animationDuration: 250 }} />
+      <Stack.Screen name="appointments/pick-worker" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', animationDuration: 250 }} />
     </Stack>
   );
 }

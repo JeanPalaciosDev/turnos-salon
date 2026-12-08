@@ -10,11 +10,12 @@ import {
 } from '../../src/appointments/appointmentRepository';
 import type { AppointmentModel } from '../../src/database/models';
 import { useObservable } from '../../src/lib/useObservable';
-import { useBusinessName, useBusinessTimezone, useCommissionsEnabled } from '../../src/lib/businessConfig';
+import { useBusinessTimezone, useCommissionsEnabled } from '../../src/lib/businessConfig';
 import { nowHm, todayIso as todayIsoInZone } from '../../src/lib/clock';
 import { AppScreen } from '../../src/components/AppScreen';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
-import { StatCard } from '../../src/components/lists';
+import { StatCard, SyncNotice } from '../../src/components/lists';
+import { NavIcon, type NavIconName } from '../../src/components/atoms/NavIcon';
 import { createStyles } from '../../src/theme';
 
 function formatTodayDate(timeZone?: string): string {
@@ -38,19 +39,19 @@ function nextTurnLabel(upcoming: AppointmentModel[], today: string, nowHM: strin
   return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${next.startTime}`;
 }
 
-type QuickLink = { label: string; icon: string; href: string };
+type QuickLink = { label: string; icon: NavIconName; href: string };
 
 function buildQuickLinks(commissionsEnabled: boolean): QuickLink[] {
   const links: QuickLink[] = [
-    { label: 'Agenda', icon: '📅', href: '/(app)/agenda' },
-    { label: 'Servicios', icon: '✂️', href: '/(app)/services' },
-    { label: 'Trabajadores', icon: '💇', href: '/(app)/workers' },
-    { label: 'Clientes', icon: '🧑', href: '/(app)/clients' },
+    { label: 'Agenda', icon: 'calendar-outline', href: '/(app)/agenda' },
+    { label: 'Servicios', icon: 'cut-outline', href: '/(app)/services' },
+    { label: 'Trabajadores', icon: 'people-outline', href: '/(app)/workers' },
+    { label: 'Clientes', icon: 'person-circle-outline', href: '/(app)/clients' },
   ];
   if (commissionsEnabled) {
-    links.push({ label: 'Comisiones', icon: '💰', href: '/(app)/commissions' });
+    links.push({ label: 'Comisiones', icon: 'cash-outline', href: '/(app)/commissions' });
   }
-  links.push({ label: 'Ajustes', icon: '⚙️', href: '/(app)/settings' });
+  links.push({ label: 'Ajustes', icon: 'settings-outline', href: '/(app)/settings' });
   return links;
 }
 
@@ -75,13 +76,12 @@ export default function OwnerHomeScreen() {
   );
 
   const active = appointments.filter(a => a.status !== 'cancelled');
-  const businessName = useBusinessName(profile);
-  const greet = businessName ? 'Hola, ' + businessName : 'Hola';
 
   return (
     <AppScreen>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <HomeHeader greeting={greet} subgreeting={formatTodayDate(timeZone)} />
+        <SyncNotice />
+        <HomeHeader greeting="Hoy" subgreeting={formatTodayDate(timeZone)} />
 
         <View style={styles.stats}>
           <View style={styles.statCol}>
@@ -119,7 +119,9 @@ function QuickLinks({ links }: { links: QuickLink[] }) {
           style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
           accessibilityRole="button"
         >
-          <Text style={styles.icon}>{item.icon}</Text>
+          <View style={styles.icon}>
+            <NavIcon name={item.icon} size={24} />
+          </View>
           <Text style={styles.label}>{item.label}</Text>
           <Text style={styles.chevron}>›</Text>
         </Pressable>

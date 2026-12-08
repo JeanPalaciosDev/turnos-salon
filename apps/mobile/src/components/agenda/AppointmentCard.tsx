@@ -44,6 +44,16 @@ const STATUS_ICON: Record<AppointmentCardStatus, string> = {
   noshow: '⃠',
 };
 
+/** Texto visible del estado: el glifo solo no alcanza para saber qué significa. */
+const STATUS_LABEL: Record<AppointmentCardStatus, string> = {
+  confirmed: 'Agendado',
+  pending: 'Pendiente',
+  active: 'En curso',
+  done: 'Completado',
+  cancelled: 'Cancelado',
+  noshow: 'Ausente',
+};
+
 function getStatusTokens(
   palette: ReturnType<typeof useTheme>['palette'],
   status: AppointmentCardStatus
@@ -93,6 +103,7 @@ export function AppointmentCard({
         <Text style={[styles.time, tabularNums as any]}>
           {endTime ? `${time} – ${endTime}` : time}
         </Text>
+        <Text style={styles.time}>· {STATUS_LABEL[status]}</Text>
       </View>
       <Text style={styles.clientName} numberOfLines={1}>
         {clientName}

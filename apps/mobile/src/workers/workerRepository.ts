@@ -102,6 +102,13 @@ function assignEditableFields(worker: WorkerModel, draft: WorkerDraft): void {
  * nombre. El owner ve ambos estados; la UI filtra por is_active. El aislamiento por
  * business_id vive en la query y en el assert de pertenencia.
  */
+/** Observa solo el propio registro de trabajador (el trabajador sí lo recibe en el pull). */
+export function observeOwnWorker(profile: UserProfile) {
+  return getWorkersCollection()
+    .query(Q.where('id', profile.worker_id ?? ''), Q.where('is_deleted', false))
+    .observe();
+}
+
 export function observeWorkers(profile: UserProfile) {
   assertCanManageWorkers(profile);
 

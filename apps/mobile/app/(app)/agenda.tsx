@@ -4,9 +4,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { observeAppointmentsForDay } from '../../src/appointments/appointmentRepository';
+import { resetAppointmentDraft } from '../../src/appointments/appointmentDraft';
 import { observeClients } from '../../src/clients/clientRepository';
 import { observeWorkers } from '../../src/workers/workerRepository';
-import { observeServices } from '../../src/services/serviceRepository';
+import { observeServiceCatalog } from '../../src/services/serviceRepository';
 import type {
   AppointmentModel,
   ClientModel,
@@ -24,6 +25,7 @@ import {
   weekdayIndex,
 } from '../../src/lib/clock';
 import { AppScreen } from '../../src/components/AppScreen';
+import { SyncNotice } from '../../src/components/lists';
 import { FabButton } from '../../src/components/atoms';
 import {
   DaySelectorRow,
@@ -121,18 +123,24 @@ export default function AgendaScreen() {
     [] as AppointmentModel[],
   );
 
+  // Clientes, trabajadores y servicios solo los puede leer el dueño (los repositorios lo
+  // exigen). El trabajador ve nombres de respaldo, igual que en su pantalla de inicio.
+  // El trabajador solo consulta: sin crear turnos y sin abrir el detalle. Sus turnos
+  // ya llegan filtrados por observeAppointmentsForDay.
+  const isWorker = profile?.role === 'worker';
+  const isOwner = profile?.role === 'owner';
   const clients = useObservable(
     () => (profile ? observeClients(profile) : undefined),
     [profile?.id],
     [] as ClientModel[],
   );
   const workers = useObservable(
-    () => (profile ? observeWorkers(profile) : undefined),
-    [profile?.id],
+    () => (profile && isOwner ? observeWorkers(profile) : undefined),
+    [profile?.id, isOwner],
     [] as WorkerModel[],
   );
   const services = useObservable(
-    () => (profile ? observeServices(profile) : undefined),
+    () => (profile ? observeServiceCatalog(profile) : undefined),
     [profile?.id],
     [] as ServiceModel[],
   );
@@ -156,12 +164,22 @@ export default function AgendaScreen() {
     endTime: a.endTime,
     clientName: clientNames.get(a.clientId) ?? 'Cliente',
     serviceName: a.serviceId ? serviceNames.get(a.serviceId) ?? '' : '',
-    workerName: a.workerId ? workerNames.get(a.workerId) ?? 'Sin asignar' : 'Sin asignar',
+    // El trabajador ya sabe que los turnos son suyos: no mostramos "Sin asignar" ni su propio nombre.
+    workerName: isWorker
+      ? undefined
+      : a.workerId
+        ? workerNames.get(a.workerId) ?? 'Sin asignar'
+        : 'Sin asignar',
     status: toCardStatus(a.status),
   }));
 
   const selDate = days[selectedIndex]?.date ?? new Date();
   const isToday = dateToIso(selDate) === todayIso;
+  // Nuevo turno abre con la fecha que se ve en la agenda.
+  const openNewAppointment = () => {
+    resetAppointmentDraft({ date: dateToIso(selDate) });
+    router.push('/(app)/appointments/new');
+  };
   const dayLabel = FULL_DAY_NAMES[selDate.getDay()] + ' ' + selDate.getDate() + (isToday ? ' · hoy' : '');
 
   const nowIndex = useMemo(() => {
@@ -174,8 +192,9 @@ export default function AgendaScreen() {
   }, [isToday, items, timeZone]);
 
   return (
-    <AppScreen fab={<FabButton onPress={() => router.push('/(app)/appointments/new')} />}>
+    <AppScreen fab={isWorker ? undefined : <FabButton onPress={openNewAppointment} />}>
       <View style={styles.container}>
+        <SyncNotice />
         <WeekNav
           title={title}
           onPrev={() => setWeekOffset((o) => o - 1)}
@@ -193,7 +212,9 @@ export default function AgendaScreen() {
           <View style={styles.list}>
             <WeekList
               items={items}
-              onItemPress={(id) => router.push(`/(app)/appointments/${id}`)}
+              onItemPress={(id) => {
+                if (!isWorker) router.push(`/(app)/appointments/${id}`);
+              }}
               nowIndex={nowIndex}
             />
           </View>

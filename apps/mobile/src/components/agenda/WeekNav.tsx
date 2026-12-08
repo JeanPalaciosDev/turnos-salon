@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { NavIcon } from '../atoms/NavIcon';
 
 interface WeekNavProps {
   title: string;
@@ -40,10 +41,11 @@ export function WeekNav({ title, onPrev, onNext, onCalendar }: WeekNavProps) {
       <Pressable
         onPress={onCalendar}
         style={({ pressed }) => [styles.calendarBtn, pressed && styles.navBtnPressed]}
+        accessibilityRole="button"
         accessibilityLabel="Ir a una fecha"
         hitSlop={8}
       >
-        <Text style={styles.calendarIcon}>📅</Text>
+        <NavIcon name="calendar-outline" size={20} />
       </Pressable>
     </View>
   );
@@ -61,6 +63,8 @@ const useStyles = createStyles((t) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: t.radius.control,
+    minWidth: 44,
+    minHeight: 44,
     paddingHorizontal: t.spacing.sm,
     paddingVertical: t.spacing.xs,
   },
@@ -68,6 +72,8 @@ const useStyles = createStyles((t) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: t.radius.control,
+    minWidth: 44,
+    minHeight: 44,
     paddingHorizontal: t.spacing.sm,
     paddingVertical: t.spacing.xs,
     marginLeft: t.spacing.xs,

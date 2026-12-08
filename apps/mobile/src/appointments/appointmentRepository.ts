@@ -428,14 +428,10 @@ export async function completeOwnAppointment(
     throw new Error(`No se pudo completar el turno: ${error.message}`);
   }
 
-  // Update local optimista (server-wins lo confirmará en el próximo pull).
-  return database.write(async () =>
-    appointment.update((record) => {
-      assertAppointmentBelongsToProfile(record, profile);
-      record.status = 'done';
-      record.updatedAt = Date.now();
-    })
-  );
+  // No se escribe localmente: marcar el registro como modificado lo dejaría pendiente
+  // de subir con una versión vieja y el servidor lo rechazaría (SYNC_CONFLICT).
+  // El pull posterior (syncNow en el llamador) trae el estado 'done' del servidor.
+  return appointment;
 }
 
 /**

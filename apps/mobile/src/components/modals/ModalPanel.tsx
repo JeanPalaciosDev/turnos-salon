@@ -41,7 +41,7 @@ export function ModalPanel({ visible, onClose, children, placement = 'bottom' }:
   return (
     <Modal
       transparent
-      animationType={centered ? 'none' : 'fade'}
+      animationType='none'
       statusBarTranslucent
       visible
       onRequestClose={onClose}
