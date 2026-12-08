@@ -14,7 +14,8 @@ import {
   useAppointmentDraft,
 } from '../../../src/appointments/appointmentDraft';
 import { returnTo } from '../../../src/navigation/navigate';
-import { AppScreen } from '../../../src/components/AppScreen';
+import { formatIsoDateLong } from '../../../src/lib/clock';
+import { AppScreen } from '../../../src/components';
 import { Button } from '../../../src/components/atoms';
 import {
   FormFooter,
@@ -104,7 +105,7 @@ export default function AppointmentNewScreen() {
         <FormGroup>
           <FormLabel label="Fecha" required />
           <FormSelect
-            value={draft.date ?? ''}
+            value={draft.date ? formatIsoDateLong(draft.date) : ''}
             placeholder="Elegir fecha"
             onPress={() => router.push('/(app)/appointments/pick-date')}
           />
