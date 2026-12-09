@@ -230,6 +230,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const refreshedProfile = await fetchOwnProfile(session.user.id);
 
       if (!refreshedProfile) {
+        // Un trabajador desvinculado pierde su perfil: cerramos sesión y se limpian sus datos locales.
+        if (profile.role === 'worker') {
+          await signOut();
+          return;
+        }
         throw new Error('La cuenta ya no pertenece a un negocio.');
       }
 

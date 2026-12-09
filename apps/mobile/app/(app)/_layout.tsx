@@ -27,6 +27,7 @@ export default function AppLayout() {
       <Stack.Screen name="workers/[id]/edit" />
       <Stack.Screen name="workers/[id]/commission" />
       <Stack.Screen name="workers/[id]/delete" options={{ presentation: 'transparentModal', animation: 'fade' }} />
+      <Stack.Screen name="workers/[id]/unlink" options={{ presentation: 'transparentModal', animation: 'fade' }} />
       <Stack.Screen name="workers/[id]/invite" options={{ presentation: 'modal' }} />
 
       {/* Clientes */}

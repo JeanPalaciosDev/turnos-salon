@@ -1,9 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeWorkers, setWorkerActive } from '../../../src/workers/workerRepository';
+import {
+  fetchWorkerLinkStatus,
+  type WorkerLinkState,
+} from '../../../src/workers/workerLinkRepository';
 import type { WorkerModel } from '../../../src/database/models';
 import { useObservableLoaded } from '../../../src/lib/useObservable';
 import { SyncNotice } from '../../../src/components/lists';
@@ -26,6 +30,21 @@ export default function WorkersListScreen() {
   const [menu, setMenu] = useState<{ worker: WorkerModel; anchor: RowAnchor } | null>(null);
   const [filter, setFilter] = useState('Todos');
   const [query, setQuery] = useState('');
+  // Estado de vinculación desde el servidor; sin conexión queda vacío y no se muestra marca.
+  const [links, setLinks] = useState<Record<string, WorkerLinkState>>({});
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!profile) return;
+      let alive = true;
+      fetchWorkerLinkStatus(profile)
+        .then((status) => alive && setLinks(status))
+        .catch(() => alive && setLinks({}));
+      return () => {
+        alive = false;
+      };
+    }, [profile])
+  );
 
   const { value: workers, loaded: workersLoaded } = useObservableLoaded(
     () => (profile ? observeWorkers(profile) : undefined),
@@ -74,16 +93,27 @@ export default function WorkersListScreen() {
             </Text>
           </View>
         ) : (
-          visible.map((w) => (
-            <ListItem
-              key={w.id}
-              avatar={{ name: w.name }}
-              title={w.name}
-              subtitle={w.phone ?? 'Sin teléfono'}
-              inactive={!w.isActive}
-              onMenu={(anchor) => setMenu({ worker: w, anchor })}
-            />
-          ))
+          visible.map((w) => {
+            const link = links[w.id];
+            const badge = !link
+              ? undefined
+              : link.isLinked
+                ? { label: 'Vinculado', tone: 'positive' as const }
+                : link.hasPendingCode
+                  ? { label: 'Código pendiente', tone: 'neutral' as const }
+                  : { label: 'Sin vincular', tone: 'neutral' as const };
+            return (
+              <ListItem
+                key={w.id}
+                avatar={{ name: w.name }}
+                title={w.name}
+                subtitle={w.phone ?? 'Sin teléfono'}
+                inactive={!w.isActive}
+                badge={badge}
+                onMenu={(anchor) => setMenu({ worker: w, anchor })}
+              />
+            );
+          })
         )}
       </ScrollView>
       <RowActionMenu
@@ -100,6 +130,15 @@ export default function WorkersListScreen() {
                       .then(() => syncNow())
                       .catch(() => Alert.alert('No se pudo cambiar el estado', 'Intenta de nuevo.')),
                 },
+                ...(links[menu.worker.id]?.isLinked
+                  ? [
+                      {
+                        label: 'Desvincular',
+                        destructive: true,
+                        onPress: () => router.push(`/(app)/workers/${menu.worker.id}/unlink`),
+                      },
+                    ]
+                  : []),
                 {
                   label: 'Eliminar',
                   destructive: true,

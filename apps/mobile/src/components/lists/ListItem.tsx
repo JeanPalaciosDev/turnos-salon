@@ -13,9 +13,11 @@ interface ListItemProps {
   onMenu?: (anchor: RowAnchor) => void;
   /** Marca la fila como inactiva: se atenúa y el subtítulo indica "Inactivo". */
   inactive?: boolean;
+  /** Etiqueta corta junto al nombre (por ejemplo, estado de vinculación). */
+  badge?: { label: string; tone: 'positive' | 'neutral' };
 }
 
-export function ListItem({ avatar, title, subtitle, onMenu, inactive = false }: ListItemProps) {
+export function ListItem({ avatar, title, subtitle, onMenu, inactive = false, badge }: ListItemProps) {
   const styles = useStyles();
   const subtitleText = inactive ? [subtitle, 'Inactivo'].filter(Boolean).join(' · ') : subtitle;
   const menuRef = useRef<View>(null);
@@ -32,9 +34,18 @@ export function ListItem({ avatar, title, subtitle, onMenu, inactive = false }: 
         </View>
       )}
       <View style={styles.content}>
-        <Text style={[styles.title, inactive && styles.titleInactive]} numberOfLines={1}>
-          {title}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, inactive && styles.titleInactive]} numberOfLines={1}>
+            {title}
+          </Text>
+          {badge ? (
+            <Text
+              style={[styles.badge, badge.tone === 'positive' ? styles.badgePositive : styles.badgeNeutral]}
+            >
+              {badge.label}
+            </Text>
+          ) : null}
+        </View>
         {subtitleText ? (
           <Text style={styles.subtitle} numberOfLines={1}>
             {subtitleText}
@@ -81,6 +92,28 @@ const useStyles = createStyles((t) => ({
   },
   titleInactive: {
     color: t.palette.textMuted,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.spacing.sm,
+  },
+  badge: {
+    fontSize: t.typeScale.small.fontSize,
+    lineHeight: t.typeScale.small.lineHeight,
+    fontFamily: t.typeScale.small.fontFamily,
+    paddingHorizontal: t.spacing.sm,
+    paddingVertical: 2,
+    borderRadius: t.radius.pill,
+    overflow: 'hidden',
+  },
+  badgePositive: {
+    color: t.palette.textPrimary,
+    backgroundColor: t.palette.bgSunken,
+  },
+  badgeNeutral: {
+    color: t.palette.textSecondary,
+    backgroundColor: t.palette.bgSunken,
   },
   dimmed: {
     opacity: 0.5,
