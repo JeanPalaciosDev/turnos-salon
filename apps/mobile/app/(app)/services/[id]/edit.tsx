@@ -24,17 +24,14 @@ import {
   ToggleRow,
 } from '../../../../src/components/forms';
 import { createStyles } from '../../../../src/theme';
-import { parseMoneyInput } from '../../../../src/lib/money';
+import { formatMoneyInput, parseMoneyInput } from '../../../../src/lib/money';
 
 function parsePriceToCents(input: string): number {
   return parseMoneyInput(input);
 }
 
 function centsToInput(amount: number): string {
-  return (amount / 100).toLocaleString('es', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return formatMoneyInput(amount);
 }
 
 /** Pantalla 7b — Servicios, Editar (§8.6). Conectada a getService/updateService. */

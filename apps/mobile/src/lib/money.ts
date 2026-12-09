@@ -16,14 +16,19 @@
  * nativo.
  */
 export function formatMoney(amountMinorUnits: number, currency: string): string {
-  const isNegative = amountMinorUnits < 0;
+  const sign = amountMinorUnits < 0 ? '-' : '';
+  return `${sign}$${formatMoneyInput(Math.abs(amountMinorUnits))} ${currency.trim().toUpperCase()}`;
+}
+
+/**
+ * Monto en unidad mínima como texto sin símbolo: 500000 -> "5.000", 4550 -> "45,50".
+ * Sin centavos no se muestra ",00". Es el mismo formato que usa formatMoney.
+ */
+export function formatMoneyInput(amountMinorUnits: number): string {
+  const sign = amountMinorUnits < 0 ? '-' : '';
   const [whole, decimals] = Math.abs(amountMinorUnits / 100).toFixed(2).split('.');
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const sign = isNegative ? '-' : '';
-
-  // Sin centavos (.00) no se muestran decimales; con centavos, dos decimales.
-  const cents = decimals === '00' ? '' : `,${decimals}`;
-  return `${sign}$${grouped}${cents} ${currency.trim().toUpperCase()}`;
+  return `${sign}${grouped}${decimals === '00' ? '' : `,${decimals}`}`;
 }
 
 /**
