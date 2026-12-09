@@ -2,7 +2,8 @@ import React, { useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Avatar } from '../atoms/Avatar';
-import { createStyles } from '../../theme';
+import { NavIcon, type NavIconName } from '../atoms/NavIcon';
+import { createStyles, useTheme } from '../../theme';
 import type { RowAnchor } from './RowActionMenu';
 
 interface ListItemProps {
@@ -13,12 +14,19 @@ interface ListItemProps {
   onMenu?: (anchor: RowAnchor) => void;
   /** Marca la fila como inactiva: se atenúa y el subtítulo indica "Inactivo". */
   inactive?: boolean;
-  /** Etiqueta corta junto al nombre (por ejemplo, estado de vinculación). */
-  badge?: { label: string; tone: 'positive' | 'neutral' };
+  /** Icono junto al nombre (por ejemplo, estado de vinculación). `label` es el texto accesible. */
+  badge?: { icon: NavIconName; label: string; tone: 'positive' | 'neutral' | 'pending' };
 }
 
 export function ListItem({ avatar, title, subtitle, onMenu, inactive = false, badge }: ListItemProps) {
   const styles = useStyles();
+  const { palette } = useTheme();
+  const badgeColor =
+    badge?.tone === 'positive'
+      ? palette.brandPrimary
+      : badge?.tone === 'pending'
+        ? palette.accentWarm
+        : palette.textMuted;
   const subtitleText = inactive ? [subtitle, 'Inactivo'].filter(Boolean).join(' · ') : subtitle;
   const menuRef = useRef<View>(null);
 
@@ -39,11 +47,9 @@ export function ListItem({ avatar, title, subtitle, onMenu, inactive = false, ba
             {title}
           </Text>
           {badge ? (
-            <Text
-              style={[styles.badge, badge.tone === 'positive' ? styles.badgePositive : styles.badgeNeutral]}
-            >
-              {badge.label}
-            </Text>
+            <View accessible accessibilityRole="image" accessibilityLabel={badge.label} style={styles.badge}>
+              <NavIcon name={badge.icon} size={18} color={badgeColor} />
+            </View>
           ) : null}
         </View>
         {subtitleText ? (
@@ -99,21 +105,7 @@ const useStyles = createStyles((t) => ({
     gap: t.spacing.sm,
   },
   badge: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    paddingHorizontal: t.spacing.sm,
-    paddingVertical: 2,
-    borderRadius: t.radius.pill,
-    overflow: 'hidden',
-  },
-  badgePositive: {
-    color: t.palette.textPrimary,
-    backgroundColor: t.palette.bgSunken,
-  },
-  badgeNeutral: {
-    color: t.palette.textSecondary,
-    backgroundColor: t.palette.bgSunken,
+    justifyContent: 'center',
   },
   dimmed: {
     opacity: 0.5,

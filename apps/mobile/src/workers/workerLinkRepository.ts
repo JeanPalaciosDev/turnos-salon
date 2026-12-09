@@ -43,5 +43,5 @@ export async function unlinkWorker(profile: UserProfile, workerId: string): Prom
   }
 
   const { error } = await getSupabaseClient().rpc('unlink_worker', { p_worker_id: workerId });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error('No se pudo desvincular. Revisa tu conexión e intenta de nuevo.');
 }

@@ -21,16 +21,19 @@ import {
   RowActionMenu,
   type RowAnchor,
 } from '../../../src/components/lists';
-import { createStyles } from '../../../src/theme';
+import { createStyles, useTheme } from '../../../src/theme';
+import { NavIcon, type NavIconName } from '../../../src/components/atoms';
 
 /** Pantalla 9 — Trabajadores, Lista (§8.5). Conectada a datos reales. */
 export default function WorkersListScreen() {
   const { profile, syncNow } = useAuth();
   const styles = useStyles();
+  const { palette } = useTheme();
   const [menu, setMenu] = useState<{ worker: WorkerModel; anchor: RowAnchor } | null>(null);
   const [filter, setFilter] = useState('Todos');
   const [query, setQuery] = useState('');
-  // Estado de vinculación desde el servidor; sin conexión queda vacío y no se muestra marca.
+  // Estado de vinculación desde el servidor. Sin conexión conserva el último estado cargado;
+  // el cartel de "Sin sincronizar" ya indica que puede no estar al día.
   const [links, setLinks] = useState<Record<string, WorkerLinkState>>({});
 
   useFocusEffect(
@@ -39,7 +42,7 @@ export default function WorkersListScreen() {
       let alive = true;
       fetchWorkerLinkStatus(profile)
         .then((status) => alive && setLinks(status))
-        .catch(() => alive && setLinks({}));
+        .catch(() => undefined);
       return () => {
         alive = false;
       };
@@ -78,6 +81,11 @@ export default function WorkersListScreen() {
           selected={filter}
           onSelect={setFilter}
         />
+        <View style={styles.legend} accessibilityLabel="Leyenda de vinculación">
+          <LegendItem icon="link-outline" color={palette.brandPrimary} label="Vinculado" />
+          <LegendItem icon="time-outline" color={palette.accentWarm} label="Código pendiente" />
+          <LegendItem icon="unlink-outline" color={palette.textMuted} label="Sin vincular" />
+        </View>
         {!workersLoaded ? null : workers.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>Aún no tienes trabajadores. Agrega el primero con +.</Text>
@@ -98,10 +106,10 @@ export default function WorkersListScreen() {
             const badge = !link
               ? undefined
               : link.isLinked
-                ? { label: 'Vinculado', tone: 'positive' as const }
+                ? { icon: 'link-outline' as const, label: 'Vinculado', tone: 'positive' as const }
                 : link.hasPendingCode
-                  ? { label: 'Código pendiente', tone: 'neutral' as const }
-                  : { label: 'Sin vincular', tone: 'neutral' as const };
+                  ? { icon: 'time-outline' as const, label: 'Código pendiente', tone: 'pending' as const }
+                  : { icon: 'unlink-outline' as const, label: 'Sin vincular', tone: 'neutral' as const };
             return (
               <ListItem
                 key={w.id}
@@ -152,7 +160,35 @@ export default function WorkersListScreen() {
   );
 }
 
+function LegendItem({ icon, color, label }: { icon: NavIconName; color: string; label: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.legendItem}>
+      <NavIcon name={icon} size={16} color={color} />
+      <Text style={styles.legendText}>{label}</Text>
+    </View>
+  );
+}
+
 const useStyles = createStyles((t) => ({
+  legend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: t.spacing.md,
+    paddingHorizontal: t.spacing.xl,
+    paddingVertical: t.spacing.sm,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.spacing.xs,
+  },
+  legendText: {
+    fontSize: t.typeScale.small.fontSize,
+    lineHeight: t.typeScale.small.lineHeight,
+    fontFamily: t.typeScale.small.fontFamily,
+    color: t.palette.textSecondary,
+  },
   empty: { padding: t.spacing.xxl, alignItems: 'center' },
   emptyText: {
     fontSize: t.typeScale.body.fontSize,

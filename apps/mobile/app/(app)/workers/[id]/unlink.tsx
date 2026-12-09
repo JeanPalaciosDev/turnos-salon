@@ -24,10 +24,9 @@ export default function WorkerUnlinkModal() {
       returnTo('/(app)/workers');
     } catch (e) {
       setBusy(false);
-      Alert.alert(
-        'No se pudo desvincular',
-        e instanceof Error && e.message ? e.message : 'Revisa tu conexión e intenta de nuevo.'
-      );
+      // El error técnico (p. ej. "Network request failed") no se muestra al usuario.
+      console.warn('unlink_worker falló', e);
+      Alert.alert('No se pudo desvincular', 'Revisa tu conexión e intenta de nuevo.');
     }
   };
 
