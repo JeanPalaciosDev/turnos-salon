@@ -56,8 +56,12 @@ type AuthContextValue = AuthState & {
   signOut: () => Promise<void>;
   completeOwnerBootstrap: (input: OwnerBootstrapInput) => Promise<void>;
   syncNow: () => Promise<void>;
+  requestSync: () => void;
   retry: () => Promise<void>;
 };
+
+// Mínimo entre pulls automáticos (foco de listado o vuelta a primer plano).
+const AUTO_SYNC_MIN_INTERVAL_MS = 10_000;
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -75,6 +79,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [syncErrorMessage, setSyncErrorMessage] = useState<string | null>(null);
   const resolutionVersion = useRef(0);
+  const lastSyncStartedAt = useRef(0);
 
   const resolveSession = useCallback(async (nextSession: Session | null): Promise<void> => {
     const currentVersion = ++resolutionVersion.current;
@@ -223,6 +228,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       return;
     }
 
+    lastSyncStartedAt.current = Date.now();
     setSyncStatus('syncing');
     setSyncErrorMessage(null);
 
@@ -273,6 +279,27 @@ export function AuthProvider({ children }: PropsWithChildren) {
       void syncNow();
     }
   }, [authState.status, syncNow]);
+
+  // Pull automático, con límite de AUTO_SYNC_MIN_INTERVAL_MS para no repetirlo al cambiar de pantalla.
+  const requestSync = useCallback((): void => {
+    if (authState.status !== 'ready') {
+      return;
+    }
+    if (Date.now() - lastSyncStartedAt.current < AUTO_SYNC_MIN_INTERVAL_MS) {
+      return;
+    }
+    void syncNow();
+  }, [authState.status, syncNow]);
+
+  // Al volver a primer plano (la app estaba en segundo plano) se pide un pull.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
+      if (nextAppState === 'active') {
+        requestSync();
+      }
+    });
+    return () => subscription.remove();
+  }, [requestSync]);
 
   const signIn = useCallback(async (email: string, password: string): Promise<void> => {
     const { error } = await getSupabaseClient().auth.signInWithPassword({
@@ -359,11 +386,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
       signOut,
       completeOwnerBootstrap,
       syncNow,
+      requestSync,
       retry,
     }),
     [
       authState,
       completeOwnerBootstrap,
+      requestSync,
       retry,
       signIn,
       signOut,

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { observeAppointmentsForDay } from '../../src/appointments/appointmentRepository';
@@ -65,7 +65,14 @@ function toCardStatus(status: string): AppointmentCardStatus {
 
 /** Pantalla 11 — Agenda semanal (§8.4). Conectada a datos reales. */
 export default function AgendaScreen() {
-  const { profile } = useAuth();
+  const { profile, requestSync } = useAuth();
+
+  // Al abrir la agenda se pide un pull; los turnos se actualizan solos al llegar los datos.
+  useFocusEffect(
+    useCallback(() => {
+      requestSync();
+    }, [requestSync])
+  );
   const timeZone = useBusinessTimezone(profile);
   const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
   const target = useMemo(() => {

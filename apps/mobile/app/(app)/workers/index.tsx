@@ -26,7 +26,7 @@ import { NavIcon, type NavIconName } from '../../../src/components/atoms';
 
 /** Pantalla 9 — Trabajadores, Lista (§8.5). Conectada a datos reales. */
 export default function WorkersListScreen() {
-  const { profile, syncNow } = useAuth();
+  const { profile, syncNow, requestSync } = useAuth();
   const styles = useStyles();
   const { palette } = useTheme();
   const [menu, setMenu] = useState<{ worker: WorkerModel; anchor: RowAnchor } | null>(null);
@@ -38,6 +38,7 @@ export default function WorkersListScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      requestSync();
       if (!profile) return;
       let alive = true;
       fetchWorkerLinkStatus(profile)
@@ -46,7 +47,7 @@ export default function WorkersListScreen() {
       return () => {
         alive = false;
       };
-    }, [profile])
+    }, [profile, requestSync])
   );
 
   const { value: workers, loaded: workersLoaded } = useObservableLoaded(

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeClients } from '../../../src/clients/clientRepository';
@@ -21,10 +21,17 @@ import { createStyles } from '../../../src/theme';
 
 /** Pantalla 10 — Clientes, Lista (§8.5). Conectada a datos reales. */
 export default function ClientsListScreen() {
-  const { profile } = useAuth();
+  const { profile, requestSync } = useAuth();
   const styles = useStyles();
   const [menu, setMenu] = useState<{ client: ClientModel; anchor: RowAnchor } | null>(null);
   const [query, setQuery] = useState('');
+
+  // Al abrir el listado se pide un pull; la lista se actualiza sola al llegar los datos.
+  useFocusEffect(
+    useCallback(() => {
+      requestSync();
+    }, [requestSync])
+  );
 
   const { value: clients, loaded: clientsLoaded } = useObservableLoaded(
     () => (profile ? observeClients(profile) : undefined),

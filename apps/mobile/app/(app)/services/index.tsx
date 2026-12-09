@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeServices, setServiceActive } from '../../../src/services/serviceRepository';
@@ -24,11 +24,18 @@ const formatPrice = formatMoney;
 
 /** Pantalla 6 — Servicios, Lista (§8.5). Conectada a datos reales. */
 export default function ServicesListScreen() {
-  const { profile, syncNow } = useAuth();
+  const { profile, syncNow, requestSync } = useAuth();
   const [filter, setFilter] = useState('Todos');
   const [query, setQuery] = useState('');
   const [menu, setMenu] = useState<{ service: ServiceModel; anchor: RowAnchor } | null>(null);
   const styles = useStyles();
+
+  // Al abrir el listado se pide un pull; la lista se actualiza sola al llegar los datos.
+  useFocusEffect(
+    useCallback(() => {
+      requestSync();
+    }, [requestSync])
+  );
 
   const { value: services, loaded: servicesLoaded } = useObservableLoaded(
     () => (profile ? observeServices(profile) : undefined),
