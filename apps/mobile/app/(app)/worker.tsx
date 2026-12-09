@@ -16,22 +16,23 @@ import {useObservable} from '../../src/lib/useObservable';
 import {useBusinessTimezone} from '../../src/lib/businessConfig';
 import {todayIso} from '../../src/lib/clock';
 import {AppScreen} from '../../src/components';
-import {Button} from '../../src/components/atoms';
+import {Button, NavIcon} from '../../src/components/atoms';
 import {HomeHeader} from '../../src/components/detail';
 import {AppointmentCard} from '../../src/components/agenda';
 import {SyncNotice} from '../../src/components/lists';
-import {createStyles} from '../../src/theme';
+import {createStyles, useTheme} from '../../src/theme';
 
 /**
  * Inicio del trabajador: lista de sus turnos de hoy. El nombre del cliente sale de
  * los clientes que el pull le envía (solo los de sus turnos, sin teléfono ni notas).
  */
 export default function WorkerHomeScreen() {
-  const {profile, syncNow} = useAuth();
+  const {profile, syncNow, syncStatus} = useAuth();
   const timeZone = useBusinessTimezone(profile);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const styles = useStyles();
+  const {palette} = useTheme();
 
   const appointments = useObservable(
     () => (profile ? observeAppointmentsForDay(profile, todayIso(timeZone)) : undefined),
@@ -117,14 +118,25 @@ export default function WorkerHomeScreen() {
 
         <View style={styles.sectionRow}>
           <Text style={styles.sectionTitle}>Turnos de hoy</Text>
-          <Pressable
-            onPress={() => router.push('/(app)/agenda')}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Ver mi agenda"
-          >
-            <Text style={styles.agendaLink}>Mi agenda ›</Text>
-          </Pressable>
+          <View style={styles.sectionActions}>
+            <Pressable
+              onPress={() => void syncNow()}
+              disabled={syncStatus === 'syncing'}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Recargar desde el servidor"
+            >
+              <NavIcon name="reload" size={20} color={palette.textMuted} />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/(app)/agenda')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Ver mi agenda"
+            >
+              <Text style={styles.agendaLink}>Mi agenda ›</Text>
+            </Pressable>
+          </View>
         </View>
 
         {summary ? <Text style={styles.summary}>{summary}</Text> : null}
@@ -173,6 +185,11 @@ export default function WorkerHomeScreen() {
 
 const useStyles = createStyles((t) => ({
   container: {flex: 1},
+  sectionActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.spacing.md,
+  },
   sectionRow: {
     flexDirection: 'row',
     alignItems: 'center',
