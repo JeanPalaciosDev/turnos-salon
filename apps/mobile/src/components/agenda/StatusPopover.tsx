@@ -33,6 +33,8 @@ interface StatusPopoverProps {
   current: AppointmentStatus;
   onSelect: (status: AppointmentStatus) => void;
   onClose: () => void;
+  /** Si es false oculta "Cancelado" (el trabajador no puede cancelar). */
+  allowCancel?: boolean;
 }
 
 /**
@@ -40,7 +42,7 @@ interface StatusPopoverProps {
  * fija, glifo y color de estado, marca junto a la opción actual y Cancelado
  * separado del resto.
  */
-export function StatusPopover({ visible, subtitle, current, onSelect, onClose }: StatusPopoverProps) {
+export function StatusPopover({ visible, subtitle, current, onSelect, onClose, allowCancel = true }: StatusPopoverProps) {
   const styles = useStyles();
   const { palette } = useTheme();
 
@@ -85,8 +87,12 @@ export function StatusPopover({ visible, subtitle, current, onSelect, onClose }:
         </Pressable>
       </View>
       {OPTIONS.map(renderRow)}
-      <View style={styles.divider} />
-      {renderRow(CANCELLED)}
+      {allowCancel ? (
+        <>
+          <View style={styles.divider} />
+          {renderRow(CANCELLED)}
+        </>
+      ) : null}
     </ModalPanel>
   );
 }

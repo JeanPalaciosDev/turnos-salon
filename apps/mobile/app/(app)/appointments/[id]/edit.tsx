@@ -7,7 +7,6 @@ import {
   AppointmentValidationError,
   AppointmentOverlapError,
   getAppointment,
-  setAppointmentStatus,
   updateAppointmentWithServices,
 } from '../../../../src/appointments/appointmentRepository';
 import { getAppointmentServices } from '../../../../src/appointments/appointmentServiceRepository';
@@ -18,9 +17,8 @@ import {
   resetAppointmentDraft,
   useAppointmentDraft,
 } from '../../../../src/appointments/appointmentDraft';
-import type { AppointmentStatus } from '@turnos/core';
 import { AppScreen } from '../../../../src/components/AppScreen';
-import { Button, Chip } from '../../../../src/components/atoms';
+import { Button } from '../../../../src/components/atoms';
 import {
   FormFooter,
   FormGroup,
@@ -29,24 +27,13 @@ import {
   FormLabel,
   FormSelect,
 } from '../../../../src/components/forms';
-import { SectionHeading } from '../../../../src/components/detail';
 import { createStyles } from '../../../../src/theme';
 
-const STATUS_OPTIONS: { key: AppointmentStatus; label: string }[] = [
-  { key: 'created', label: 'Creado' },
-  { key: 'pending', label: 'Pendiente' },
-  { key: 'in_progress', label: 'En curso' },
-  { key: 'done', label: 'Finalizado' },
-  { key: 'no_show', label: 'Ausente' },
-  { key: 'cancelled', label: 'Cancelado' },
-];
-
-/** Pantalla 14 — Turno, Editar (§8.8). Datos reales + chip-group de estado. */
+/** Pantalla 14 — Turno, Editar (§8.8). El estado se cambia desde la agenda. */
 export default function AppointmentEditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, syncNow } = useAuth();
   const draft = useAppointmentDraft();
-  const [status, setStatus] = useState<AppointmentStatus>('created');
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -94,7 +81,6 @@ export default function AppointmentEditScreen() {
           date: appt.date,
           time: appt.startTime,
         });
-        setStatus(appt.status);
         setLoaded(true);
       } catch (e) {
         if (alive) setErrors([e instanceof Error ? e.message : 'No se pudo cargar el turno.']);
@@ -117,7 +103,6 @@ export default function AppointmentEditScreen() {
         workerId: draft.workerId,
         clientId: draft.clientId ?? '',
       });
-      await setAppointmentStatus(profile, id, status);
       await syncNow();
       router.back();
     } catch (e) {
@@ -178,18 +163,6 @@ export default function AppointmentEditScreen() {
           />
         </FormGroup>
 
-        <SectionHeading title="Estado" />
-        <View style={styles.chips}>
-          {STATUS_OPTIONS.map((s) => (
-            <Chip
-              key={s.key}
-              label={s.label}
-              selected={s.key === status}
-              onPress={() => setStatus(s.key)}
-            />
-          ))}
-        </View>
-
         {errors.map((msg) => (
           <FormHint key={msg} text={msg} variant="error" />
         ))}
@@ -216,11 +189,5 @@ export default function AppointmentEditScreen() {
 
 const useStyles = createStyles((t) => ({
   body: { padding: t.spacing.xl, gap: t.spacing.xs },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: t.spacing.sm,
-    paddingHorizontal: t.spacing.xl,
-  },
   footerWrap: { paddingBottom: t.spacing.lg },
 }));

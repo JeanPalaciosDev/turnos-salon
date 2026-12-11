@@ -1,4 +1,4 @@
-export { AppointmentCard, type AppointmentCardStatus } from './AppointmentCard';
+export { AppointmentCard, toCardStatus, type AppointmentCardStatus } from './AppointmentCard';
 export { DayPill } from './DayPill';
 export { DaySelectorRow } from './DaySelectorRow';
 export { NowLine } from './NowLine';

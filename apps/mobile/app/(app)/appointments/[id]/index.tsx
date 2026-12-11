@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { canViewPayments, sumCollectedInBaseCurrency } from '@turnos/core';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
@@ -81,7 +81,9 @@ export default function AppointmentDetailScreen() {
     baseCurrency,
   );
 
-  useEffect(() => {
+  // Se recarga cada vez que la pantalla vuelve a enfocarse (p. ej. tras editar el turno).
+  useFocusEffect(
+    useCallback(() => {
     if (!profile || !id) return;
     let alive = true;
     void (async () => {
@@ -126,7 +128,8 @@ export default function AppointmentDetailScreen() {
     return () => {
       alive = false;
     };
-  }, [profile, id]);
+    }, [profile, id]),
+  );
 
   const banner = data ? STATUS_LABEL[data.statusKey] ?? STATUS_LABEL.created : STATUS_LABEL.created;
 

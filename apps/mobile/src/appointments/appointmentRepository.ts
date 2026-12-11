@@ -34,6 +34,9 @@ export type AppointmentFullDraft = {
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Estados abiertos: el trabajador puede completar el turno (debe coincidir con la RPC, 00023). */
+export const COMPLETABLE_STATUSES: readonly string[] = ['created', 'pending', 'in_progress'];
+
 /**
  * Datos que la UI envía para crear o editar un turno. La hora de fin se deriva
  * de la duración del servicio (no se pide al usuario) para respetar el CHECK
@@ -386,11 +389,11 @@ export class AppointmentOfflineError extends Error {
  *
  * Doble revalidación de permiso: `canCompleteAppointment` en cliente antes de
  * tocar red + la RPC en el servidor como única fuente de verdad (filtra por
- * `get_user_worker_id()`, `status='scheduled'` y `is_deleted=false`). Un worker
+ * `get_user_worker_id()`, estado abierto y `is_deleted=false`). Un worker
  * jamás puede completar el turno de otro.
  *
  * Modelo server-wins: tras la RPC exitosa se hace un update local optimista a
- * `status='completed'` para feedback inmediato; el próximo pull lo confirma.
+ * `status='done'` para feedback inmediato; el próximo pull lo confirma.
  * Sin red, se bloquea la acción (AppointmentOfflineError) para evitar divergencia.
  */
 export async function completeOwnAppointment(
@@ -405,8 +408,8 @@ export async function completeOwnAppointment(
     throw new Error('No tienes permiso para completar este turno.');
   }
 
-  if (appointment.status !== 'created') {
-    throw new Error('Solo se pueden completar turnos pendientes.');
+  if (!COMPLETABLE_STATUSES.includes(appointment.status)) {
+    throw new Error('Este turno ya no se puede completar.');
   }
 
   // La RPC corre con el token del worker (sin service role). Es la única vía de
@@ -561,6 +564,34 @@ export async function updateAppointmentWithServices(
 
   await setAppointmentServices(profile, appointmentId, draft.serviceIds);
   return appointment;
+}
+
+/**
+ * Cambia el estado de un turno propio del trabajador por la RPC `set_own_appointment_status`
+ * (online, igual que completeOwnAppointment). Cancelar queda solo para el dueño.
+ */
+export async function setOwnAppointmentStatus(
+  profile: UserProfile,
+  appointmentId: string,
+  status: AppointmentStatus
+): Promise<void> {
+  // getAppointment valida business_id y que el turno sea del trabajador.
+  const appointment = await getAppointment(profile, appointmentId);
+  if (profile.role !== 'worker') throw new Error('Solo un trabajador usa esta acción.');
+  if (status === 'cancelled') throw new Error('Solo el dueño puede cancelar turnos.');
+  if (appointment.status === 'cancelled') throw new Error('El turno está cancelado.');
+
+  const { error } = await getSupabaseClient().rpc('set_own_appointment_status', {
+    p_appointment_id: appointmentId,
+    p_status: status,
+  });
+  if (error) {
+    const isNetwork =
+      !error.code && /fetch|network|failed to fetch|timeout/i.test(error.message ?? '');
+    if (isNetwork) throw new Error('Necesitas conexión para cambiar el estado del turno.');
+    throw new Error(`No se pudo cambiar el estado: ${error.message}`);
+  }
+  // Sin escritura local: el pull posterior (syncNow en el llamador) trae el estado del servidor.
 }
 
 /** Cambia el estado de un turno (owner). Para el chip-group de la pantalla editar. */

@@ -7,6 +7,7 @@ import { useAuth } from '../../src/auth/AuthProvider';
 import {
   observeAppointmentsForDay,
   setAppointmentStatus,
+  setOwnAppointmentStatus,
 } from '../../src/appointments/appointmentRepository';
 import { resetAppointmentDraft } from '../../src/appointments/appointmentDraft';
 import { observeClients } from '../../src/clients/clientRepository';
@@ -37,36 +38,13 @@ import {
   WeekEmptyState,
   WeekList,
   WeekNav,
-  type AppointmentCardStatus,
+  toCardStatus,
 } from '../../src/components/agenda';
 import { createStyles } from '../../src/theme';
 
 const DAY_NAMES = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'];
 const FULL_DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
-/** Mapea el status de dominio (6 estados) al del AppointmentCard (color). */
-function toCardStatus(status: string): AppointmentCardStatus {
-  switch (status) {
-    // 'created' y 'in_progress' compartían el color 'active', así que dos de los
-    // seis estados eran indistinguibles. 'created' pasa al token confirmed
-    // (verde salvia), que estaba sin usar.
-    case 'created':
-      return 'confirmed';
-    case 'in_progress':
-      return 'active';
-    case 'pending':
-      return 'pending';
-    case 'done':
-      return 'done';
-    case 'no_show':
-      return 'noshow';
-    case 'cancelled':
-      return 'cancelled';
-    default:
-      return 'confirmed';
-  }
-}
 
 /** Pantalla 11 — Agenda semanal (§8.4). Conectada a datos reales. */
 export default function AgendaScreen() {
@@ -198,12 +176,13 @@ export default function AgendaScreen() {
     resetAppointmentDraft({ date: dateToIso(selDate) });
     router.push('/(app)/appointments/new');
   };
-  // Solo el owner cambia estados (canEditAppointment); el trabajador no ve el popover.
+  // El dueño cambia estados en local (canEditAppointment); el trabajador, por RPC y sin cancelar.
   const onSelectStatus = async (value: AppointmentStatus) => {
     const target = statusTarget;
     if (!profile || !target) return;
     try {
-      await setAppointmentStatus(profile, target.id, value);
+      if (isWorker) await setOwnAppointmentStatus(profile, target.id, value);
+      else await setAppointmentStatus(profile, target.id, value);
       // syncNow (no requestSync): requestSync se omite si hubo sync hace <10 s y el cambio quedaría sin subir.
       await syncNow();
     } catch (e) {
@@ -256,18 +235,16 @@ export default function AgendaScreen() {
                 if (!isWorker) router.push(`/(app)/appointments/${id}`);
               }}
               onStatusPress={
-                isOwner
-                  ? (id) => {
-                      const appt = appointments.find((a) => a.id === id);
-                      if (!appt) return;
-                      const client = clientNames.get(appt.clientId) ?? 'Cliente';
-                      setStatusTarget({
-                        id,
-                        status: appt.status as AppointmentStatus,
-                        subtitle: `${client} · ${appt.startTime}–${appt.endTime}`,
-                      });
-                    }
-                  : undefined
+                (id) => {
+                  const appt = appointments.find((a) => a.id === id);
+                  if (!appt) return;
+                  const client = clientNames.get(appt.clientId) ?? 'Cliente';
+                  setStatusTarget({
+                    id,
+                    status: appt.status as AppointmentStatus,
+                    subtitle: `${client} · ${appt.startTime}–${appt.endTime}`,
+                  });
+                }
               }
               nowIndex={nowIndex}
             />
@@ -281,6 +258,7 @@ export default function AgendaScreen() {
           current={statusTarget?.status ?? 'created'}
           onSelect={onSelectStatus}
           onClose={() => setStatusTarget(null)}
+          allowCancel={!isWorker}
         />
       </View>
     </AppScreen>

@@ -11,6 +11,26 @@ export type AppointmentCardStatus =
   | 'cancelled'
   | 'noshow';
 
+/** Mapea el status de dominio (6 estados) al de la tarjeta (color e ícono). */
+export function toCardStatus(status: string): AppointmentCardStatus {
+  switch (status) {
+    // 'created' y 'in_progress' compartían el color 'active', así que dos de los
+    // seis estados eran indistinguibles. 'created' usa el token confirmed.
+    case 'in_progress':
+      return 'active';
+    case 'pending':
+      return 'pending';
+    case 'done':
+      return 'done';
+    case 'no_show':
+      return 'noshow';
+    case 'cancelled':
+      return 'cancelled';
+    default:
+      return 'confirmed';
+  }
+}
+
 interface AppointmentCardProps {
   time: string;
   /** Hora de fin; con ella la tarjeta muestra el rango (design.md §4). */
@@ -47,10 +67,10 @@ const STATUS_ICON: Record<AppointmentCardStatus, string> = {
 
 /** Texto visible del estado: el glifo solo no alcanza para saber qué significa. */
 const STATUS_LABEL: Record<AppointmentCardStatus, string> = {
-  confirmed: 'Agendado',
+  confirmed: 'Creado',
   pending: 'Pendiente',
   active: 'En curso',
-  done: 'Completado',
+  done: 'Finalizado',
   cancelled: 'Cancelado',
   noshow: 'Ausente',
 };
@@ -93,7 +113,9 @@ export function AppointmentCard({
 
   const statusBlock = (
     <>
-      <Text style={styles.statusIcon}>{STATUS_ICON[status]}</Text>
+      <View style={[styles.statusCircle, { borderColor: border }]}>
+        <Text style={styles.statusIcon}>{STATUS_ICON[status]}</Text>
+      </View>
       <Text style={styles.statusLabel} numberOfLines={1}>
         {STATUS_LABEL[status]}
         {onStatusPress ? ' ▾' : ''}
@@ -236,9 +258,18 @@ const useStyles = createStyles((t) => ({
   },
   // El ícono va en textPrimary, no en el color del estado: ese color sobre el
   // fondo tenue cae a 2,44:1. Lo que distingue es la FORMA del glifo.
+  // Círculo con borde del color del estado (igual que el popover); el glifo llena casi todo.
+  statusCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   statusIcon: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
+    fontSize: 28,
+    lineHeight: 34,
     color: t.palette.textPrimary,
   },
   statusLabel: {
