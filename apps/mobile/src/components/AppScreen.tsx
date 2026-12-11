@@ -14,18 +14,22 @@ export function AppScreen({
   children,
   header = true,
   fab,
+  footer,
 }: {
   children: React.ReactNode;
   /** Mostrar el AppHeader (inicio + menú). Off en splash/login. */
   header?: boolean;
   /** Nodo del FAB, posicionado absoluto abajo-derecha por el CSS del propio FAB. */
   fab?: React.ReactNode;
+  /** Barra inferior en el flujo: la lista termina encima de ella y nada la tapa. */
+  footer?: React.ReactNode;
 }) {
   const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       {header && <AppHeader />}
       <View style={styles.body}>{children}</View>
+      {footer}
       {fab}
     </SafeAreaView>
   );

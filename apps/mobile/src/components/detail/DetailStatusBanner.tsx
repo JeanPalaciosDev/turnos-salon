@@ -24,7 +24,7 @@ const STATUS_ICON: Record<AppointmentStatus, string> = {
   pendiente: '⏱',
   curso: '●',
   finalizado: '✓',
-  ausente: '⃠',
+  ausente: '⊘',
   cancelado: '✕',
 };
 

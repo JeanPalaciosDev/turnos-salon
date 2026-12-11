@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import type { AppointmentStatus } from '@turnos/core';
 
 import { useAuth } from '../../src/auth/AuthProvider';
-import { observeAppointmentsForDay } from '../../src/appointments/appointmentRepository';
+import {
+  observeAppointmentsForDay,
+  setAppointmentStatus,
+} from '../../src/appointments/appointmentRepository';
 import { resetAppointmentDraft } from '../../src/appointments/appointmentDraft';
 import { observeClients } from '../../src/clients/clientRepository';
 import { observeWorkers } from '../../src/workers/workerRepository';
@@ -29,6 +33,7 @@ import { SyncNotice } from '../../src/components/lists';
 import { FabButton } from '../../src/components/atoms';
 import {
   DaySelectorRow,
+  StatusPopover,
   WeekEmptyState,
   WeekList,
   WeekNav,
@@ -65,7 +70,13 @@ function toCardStatus(status: string): AppointmentCardStatus {
 
 /** Pantalla 11 — Agenda semanal (§8.4). Conectada a datos reales. */
 export default function AgendaScreen() {
-  const { profile, requestSync } = useAuth();
+  const { profile, requestSync, syncNow, syncStatus } = useAuth();
+  // Turno cuyo estado se está cambiando desde el popover de la agenda.
+  const [statusTarget, setStatusTarget] = useState<{
+    id: string;
+    status: AppointmentStatus;
+    subtitle: string;
+  } | null>(null);
 
   // Al abrir la agenda se pide un pull; los turnos se actualizan solos al llegar los datos.
   useFocusEffect(
@@ -187,6 +198,18 @@ export default function AgendaScreen() {
     resetAppointmentDraft({ date: dateToIso(selDate) });
     router.push('/(app)/appointments/new');
   };
+  // Solo el owner cambia estados (canEditAppointment); el trabajador no ve el popover.
+  const onSelectStatus = async (value: AppointmentStatus) => {
+    const target = statusTarget;
+    if (!profile || !target) return;
+    try {
+      await setAppointmentStatus(profile, target.id, value);
+      // syncNow (no requestSync): requestSync se omite si hubo sync hace <10 s y el cambio quedaría sin subir.
+      await syncNow();
+    } catch (e) {
+      Alert.alert('No se pudo cambiar el estado', e instanceof Error ? e.message : undefined);
+    }
+  };
   const dayLabel = FULL_DAY_NAMES[selDate.getDay()] + ' ' + selDate.getDate() + (isToday ? ' · hoy' : '');
 
   const nowIndex = useMemo(() => {
@@ -199,7 +222,15 @@ export default function AgendaScreen() {
   }, [isToday, items, timeZone]);
 
   return (
-    <AppScreen fab={isWorker ? undefined : <FabButton onPress={openNewAppointment} />}>
+    <AppScreen
+      footer={
+        isWorker ? undefined : (
+          <View style={styles.footer}>
+            <FabButton inline onPress={openNewAppointment} />
+          </View>
+        )
+      }
+    >
       <View style={styles.container}>
         <SyncNotice />
         <WeekNav
@@ -207,6 +238,8 @@ export default function AgendaScreen() {
           onPrev={() => setWeekOffset((o) => o - 1)}
           onNext={() => setWeekOffset((o) => o + 1)}
           onCalendar={() => router.push('/(app)/appointments/pick-date')}
+          onReload={() => void syncNow()}
+          reloading={syncStatus === 'syncing'}
         />
         <DaySelectorRow
           days={days.map((d) => ({ dayName: d.dayName, dayNumber: d.dayNumber }))}
@@ -222,12 +255,33 @@ export default function AgendaScreen() {
               onItemPress={(id) => {
                 if (!isWorker) router.push(`/(app)/appointments/${id}`);
               }}
+              onStatusPress={
+                isOwner
+                  ? (id) => {
+                      const appt = appointments.find((a) => a.id === id);
+                      if (!appt) return;
+                      const client = clientNames.get(appt.clientId) ?? 'Cliente';
+                      setStatusTarget({
+                        id,
+                        status: appt.status as AppointmentStatus,
+                        subtitle: `${client} · ${appt.startTime}–${appt.endTime}`,
+                      });
+                    }
+                  : undefined
+              }
               nowIndex={nowIndex}
             />
           </View>
         ) : (
           <WeekEmptyState />
         )}
+        <StatusPopover
+          visible={statusTarget !== null}
+          subtitle={statusTarget?.subtitle ?? ''}
+          current={statusTarget?.status ?? 'created'}
+          onSelect={onSelectStatus}
+          onClose={() => setStatusTarget(null)}
+        />
       </View>
     </AppScreen>
   );
@@ -240,9 +294,16 @@ const useStyles = createStyles((t) => ({
     lineHeight: t.typeScale.h3.lineHeight,
     fontFamily: t.typeScale.h3.fontFamily,
     color: t.palette.textPrimary,
-    paddingHorizontal: t.spacing.xl,
+    paddingHorizontal: t.spacing.md,
     paddingTop: t.spacing.md,
     paddingBottom: t.spacing.sm,
   },
-  list: { flex: 1, paddingHorizontal: t.spacing.xl, paddingTop: t.spacing.sm },
+  list: { flex: 1, paddingHorizontal: t.spacing.md, paddingTop: t.spacing.sm },
+  // Barra inferior: el botón "+" a la derecha; la lista termina justo encima.
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: t.spacing.xl,
+    paddingVertical: t.spacing.sm,
+  },
 }));

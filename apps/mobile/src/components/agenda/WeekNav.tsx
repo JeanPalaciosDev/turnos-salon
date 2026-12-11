@@ -9,9 +9,12 @@ interface WeekNavProps {
   onPrev: () => void;
   onNext: () => void;
   onCalendar: () => void;
+  /** Recarga desde el servidor. Sin esta prop no se muestra el botón. */
+  onReload?: () => void;
+  reloading?: boolean;
 }
 
-export function WeekNav({ title, onPrev, onNext, onCalendar }: WeekNavProps) {
+export function WeekNav({ title, onPrev, onNext, onCalendar, onReload, reloading = false }: WeekNavProps) {
   const styles = useStyles();
 
   return (
@@ -25,7 +28,12 @@ export function WeekNav({ title, onPrev, onNext, onCalendar }: WeekNavProps) {
         <Text style={styles.navArrow}>‹</Text>
       </Pressable>
 
-      <Text style={styles.title} numberOfLines={1}>
+      <Text
+        style={styles.title}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.6}
+      >
         {title}
       </Text>
 
@@ -37,6 +45,19 @@ export function WeekNav({ title, onPrev, onNext, onCalendar }: WeekNavProps) {
       >
         <Text style={styles.navArrow}>›</Text>
       </Pressable>
+
+      {onReload ? (
+        <Pressable
+          onPress={onReload}
+          disabled={reloading}
+          style={({ pressed }) => [styles.calendarBtn, pressed && styles.navBtnPressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Recargar desde el servidor"
+          hitSlop={8}
+        >
+          <NavIcon name="reload" size={20} />
+        </Pressable>
+      ) : null}
 
       <Pressable
         onPress={onCalendar}
@@ -56,8 +77,8 @@ const useStyles = createStyles((t) => ({
     flexDirection: 'row',
     alignItems: 'center',
     height: 48,
-    paddingHorizontal: t.spacing.xl,
-    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
+    gap: t.spacing.xs,
   },
   navBtn: {
     alignItems: 'center',
@@ -76,7 +97,6 @@ const useStyles = createStyles((t) => ({
     minHeight: 44,
     paddingHorizontal: t.spacing.sm,
     paddingVertical: t.spacing.xs,
-    marginLeft: t.spacing.xs,
   },
   navBtnPressed: {
     backgroundColor: t.palette.bgSunken,

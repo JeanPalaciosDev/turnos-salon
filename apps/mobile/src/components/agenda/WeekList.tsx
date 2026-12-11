@@ -20,6 +20,8 @@ interface WeekListItem {
 interface WeekListProps {
   items: WeekListItem[];
   onItemPress: (id: string) => void;
+  /** Pulsar el estado de una tarjeta (solo owner). Sin esta prop el estado no es pulsable. */
+  onStatusPress?: (id: string) => void;
   /**
    * Índice ante el cual se dibuja la línea de "ahora": la línea va antes del
    * item en esta posición. Un valor igual a items.length la dibuja al final
@@ -29,7 +31,7 @@ interface WeekListProps {
   nowIndex?: number;
 }
 
-export function WeekList({ items, onItemPress, nowIndex }: WeekListProps) {
+export function WeekList({ items, onItemPress, onStatusPress, nowIndex }: WeekListProps) {
   const styles = useStyles();
 
   return (
@@ -61,6 +63,7 @@ export function WeekList({ items, onItemPress, nowIndex }: WeekListProps) {
             workerName={item.workerName}
             colorIndex={item.colorIndex}
             onPress={() => onItemPress(item.id)}
+            onStatusPress={onStatusPress ? () => onStatusPress(item.id) : undefined}
           />
         </>
       )}
@@ -70,7 +73,7 @@ export function WeekList({ items, onItemPress, nowIndex }: WeekListProps) {
 
 const useStyles = createStyles((t) => ({
   content: {
-    paddingHorizontal: t.spacing.xl,
+    paddingHorizontal: 0,
     paddingVertical: t.spacing.md,
   },
   separator: {

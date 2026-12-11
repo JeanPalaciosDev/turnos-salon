@@ -5,15 +5,20 @@ import { createStyles, themedShadow } from '../../theme';
 
 interface FabButtonProps {
   onPress?: () => void;
+  /** En barra inferior: el botón ocupa su lugar en el flujo, no flota sobre la lista. */
+  inline?: boolean;
 }
 
-export function FabButton({ onPress }: FabButtonProps) {
+export function FabButton({ onPress, inline = false }: FabButtonProps) {
   const styles = useStyles();
 
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
+      style={({ pressed }) => [
+        inline ? styles.inline : styles.fab,
+        pressed && styles.fabPressed,
+      ]}
       accessibilityLabel="Crear"
       accessibilityRole="button"
     >
@@ -27,6 +32,15 @@ const useStyles = createStyles((t) => ({
     position: 'absolute',
     right: 24,
     bottom: 32,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: t.palette.brandPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...themedShadow(t, 'fab'),
+  },
+  inline: {
     width: 56,
     height: 56,
     borderRadius: 28,

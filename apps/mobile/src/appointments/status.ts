@@ -30,7 +30,7 @@ const STATUS_ICON: Record<AppointmentStatus, string> = {
   pending: '⏱',
   in_progress: '●',
   done: '✓',
-  no_show: '⃠',
+  no_show: '⊘',
   cancelled: '✕',
 };
 

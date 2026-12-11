@@ -21,6 +21,8 @@ interface AppointmentCardProps {
   workerName?: string;
   colorIndex?: number;
   onPress?: () => void;
+  /** Si se pasa, el bloque de estado es pulsable y abre el cambio de estado. */
+  onStatusPress?: () => void;
 }
 
 type StatusTokens = {
@@ -30,8 +32,7 @@ type StatusTokens = {
 
 /**
  * Ícono por estado. design.md §2.4 lo exige: el estado nunca se comunica solo
- * por color, para que sea legible con daltonismo. §4 lo ubica al inicio de la
- * fila de la hora.
+ * por color, para que sea legible con daltonismo.
  */
 const STATUS_ICON: Record<AppointmentCardStatus, string> = {
   // Un glifo distinto por estado: ○ agendado y ● en curso se diferencian por el
@@ -41,7 +42,7 @@ const STATUS_ICON: Record<AppointmentCardStatus, string> = {
   active: '●',
   done: '✓',
   cancelled: '✕',
-  noshow: '⃠',
+  noshow: '⊘',
 };
 
 /** Texto visible del estado: el glifo solo no alcanza para saber qué significa. */
@@ -83,11 +84,22 @@ export function AppointmentCard({
   workerName,
   colorIndex = 0,
   onPress,
+  onStatusPress,
 }: AppointmentCardProps) {
   const styles = useStyles();
   const { palette, personColors, tabularNums } = useTheme();
   const { border, bg } = getStatusTokens(palette, status);
   const personColor = personColors[colorIndex % 3];
+
+  const statusBlock = (
+    <>
+      <Text style={styles.statusIcon}>{STATUS_ICON[status]}</Text>
+      <Text style={styles.statusLabel} numberOfLines={1}>
+        {STATUS_LABEL[status]}
+        {onStatusPress ? ' ▾' : ''}
+      </Text>
+    </>
+  );
 
   const cardContent = (
     <View
@@ -97,28 +109,42 @@ export function AppointmentCard({
         status === 'cancelled' && styles.cancelled,
       ]}
     >
-      <View style={styles.timeRow}>
-        <Text style={styles.statusIcon}>{STATUS_ICON[status]}</Text>
+      <View style={styles.info}>
         {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-        <Text style={[styles.time, tabularNums as any]}>
+        <Text style={[styles.time, tabularNums as any]} numberOfLines={1}>
           {endTime ? `${time} – ${endTime}` : time}
         </Text>
-        <Text style={styles.time}>· {STATUS_LABEL[status]}</Text>
+        <Text style={styles.clientName} numberOfLines={2}>
+          {clientName}
+        </Text>
+        <Text style={styles.serviceName} numberOfLines={1}>
+          {serviceName}
+        </Text>
+        {workerName ? (
+          <View style={styles.workerRow}>
+            <View style={[styles.personDot, { backgroundColor: personColor }]} />
+            <Text style={styles.workerName} numberOfLines={1}>
+              {workerName}
+            </Text>
+          </View>
+        ) : null}
       </View>
-      <Text style={styles.clientName} numberOfLines={1}>
-        {clientName}
-      </Text>
-      <Text style={styles.serviceName} numberOfLines={1}>
-        {serviceName}
-      </Text>
-      {workerName ? (
-        <View style={styles.workerRow}>
-          <View style={[styles.personDot, { backgroundColor: personColor }]} />
-          <Text style={styles.workerName} numberOfLines={1}>
-            {workerName}
-          </Text>
-        </View>
-      ) : null}
+
+      <View style={styles.separator} />
+
+      {onStatusPress ? (
+        <Pressable
+          onPress={onStatusPress}
+          hitSlop={8}
+          style={({ pressed }) => [styles.statusBox, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`Cambiar estado, actual: ${STATUS_LABEL[status]}`}
+        >
+          {statusBlock}
+        </Pressable>
+      ) : (
+        <View style={styles.statusBox}>{statusBlock}</View>
+      )}
     </View>
   );
 
@@ -139,11 +165,14 @@ export function AppointmentCard({
 
 const useStyles = createStyles((t) => ({
   card: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
     borderLeftWidth: 3,
     borderRadius: t.radius.card,
     overflow: 'hidden',
-    padding: t.spacing.lg,
-    gap: t.spacing.xs,
+    paddingVertical: t.spacing.md,
+    paddingLeft: t.spacing.md,
+    paddingRight: t.spacing.sm,
     ...themedShadow(t, 'card'),
   },
   cancelled: {
@@ -152,19 +181,10 @@ const useStyles = createStyles((t) => ({
   pressed: {
     opacity: 0.85,
   },
-  timeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.spacing.xs,
-  },
-  // El ícono va en textPrimary, no en el color del estado: ese color sobre el
-  // fondo tenue cae a 2,44:1 y el ícono es el único portador no cromático del
-  // estado en la tarjeta. Lo que distingue es la FORMA del glifo; el color del
-  // estado lo sostiene el borde lateral.
-  statusIcon: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    color: t.palette.textPrimary,
+  info: {
+    flex: 1,
+    gap: 2,
+    justifyContent: 'center',
   },
   time: {
     fontSize: t.typeScale.small.fontSize,
@@ -188,7 +208,7 @@ const useStyles = createStyles((t) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: t.spacing.xs,
-    marginTop: t.spacing.xs,
+    marginTop: 2,
   },
   personDot: {
     width: 6,
@@ -200,5 +220,32 @@ const useStyles = createStyles((t) => ({
     lineHeight: t.typeScale.small.lineHeight,
     fontFamily: t.typeScale.small.fontFamily,
     color: t.palette.textSecondary,
+  },
+  // Barra vertical que separa la información del estado.
+  separator: {
+    width: 1,
+    marginHorizontal: t.spacing.sm,
+    backgroundColor: t.palette.borderStrong,
+  },
+  // Bloque de estado a la derecha: ícono y etiqueta centrados, con área táctil amplia.
+  statusBox: {
+    width: 92,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  // El ícono va en textPrimary, no en el color del estado: ese color sobre el
+  // fondo tenue cae a 2,44:1. Lo que distingue es la FORMA del glifo.
+  statusIcon: {
+    fontSize: t.typeScale.h3.fontSize,
+    lineHeight: t.typeScale.h3.lineHeight,
+    color: t.palette.textPrimary,
+  },
+  statusLabel: {
+    fontSize: t.typeScale.small.fontSize,
+    lineHeight: t.typeScale.small.lineHeight,
+    fontFamily: t.typeScale.small.fontFamily,
+    color: t.palette.textPrimary,
+    textAlign: 'center',
   },
 }));
