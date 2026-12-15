@@ -9,7 +9,7 @@ import {
 } from '../../src/commissions/commissionRepository';
 import { useBusinessTimezone, useCommissionsEnabled } from '../../src/lib/businessConfig';
 import { endOfMonthIso, monthLabel, startOfMonthIso } from '../../src/lib/clock';
-import { formatMoney } from '../../src/lib/money';
+import { describeAmounts } from '../../src/lib/currencyDisplay';
 import { AppScreen } from '../../src/components/AppScreen';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
 import { StatCard } from '../../src/components/lists';
@@ -62,14 +62,21 @@ export default function CommissionsScreen() {
   );
 
   if (profile && profile.role !== 'owner') {
-    return <Redirect href="/(app)/worker" />;
+    return <Redirect href="/(app)/agenda" />;
   }
 
   if (profile && !commissionsEnabled) {
     return <Redirect href="/(app)/owner" />;
   }
 
-  const base = data?.base_currency ?? 'ARS';
+  const base = data?.base_currency ?? '';
+  // F9: cada total se muestra por moneda real, con el total aproximado en la base debajo.
+  const show = (amounts: Record<string, number> | undefined) =>
+    describeAmounts(amounts ?? {}, data?.exchange_rates, base || null, '\n');
+  const collected = show(data?.total_collected);
+  const commissions = show(data?.total_commissions);
+  const net = show(data?.net);
+  const conversionNote = collected.note ?? commissions.note ?? net.note;
 
   return (
     <AppScreen>
@@ -78,21 +85,15 @@ export default function CommissionsScreen() {
 
         <View style={styles.stats}>
           <View style={styles.statCol}>
-            <StatCard
-              label="Recaudado"
-              value={formatMoney(data?.total_collected_in_base ?? 0, base)}
-            />
+            <StatCard label="Cobrado" value={collected.text} caption={collected.approx} />
           </View>
           <View style={styles.statCol}>
-            <StatCard
-              label="Comisiones"
-              value={formatMoney(data?.total_commissions ?? 0, base)}
-            />
+            <StatCard label="Comisiones" value={commissions.text} caption={commissions.approx} />
           </View>
         </View>
         <View style={styles.stats}>
           <View style={styles.statCol}>
-            <StatCard label="Neto" value={formatMoney(data?.net_in_base ?? 0, base)} />
+            <StatCard label="Neto" value={net.text} caption={net.approx} />
           </View>
           <View style={styles.statCol}>
             <StatCard
@@ -101,6 +102,8 @@ export default function CommissionsScreen() {
             />
           </View>
         </View>
+
+        {conversionNote ? <Text style={styles.note}>{conversionNote}</Text> : null}
 
         <SectionHeading title="Por trabajador" />
 
@@ -135,9 +138,12 @@ export default function CommissionsScreen() {
                   {w.lines.length} {w.lines.length === 1 ? 'turno' : 'turnos'}
                 </Text>
               </View>
-              <Text style={styles.workerAmount}>
-                {formatMoney(w.total_commission, base)}
-              </Text>
+              <View style={styles.workerAmounts}>
+                <Text style={styles.workerAmount}>{show(w.total_commission).text}</Text>
+                {show(w.total_commission).approx ? (
+                  <Text style={styles.workerMeta}>{show(w.total_commission).approx}</Text>
+                ) : null}
+              </View>
             </View>
           ))
         )}
@@ -186,7 +192,17 @@ const useStyles = createStyles((t) => ({
     fontFamily: t.typeScale.small.fontFamily,
     color: t.palette.textSecondary,
   },
+  workerAmounts: { alignItems: 'flex-end', gap: t.spacing.xs },
+  note: {
+    paddingHorizontal: t.spacing.xl,
+    paddingTop: t.spacing.sm,
+    fontSize: t.typeScale.small.fontSize,
+    lineHeight: t.typeScale.small.lineHeight,
+    fontFamily: t.typeScale.small.fontFamily,
+    color: t.palette.textSecondary,
+  },
   workerAmount: {
+    textAlign: 'right',
     fontSize: t.typeScale.h3.fontSize,
     lineHeight: t.typeScale.h3.lineHeight,
     fontFamily: t.typeScale.h3.fontFamily,

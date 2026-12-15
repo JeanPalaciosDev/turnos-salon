@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
   canManageBusinessSettings,
+  parseExchangeRates,
   validateBusinessSettings,
+  validateExchangeRates,
+  type ExchangeRates,
   type UserProfile,
 } from '@turnos/core';
 import { TABLES } from '@turnos/models';
@@ -16,6 +19,8 @@ export type BusinessSettings = {
   name: string;
   baseCurrency: string;
   timezone: string;
+  /** Tasas de cambio del dueño (F9). Null si no hay; el trabajador nunca las recibe. */
+  exchangeRates?: ExchangeRates | null;
 };
 
 export class BusinessSettingsValidationError extends Error {
@@ -32,9 +37,12 @@ function readSettings(record: BusinessConfigModel): BusinessSettings {
   const name = record._getRaw('name');
   const currency = record._getRaw('base_currency');
   const timezone = record._getRaw('timezone');
+  const exchangeRates = record._getRaw('exchange_rates');
   return {
+    exchangeRates: parseExchangeRates(typeof exchangeRates === 'string' ? exchangeRates : null),
     name: typeof name === 'string' ? name : '',
-    baseCurrency: typeof currency === 'string' ? currency : 'ARS',
+    // base_currency es NOT NULL en el servidor; '' solo si la fila local llegara incompleta.
+    baseCurrency: typeof currency === 'string' ? currency : '',
     timezone: typeof timezone === 'string' ? timezone : 'America/Argentina/Buenos_Aires',
   };
 }
@@ -105,6 +113,50 @@ export async function updateBusinessSettings(
       row._setRaw('name', name);
       row._setRaw('base_currency', baseCurrency);
       row._setRaw('timezone', timezone);
+      row._setRaw('updated_at', Date.now());
+    })
+  );
+}
+
+/**
+ * Guarda las tasas de cambio del negocio (F9). Cada tasa es un entero en millonésimas de la
+ * moneda base por 1 unidad de la moneda (RATE_SCALE). Reemplaza el conjunto completo. Como el
+ * resto de los ajustes, va por RPC (set_exchange_rates, owner-only) con update local optimista;
+ * el pull confirma el valor. Requiere conexión.
+ */
+export async function updateExchangeRates(
+  profile: UserProfile,
+  baseCurrency: string,
+  rates: Record<string, number>
+): Promise<void> {
+  if (!canManageBusinessSettings(profile)) {
+    throw new Error('Solo la cuenta owner puede editar las tasas de cambio.');
+  }
+  const base = baseCurrency.trim().toUpperCase();
+  const errors = validateExchangeRates(rates, base);
+  if (errors.length > 0) throw new BusinessSettingsValidationError(errors);
+
+  const { error } = await getSupabaseClient().rpc('set_exchange_rates', { p_rates: rates });
+  if (error) {
+    const isNetwork = !error.code && /fetch|network|failed to fetch|timeout/i.test(error.message ?? '');
+    throw new Error(
+      isNetwork
+        ? 'Necesitas conexión para guardar las tasas de cambio.'
+        : `No se pudieron guardar las tasas de cambio: ${error.message}`
+    );
+  }
+
+  let record: BusinessConfigModel;
+  try {
+    record = await database
+      .get<BusinessConfigModel>(TABLES.BUSINESS_CONFIG)
+      .find(profile.business_id);
+  } catch {
+    return;
+  }
+  await database.write(async () =>
+    record.update((row) => {
+      row._setRaw('exchange_rates', JSON.stringify({ base, rates }));
       row._setRaw('updated_at', Date.now());
     })
   );

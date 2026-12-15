@@ -1,4 +1,4 @@
-import type { Session } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import type { UserProfile } from '@turnos/core';
 import { AppState, type AppStateStatus } from 'react-native';
 import {
@@ -13,7 +13,7 @@ import {
 } from 'react';
 
 import { clearLocalDatabaseForSignOut, prepareLocalDatabaseForUser } from '../database';
-import { synchronizeWithServer } from '../database/sync';
+import { SyncSessionExpiredError, synchronizeWithServer } from '../database/sync';
 import {
   getSupabaseClient,
   supabase,
@@ -64,6 +64,26 @@ type AuthContextValue = AuthState & {
 const AUTO_SYNC_MIN_INTERVAL_MS = 10_000;
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+/**
+ * Token vigente para el sync, leído del cliente de Supabase y no del estado de React: al volver de
+ * segundo plano el estado puede tener un token vencido (F4). `getSession` renueva solo si venció;
+ * `refreshSession` fuerza la renovación tras un 401. Sin red se informa como falta de conexión. Si
+ * la renovación es rechazada, Supabase cierra la sesión (SIGNED_OUT), la app vuelve al login y la
+ * base local se conserva: el mismo usuario la recupera al volver a entrar.
+ */
+async function getSyncAccessToken(forceRefresh: boolean): Promise<string> {
+  const auth = getSupabaseClient().auth;
+  const { data, error } = forceRefresh ? await auth.refreshSession() : await auth.getSession();
+
+  if (!error && data.session?.access_token) {
+    return data.session.access_token;
+  }
+  if (error && isAuthRetryableFetchError(error)) {
+    throw new Error('Sin conexión con el servidor. Los cambios se enviarán cuando haya red.');
+  }
+  throw new SyncSessionExpiredError();
+}
 
 function getErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
@@ -265,7 +285,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
       await synchronizeWithServer({
         endpoint: syncEndpoint,
-        accessToken: session.access_token,
+        getAccessToken: getSyncAccessToken,
       });
       setSyncStatus('synced');
     } catch (error) {
@@ -327,19 +347,24 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const signOut = useCallback(async (): Promise<void> => {
     const userId = authState.session?.user.id;
-    const { error } = await getSupabaseClient().auth.signOut();
 
-    if (error) {
-      throw new Error(error.message);
+    try {
+      // Sin red, auth.signOut() ya borró la sesión local pero devuelve un error de red.
+      // Ese error no debe impedir limpiar el dispositivo: los datos del salón y el perfil
+      // guardado no pueden quedar en el teléfono con la sesión cerrada.
+      const { error } = await getSupabaseClient().auth.signOut();
+      if (error) {
+        console.warn('auth.signOut devolvió un error; se limpia el dispositivo igual', error.message);
+      }
+    } finally {
+      if (userId) {
+        await clearCachedProfile(userId);
+      }
+
+      await clearLocalDatabaseForSignOut();
+      setSyncStatus('idle');
+      setSyncErrorMessage(null);
     }
-
-    if (userId) {
-      await clearCachedProfile(userId);
-    }
-
-    await clearLocalDatabaseForSignOut();
-    setSyncStatus('idle');
-    setSyncErrorMessage(null);
   }, [authState.session]);
 
   const completeOwnerBootstrap = useCallback(

@@ -1,0 +1,56 @@
+---
+area: Sync y backend
+tipo: Canónico
+resumen: "Catálogo de las migraciones 00001–00028: qué hace cada una y dónde está aplicada."
+actualizado: 2026-12-15
+---
+
+# Catálogo de migraciones
+
+Una línea por migración de `backend/supabase/migrations/`. Las migraciones son la fuente de
+verdad del schema: no se editan las aplicadas, se agrega la siguiente numerada. Antes de
+escribir una, lee la skill `turnos-supabase-migrations` y [[sync-schema-pitfalls]].
+
+**Estado de aplicación (as of 2026-12-15):** la base local tiene hasta `00028`. En el host de
+Supabase **no está verificado nada desde `00010`** `[VERIFICAR]` (tarea B1 de
+`specs/deploy-y-mejoras/tasks.md`). Que una migración exista en el repo no significa que esté
+desplegada.
+
+| N.º | Qué hace | Toca sync | Notas |
+|---|---|---|---|
+| 00001 | Schema inicial: business_config, user_profiles, services, workers, clients, appointments, payments. UUID v7 de cliente, `is_deleted` | — | Estados originales `scheduled/completed/cancelled/no_show` (reemplazados en 00010) |
+| 00002 | Políticas RLS owner/worker | — | |
+| 00003 | Base de sync y seguridad: `sync_version` monotónico, RPC `complete_own_appointment`, se quita el UPDATE directo del worker | Sí | |
+| 00004 | Protocolo WatermelonDB (`sync_pull`/`sync_push`/`sync_apply_record`) y exclusión GiST `appointments_no_overlapping_active_slots` | Sí | La exclusión ignora solo `cancelled` y `is_deleted`: `done` y `no_show` siguen ocupando el horario |
+| 00005 | Correcciones de casos borde de las RPC de sync | Sí | |
+| 00006 | Alias de salida en `validate_slot` | — | |
+| 00007 | Privacidad del worker: solo ve su perfil y su registro | Sí | `sync_pull` es SECURITY DEFINER: RLS y filtros de la RPC cambian juntos |
+| 00008 | Grants de lectura de perfiles para `authenticated` | — | |
+| 00009 | Provisión de workers por email (Edge Function `invite-worker`) | — | **Obsoleta**: reemplazada por 00012. La Edge Function se retiró del repo y `00025` revocó la RPC `link_worker_profile` |
+| 00010 | Modelo del rediseño: 6 estados, tabla puente `appointment_services`, `worker_id` opcional, `reapplication_days`, `workers.phone`, `clients.last_visit` | — | |
+| 00011 | Sync de `appointment_services`; `sync_pull` acepta schema v2; default de status `created` | Sí | Requiere redeploy de la función `sync` |
+| 00012 | Códigos de vinculación de 6 dígitos (`worker_invite_codes`, generar/canjear por RPC) | — | Ver [[worker-link-management]] |
+| 00013 | Flag `business_config.commissions_enabled` + RPC `set_commissions_enabled` | Pull | La columna viaja sola en el pull (`to_jsonb`) |
+| 00014 | `sync_pull` acepta schema v3 | Sí | Gate de versión: ver [[sync-schema-pitfalls]] §1 |
+| 00015 | Corrige el trigger `validate_business_relationships()` (rompía todo insert de pagos) | — | Ver [[sync-schema-pitfalls]] §2 |
+| 00016 | Excepciones de comisión por servicio (`worker_service_commissions`); `sync_pull` acepta v4 | Sí | `SCHEMA_VERSION` local = 4 |
+| 00017 | RPC `update_business_settings` (nombre, moneda base, zona horaria) | — | |
+| 00018 | El sync respeta `is_deleted` en services, workers y clients | Sí | Antes un borrado lógico se revertía al sincronizar otro cambio |
+| 00019 | Lo mismo para appointments, appointment_services, payments y worker_service_commissions | Sí | |
+| 00020 | El worker recibe el nombre de los clientes de sus turnos, sin teléfono ni notas | Sí | Ver [[worker-role-scope]] |
+| 00021 | `complete_own_appointment` usa `created → done` (antes `scheduled → completed`, ya inexistentes) | — | |
+| 00022 | RPC `get_worker_link_status` y `unlink_worker` | — | Ver [[worker-link-management]] |
+| 00023 | `complete_own_appointment` acepta `created`, `pending` e `in_progress` | — | Debe coincidir con `COMPLETABLE_STATUSES` de la app |
+| 00024 | RPC `set_own_appointment_status`: el worker cambia el estado de sus turnos (nunca a `cancelled`) | — | Ver [[appointment-statuses]]. Quedó ejecutable por `anon` hasta `00025` |
+| 00025 | Endurece permisos: `set_own_appointment_status` solo para `authenticated`; revoca `link_worker_profile` | — | Toda RPC nueva lleva `REVOKE ALL ... FROM PUBLIC, anon` + `GRANT EXECUTE ... TO authenticated` |
+| 00026 | `sync_pull`: el incremental del worker borra turnos, líneas y clientes que salen de su alcance (F1/F2) | — | Recreada con extract-and-inject; pull del dueño sin cambios |
+| 00027 | GiST de solapamiento, `assert_appointment_slot_available` y `validate_appointment_slot`: Finalizado y Ausente liberan el horario (F6) | — | Debe coincidir con `occupiesSlot` de `@turnos/core` |
+| 00028 | `business_config.exchange_rates` (texto JSON) + RPC owner-only `set_exchange_rates`; `sync_pull` acepta v5 y no envía las tasas al worker (F9) | — | `SCHEMA_VERSION` 5. Tasas enteras en millonésimas (`RATE_SCALE`) y con la base a la que se refieren |
+
+## Al agregar una migración
+
+1. Número siguiente al último de esta tabla.
+2. Si toca una tabla sincronizada, sigue el checklist de la skill `turnos-supabase-migrations`.
+   Si crea una RPC, agrega `REVOKE ALL ... FROM PUBLIC, anon` y `GRANT EXECUTE ... TO authenticated`.
+3. Si sube `SCHEMA_VERSION`, amplía el gate de `sync_pull` en la misma migración.
+4. Agrega su fila aquí.

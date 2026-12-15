@@ -10,10 +10,10 @@ export default function AppLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       {/* Principales */}
       <Stack.Screen name="owner" />
-      <Stack.Screen name="worker" />
       <Stack.Screen name="agenda" />
       <Stack.Screen name="commissions" />
       <Stack.Screen name="settings" />
+      <Stack.Screen name="sign-out" options={{ presentation: 'transparentModal', animation: 'fade' }} />
 
       {/* Servicios */}
       <Stack.Screen name="services/index" />

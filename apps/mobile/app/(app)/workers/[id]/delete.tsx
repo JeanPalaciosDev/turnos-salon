@@ -18,7 +18,7 @@ export default function WorkerDeleteModal() {
     setBusy(true);
     try {
       await deleteWorker(profile, id);
-      await syncNow();
+      void syncNow();
       returnTo('/(app)/workers');
     } catch (e) {
       setBusy(false);

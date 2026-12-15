@@ -2,31 +2,35 @@
 
 Skills del proyecto, una por carpeta con su `SKILL.md` (frontmatter `name` + `description`,
 luego secciones markdown). Destilan el knowledge versionado (`.kiro/knowledge/`, `.kiro/specs/`,
-`.kiro/steering/`) en guias accionables que el agente carga segun la tarea.
+`.kiro/steering/`) en guías accionables que el agente carga según la tarea. Índice general del
+conocimiento: `.kiro/00_Index.md`.
 
-## Catalogo
+## Catálogo
 
-| Skill | Cuando se activa |
+Lee la skill solo cuando la tarea coincida. Ruta: `.kiro/skills/<nombre>/SKILL.md`.
+
+| Skill | Cuándo usarla |
 |---|---|
-| `turnos-domain-sync` | Logica de dominio en `packages/core`, repositorios, migraciones/edge functions; reglas offline-first, permisos owner/worker, RLS/RPCs, secretos. |
-| `turnos-theme-ui` | UI de `apps/mobile`: sistema de tema conmutable (trampa de `StyleSheet.create`), 14 paletas, estados de cita, tipografia, patrones de interaccion. |
-| `turnos-web-review` | Revision visual en Expo web contra Supabase local: tunel exp.direct + herramienta browser, gotchas de RN Web/Playwright/edge functions. |
-| `turnos-windows-env` | Operar en Windows/PowerShell sin corromper archivos: encoding, base64 para PL/pgSQL, verificacion por paquete, cuando delegar a subagentes. |
-| `turnos-deploy-eas` | Despliegue: builds EAS, decision/setup OTA (expo-updates), migraciones en el host Supabase, redeploy de `sync`, gotchas de channel/environment/403. |
-| `turnos-vitest-testing` | Tests unitarios con Vitest en `packages/core`: convencion de archivos, patron de fixtures owner/worker, gotcha de fechas fijas, correr y verificar. |
+| `turnos-domain-sync` | Lógica de dominio en `packages/core`, repositorios, migraciones/edge functions; reglas offline-first, permisos owner/worker, RLS/RPCs, secretos. |
+| `turnos-supabase-migrations` | Migración nueva, tabla o columna sincronizada, cambios en `sync_pull`/`sync_push`/`sync_apply_record`, bump de `SCHEMA_VERSION`, triggers o RPC compartidas; prueba con `ROLLBACK`. |
+| `turnos-theme-ui` | UI de `apps/mobile`: sistema de tema conmutable (trampa de `StyleSheet.create`), 14 paletas, estados de cita, tipografía, patrones de interacción. |
+| `turnos-web-review` | Revisión visual en Expo web contra Supabase local: túnel exp.direct, gotchas de RN Web/Playwright/edge functions. |
+| `turnos-windows-env` | Operar en Windows/PowerShell sin corromper archivos: encoding, base64 para PL/pgSQL, verificación por paquete, cuándo delegar a subagentes. |
+| `turnos-deploy-eas` | Despliegue: builds EAS, decisión/setup OTA (expo-updates), migraciones en el host Supabase, redeploy de `sync`, gotchas de channel/environment/403. |
+| `turnos-vitest-testing` | Tests unitarios con Vitest en `packages/core`: convención de archivos, fixtures owner/worker, gotcha de fechas fijas. |
 
-## Como instalarlas
+## Cómo se cargan
 
-En este runtime (KiroCrew dashboard) las skills se registran desde **Settings -> Skills ->
-Discover/Install** apuntando a la carpeta que contiene el `SKILL.md`. Estos manifiestos viven
-versionados en el repo; una vez instalados, el agente los descubre por su `description` y los
-carga cuando la tarea coincide.
+- **Claude Code:** `.claude/skills/<nombre>` son enlaces de directorio a `.kiro/skills/<nombre>`
+  (se crean con `scripts/link-claude-skills.ps1` y están en `.gitignore`). Claude Code las
+  descubre por su `description`.
+- **Kiro / KiroCrew:** Settings → Skills → Discover/Install apuntando a la carpeta del `SKILL.md`.
 
-## Convencion
+## Convención
 
 - Un `SKILL.md` por carpeta `kebab-case`.
-- El `description` del frontmatter es lo que decide cuando se activa: redactarlo orientado a la
-  tarea ("usala cuando...").
+- El `description` del frontmatter decide cuándo se activa: redactarlo orientado a la tarea.
 - Nunca incluir secretos ni valores sensibles: referirlos por nombre de clave.
-- Las skills son cache derivado del knowledge versionado; si una regla cambia, actualizar la
-  fuente (`.kiro/steering` o el spec) y reflejarlo aqui.
+- Las skills son caché derivado del knowledge versionado; si una regla cambia, actualizar la
+  fuente (`.kiro/steering`, el spec o la nota) y reflejarlo aquí.
+- Una skill nueva se agrega a este catálogo.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { hasCountryCode } from '@turnos/core';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
@@ -18,6 +19,7 @@ import {
   FormInput,
   FormLabel,
 } from '../../../../src/components/forms';
+import { PHONE_WITHOUT_COUNTRY_HINT } from '../../../../src/lib/deviceContacts';
 import { createStyles } from '../../../../src/theme';
 
 function emailFromNotes(notes?: string): string {
@@ -65,7 +67,7 @@ export default function ClientEditScreen() {
         phone: phone.trim() || undefined,
         notes: email.trim() ? `Email: ${email.trim()}` : undefined,
       });
-      await syncNow();
+      void syncNow();
       router.back();
     } catch (e) {
       if (e instanceof ClientValidationError) setErrors(e.messages);
@@ -92,6 +94,9 @@ export default function ClientEditScreen() {
             placeholder="Ej. 11 2345 6789"
             keyboardType="phone-pad"
           />
+          {phone.trim() && !hasCountryCode(phone) ? (
+            <FormHint text={PHONE_WITHOUT_COUNTRY_HINT} />
+          ) : null}
         </FormGroup>
 
         <FormGroup>

@@ -118,7 +118,23 @@ export async function getService(profile: UserProfile, serviceId: string): Promi
   return service;
 }
 
-export async function getBusinessBaseCurrency(profile: UserProfile): Promise<string> {
+/** Mensaje único para cuando la configuración del negocio aún no llegó al teléfono (F5). */
+export const BASE_CURRENCY_UNAVAILABLE_MESSAGE =
+  'Todavía no se descargó la moneda base del negocio. Conéctate a internet y espera unos segundos.';
+
+export class BaseCurrencyUnavailableError extends Error {
+  constructor() {
+    super(BASE_CURRENCY_UNAVAILABLE_MESSAGE);
+    this.name = 'BaseCurrencyUnavailableError';
+  }
+}
+
+/**
+ * Moneda base del negocio leída de la base local, o null si el primer pull todavía no trajo
+ * business_config. Nunca se inventa un valor: un default (antes 'ARS') guardaba cobros y
+ * precios en una moneda equivocada sin avisar (F5).
+ */
+export async function getBusinessBaseCurrency(profile: UserProfile): Promise<string | null> {
   try {
     const business = await database.get(TABLES.BUSINESS_CONFIG).find(profile.business_id);
     const currency = business._getRaw('base_currency');
@@ -127,10 +143,17 @@ export async function getBusinessBaseCurrency(profile: UserProfile): Promise<str
       return currency;
     }
   } catch {
-    // El primer pull puede no haber terminado todavía. ARS es el default remoto.
+    // El primer pull puede no haber terminado todavía.
   }
 
-  return 'ARS';
+  return null;
+}
+
+/** Como getBusinessBaseCurrency, pero lanza si aún no se conoce: para operaciones con dinero. */
+export async function requireBusinessBaseCurrency(profile: UserProfile): Promise<string> {
+  const currency = await getBusinessBaseCurrency(profile);
+  if (!currency) throw new BaseCurrencyUnavailableError();
+  return currency;
 }
 
 export async function createService(

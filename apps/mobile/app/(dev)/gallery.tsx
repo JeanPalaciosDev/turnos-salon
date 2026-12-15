@@ -126,12 +126,12 @@ export default function GalleryScreen() {
           <Chip label="Activos" selected={chipSel === 'Activos'} onPress={() => setChipSel('Activos')} />
         </Row>
         <Row wrap>
-          <StatusChip status="creado" active />
-          <StatusChip status="pendiente" active />
-          <StatusChip status="curso" active />
-          <StatusChip status="finalizado" active />
-          <StatusChip status="ausente" active />
-          <StatusChip status="cancelado" active />
+          <StatusChip status="created" active />
+          <StatusChip status="pending" active />
+          <StatusChip status="in_progress" active />
+          <StatusChip status="done" active />
+          <StatusChip status="no_show" active />
+          <StatusChip status="cancelled" active />
         </Row>
       </Section>
 
@@ -226,9 +226,9 @@ export default function GalleryScreen() {
           onSelect={setDayIdx}
         />
         <View style={styles.agendaCards}>
-          <AppointmentCard time="14:30" clientName="Rocío Fernández" serviceName="Corte + Color" status="confirmed" workerName="Sol Medina" colorIndex={0} onPress={() => {}} />
+          <AppointmentCard time="14:30" clientName="Rocío Fernández" serviceName="Corte + Color" status="created" workerName="Sol Medina" colorIndex={0} onPress={() => {}} />
           <AppointmentCard time="16:00" clientName="Ana Gómez" serviceName="Manicura" status="pending" workerName="Nico Alba" colorIndex={1} />
-          <AppointmentCard time="10:00" clientName="Marta Díaz" serviceName="Barba" status="active" colorIndex={2} />
+          <AppointmentCard time="10:00" clientName="Marta Díaz" serviceName="Barba" status="in_progress" colorIndex={2} />
           <AppointmentCard time="09:00" clientName="Cancelado" serviceName="Color" status="cancelled" />
         </View>
         <WeekEmptyState />
@@ -236,7 +236,7 @@ export default function GalleryScreen() {
 
       {/* Detalle */}
       <Section title="Detalle" flush>
-        <DetailStatusBanner status="pendiente" label="Pendiente" />
+        <DetailStatusBanner status="pending" />
         <DetailRow label="Cliente" value="Rocío Fernández" />
         <DetailRow label="Nota" value="Sin especificar" muted />
         <DetailRow label="Servicios">

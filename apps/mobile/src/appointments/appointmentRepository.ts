@@ -3,10 +3,10 @@ import {
   type Appointment,
   type AppointmentStatus,
   canCancelAppointment,
-  canCompleteAppointment,
   canCreateAppointment,
   canEditAppointment,
   type UserProfile,
+  occupiesSlot,
   validateNoOverlap,
 } from '@turnos/core';
 import { TABLES } from '@turnos/models';
@@ -14,7 +14,7 @@ import { TABLES } from '@turnos/models';
 import { generateUuidV7 } from '../auth/uuid';
 import { database } from '../database';
 import { AppointmentModel, ServiceModel } from '../database/models';
-import { getSupabaseClient, validateSlotEndpoint } from '../lib/supabase';
+import { getSupabaseClient } from '../lib/supabase';
 import { setAppointmentServices } from './appointmentServiceRepository';
 
 /**
@@ -33,9 +33,6 @@ export type AppointmentFullDraft = {
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Estados abiertos: el trabajador puede completar el turno (debe coincidir con la RPC, 00023). */
-export const COMPLETABLE_STATUSES: readonly string[] = ['created', 'pending', 'in_progress'];
 
 /**
  * Datos que la UI envía para crear o editar un turno. La hora de fin se deriva
@@ -68,6 +65,10 @@ export class AppointmentOverlapError extends Error {
     this.name = 'AppointmentOverlapError';
   }
 }
+
+/** Mensaje al reabrir un turno cuyo horario ya ocupa otro (F6: Finalizado y Ausente lo liberan). */
+export const REOPEN_OVERLAP_MESSAGE =
+  'Ese horario ya lo ocupa otro turno del mismo profesional. Cambia la hora del turno antes de reabrirlo.';
 
 function getAppointmentsCollection() {
   return database.get<AppointmentModel>(TABLES.APPOINTMENTS);
@@ -221,6 +222,38 @@ async function assertNoLocalOverlap(
   }
 }
 
+/**
+ * Al pasar un turno de un estado que libera el horario (Finalizado, Ausente, Cancelado) a uno
+ * que lo ocupa, el hueco pudo haberse usado para otro turno (F6). Se revisa en local antes de
+ * escribir; el servidor lo revalida con la restricción GiST.
+ */
+async function assertCanReopen(
+  profile: UserProfile,
+  appointment: AppointmentModel,
+  nextStatus: AppointmentStatus
+): Promise<void> {
+  if (!appointment.workerId || occupiesSlot(appointment.status) || !occupiesSlot(nextStatus)) {
+    return;
+  }
+  try {
+    await assertNoLocalOverlap(
+      profile,
+      {
+        date: appointment.date,
+        startTime: appointment.startTime,
+        endTime: appointment.endTime,
+        serviceId: appointment.serviceId ?? '',
+        workerId: appointment.workerId,
+        clientId: appointment.clientId,
+      },
+      appointment.id
+    );
+  } catch (error) {
+    if (error instanceof AppointmentOverlapError) throw new Error(REOPEN_OVERLAP_MESSAGE);
+    throw error;
+  }
+}
+
 function assertAppointmentBelongsToProfile(
   appointment: AppointmentModel,
   profile: UserProfile
@@ -368,76 +401,6 @@ export async function cancelAppointment(
 }
 
 /**
- * Error que indica que la completación requiere conexión. La transición
- * worker→completado NO usa el bucket de sync genérico (el worker no puede hacer
- * push genérico): va por la RPC dedicada `complete_own_appointment`, que es online.
- */
-export class AppointmentOfflineError extends Error {
-  constructor() {
-    super('Necesitas conexión para marcar el turno como completado.');
-    this.name = 'AppointmentOfflineError';
-  }
-}
-
-/**
- * Marca un turno propio del worker como completado (R8.3). A diferencia de
- * create/update/cancel del owner (writes locales offline-first que viajan por el
- * bucket `created`/`updated` del sync genérico), la completación del worker es
- * ONLINE y va por la RPC dedicada `complete_own_appointment` (SECURITY DEFINER):
- * el worker no tiene permiso de push genérico ni de UPDATE directo sobre
- * appointments (la política RLS de UPDATE del worker se eliminó en 00003).
- *
- * Doble revalidación de permiso: `canCompleteAppointment` en cliente antes de
- * tocar red + la RPC en el servidor como única fuente de verdad (filtra por
- * `get_user_worker_id()`, estado abierto y `is_deleted=false`). Un worker
- * jamás puede completar el turno de otro.
- *
- * Modelo server-wins: tras la RPC exitosa se hace un update local optimista a
- * `status='done'` para feedback inmediato; el próximo pull lo confirma.
- * Sin red, se bloquea la acción (AppointmentOfflineError) para evitar divergencia.
- */
-export async function completeOwnAppointment(
-  profile: UserProfile,
-  appointmentId: string
-): Promise<AppointmentModel> {
-  // Revalidar ownership + permiso ANTES de tocar red. getAppointment ya valida
-  // business_id y, para worker, que el turno sea suyo.
-  const appointment = await getAppointment(profile, appointmentId);
-
-  if (!canCompleteAppointment(profile, toAppointment(appointment))) {
-    throw new Error('No tienes permiso para completar este turno.');
-  }
-
-  if (!COMPLETABLE_STATUSES.includes(appointment.status)) {
-    throw new Error('Este turno ya no se puede completar.');
-  }
-
-  // La RPC corre con el token del worker (sin service role). Es la única vía de
-  // escritura del worker sobre appointments.
-  const { error } = await getSupabaseClient().rpc('complete_own_appointment', {
-    p_appointment_id: appointmentId,
-  });
-
-  if (error) {
-    // Los errores de red de supabase-js suelen no traer `code`. Distinguimos un
-    // fallo online-only para poder mostrar un mensaje accionable.
-    const isNetwork =
-      !error.code && /fetch|network|failed to fetch|timeout/i.test(error.message ?? '');
-
-    if (isNetwork) {
-      throw new AppointmentOfflineError();
-    }
-
-    throw new Error(`No se pudo completar el turno: ${error.message}`);
-  }
-
-  // No se escribe localmente: marcar el registro como modificado lo dejaría pendiente
-  // de subir con una versión vieja y el servidor lo rechazaría (SYNC_CONFLICT).
-  // El pull posterior (syncNow en el llamador) trae el estado 'done' del servidor.
-  return appointment;
-}
-
-/**
  * Crea un turno del modelo del rediseño: varios servicios (tabla puente) y
  * trabajador opcional. Deriva end_time de la suma de duraciones. Solo owner.
  * El anti-solapamiento local solo aplica cuando hay trabajador asignado (un
@@ -533,7 +496,8 @@ export async function updateAppointmentWithServices(
   );
   const endTime = deriveEndTime(startTime, totalDuration || 30);
 
-  if (draft.workerId) {
+  // Un turno Finalizado, Ausente o Cancelado no ocupa horario (F6): editarlo no compite.
+  if (draft.workerId && occupiesSlot(appointment.status)) {
     await assertNoLocalOverlap(
       profile,
       {
@@ -568,7 +532,7 @@ export async function updateAppointmentWithServices(
 
 /**
  * Cambia el estado de un turno propio del trabajador por la RPC `set_own_appointment_status`
- * (online, igual que completeOwnAppointment). Cancelar queda solo para el dueño.
+ * (online). Cancelar queda solo para el dueño.
  */
 export async function setOwnAppointmentStatus(
   profile: UserProfile,
@@ -580,6 +544,7 @@ export async function setOwnAppointmentStatus(
   if (profile.role !== 'worker') throw new Error('Solo un trabajador usa esta acción.');
   if (status === 'cancelled') throw new Error('Solo el dueño puede cancelar turnos.');
   if (appointment.status === 'cancelled') throw new Error('El turno está cancelado.');
+  await assertCanReopen(profile, appointment, status);
 
   const { error } = await getSupabaseClient().rpc('set_own_appointment_status', {
     p_appointment_id: appointmentId,
@@ -589,6 +554,8 @@ export async function setOwnAppointmentStatus(
     const isNetwork =
       !error.code && /fetch|network|failed to fetch|timeout/i.test(error.message ?? '');
     if (isNetwork) throw new Error('Necesitas conexión para cambiar el estado del turno.');
+    // 23P01: la restricción GiST rechazó reabrir un turno sobre un horario ya ocupado (F6).
+    if (error.code === '23P01') throw new Error(REOPEN_OVERLAP_MESSAGE);
     throw new Error(`No se pudo cambiar el estado: ${error.message}`);
   }
   // Sin escritura local: el pull posterior (syncNow en el llamador) trae el estado del servidor.
@@ -604,6 +571,7 @@ export async function setAppointmentStatus(
   if (!canEditAppointment(profile, toAppointment(appointment))) {
     throw new Error('Solo la cuenta owner puede editar turnos.');
   }
+  await assertCanReopen(profile, appointment, status);
   return database.write(async () =>
     appointment.update((record) => {
       assertAppointmentBelongsToProfile(record, profile);
@@ -630,64 +598,4 @@ function toAppointment(record: AppointmentModel): Appointment {
     sync_version: record.syncVersion,
     is_deleted: record.isDeleted,
   };
-}
-
-export type SlotConflict = {
-  id: string;
-  start_time: string;
-  end_time: string;
-  status: AppointmentStatus;
-};
-
-export type SlotPreflightResult = {
-  valid: boolean;
-  conflicts: SlotConflict[];
-};
-
-/**
- * Preflight ONLINE opcional contra la Edge Function `validate-slot` (usa el
- * token del usuario, sin service role). Es un chequeo de conveniencia: la app
- * es offline-first, así que si falla la red se devuelve null y la validación
- * autoritativa queda en el push. No sustituye assertNoLocalOverlap.
- */
-export async function preflightSlot(
-  accessToken: string,
-  input: {
-    workerId: string;
-    date: string;
-    startTime: string;
-    endTime: string;
-    excludeId?: string | null;
-  }
-): Promise<SlotPreflightResult | null> {
-  if (!validateSlotEndpoint) {
-    return null;
-  }
-
-  try {
-    const response = await fetch(validateSlotEndpoint, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        worker_id: input.workerId,
-        date: input.date,
-        start_time: input.startTime,
-        end_time: input.endTime,
-        exclude_id: input.excludeId ?? null,
-      }),
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const data = (await response.json()) as SlotPreflightResult;
-    return data;
-  } catch {
-    // Sin red o error de servidor: la operación offline continúa igual.
-    return null;
-  }
 }

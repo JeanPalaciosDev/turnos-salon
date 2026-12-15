@@ -21,7 +21,7 @@ export default function ServiceDeleteModal() {
     setBusy(true);
     try {
       await deleteService(profile, id);
-      await syncNow();
+      void syncNow();
       returnTo('/(app)/services');
     } catch (e) {
       setBusy(false);

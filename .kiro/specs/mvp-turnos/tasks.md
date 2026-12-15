@@ -147,6 +147,12 @@
       Helper de presentación `apps/mobile/src/lib/money.ts` (`formatMoney`). Ruta registrada en
       `app/(app)/_layout.tsx` con `presentation: 'modal'`.
   - _Pendiente asociado: E2E (push/pull de pagos) en development build nativo. No `[x]` sin eso._
+  - **Decisión 2026-12-15 (reemplaza la exigencia de tipo de cambio por cobro):** cada cobro
+    guarda su monto y moneda reales y nunca se reescribe; cambiar la moneda base no se impide.
+    La conversión a la moneda base es solo visual, con tasas de cambio que el dueño carga a mano
+    en Ajustes. La comisión porcentual se calcula por cobro, en su moneda. Detalle y diseño en
+    `specs/revision-integral/tasks.md` (F9, tarea 3.8). Implementado en código y en la base
+    local (migración 00028, schema local v5); falta validarlo en dispositivo.
   - _R9_
 
 - [-] 15. Comisiones y dashboard
@@ -338,3 +344,42 @@
   - Verificado: `npm run build` + `npm run test` en core (90 en verde), `tsc --noEmit` en mobile, y la RPC contra Supabase local en una transacción con rollback (owner OK; moneda, zona y nombre inválidos rechazados).
   - Validado por Jean en el teléfono (development build con JSI): Ajustes guarda nombre, moneda y zona. Ajustes también aloja el tema (persistente por dispositivo) y las paletas teñidas por familia (`tint-palettes.mjs`).
   - _Pendiente: aplicar `00017` en el host; probar el rechazo de un worker (la base local no tiene workers); cambiar la moneda base no convierte servicios ni cobros ya registrados._
+
+## Trabajo de diciembre registrado a posteriori (2026-12-15)
+
+> Reconstruido desde `docs/checklist-dispositivo.md`, `docs/plan-correcciones-diseno.md`, las
+> migraciones y el log de git. Detalle por punto en el checklist. Todo lo de esta sección está
+> solo en la base LOCAL: ninguna de `00018`–`00024` está verificada en el host.
+
+- [-] 21. El sync respeta los borrados lógicos
+  - `00018` (services, workers, clients) y `00019` (appointments, appointment_services, payments,
+    worker_service_commissions): `sync_apply_record` dejó de forzar `is_deleted = FALSE`, que
+    revivía un registro borrado al sincronizar otro cambio.
+  - _Pendiente: checklist §11 "un registro eliminado no reaparece" en dispositivo; aplicar en el host._
+
+- [-] 22. Vista del trabajador completa
+  - `00020`: el worker recibe el nombre de los clientes de sus turnos (sin teléfono ni notas).
+  - `00021`/`00023`: `complete_own_appointment` con los estados actuales (`created`/`pending`/
+    `in_progress` → `done`); `COMPLETABLE_STATUSES` alineado.
+  - `00024`: RPC `set_own_appointment_status` (todos los estados menos cancelar), popover en la
+    agenda y en la tarjeta del inicio del worker. Commits `3671e58`, `f3f7bcd`.
+  - Agenda del worker solo consulta, panel lateral reducido, recarga manual (`a20a7b5`).
+  - Ver `.kiro/knowledge/worker-role-scope.md` y `appointment-statuses.md`.
+  - _Pendiente: checklist §10 (aislamiento de datos y completar en dispositivo); decidir si el
+    inicio del worker muestra solo hoy; aplicar en el host._
+
+- [-] 23. Gestión de vinculación de trabajadores
+  - `00022`: `get_worker_link_status` y `unlink_worker`; icono de estado en el listado y
+    Desvincular con confirmación (`acdd86f`, `3e5c301`). Probado en S25 + Xiaomi el 2026-12-09.
+  - Ver `.kiro/knowledge/worker-link-management.md`.
+  - _Pendiente: aplicar `00022` en el host._
+
+- [-] 24. Actualización de listados desde el servidor
+  - Pull al arrancar, al volver a primer plano, al enfocar un listado y con el icono de recarga;
+    límite de 10 s entre pulls automáticos (`4a3bfdd`). Verificado en S25 el 2026-12-09.
+  - Ver `.kiro/knowledge/sync-refresh-alternativas.md`.
+
+- [-] 25. Correcciones de diseño de la revisión en dispositivo (2026-12-08)
+  - Fases 1–5 de `docs/plan-correcciones-diseno.md` hechas (iconos Ionicons, márgenes, áreas de
+    toque, avatares, contadores, estados de carga/vacío/error con `SyncNotice`).
+  - _Pendiente: los 10 hallazgos de la "Revisión final crítica" del mismo documento._

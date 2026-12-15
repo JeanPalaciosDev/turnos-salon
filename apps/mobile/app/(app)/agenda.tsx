@@ -26,6 +26,7 @@ import {
   dateToIso,
   nowHm,
   startOfWeek,
+  todayDate,
   todayIso as todayIsoInZone,
   weekdayIndex,
 } from '../../src/lib/clock';
@@ -38,8 +39,8 @@ import {
   WeekEmptyState,
   WeekList,
   WeekNav,
-  toCardStatus,
 } from '../../src/components/agenda';
+import { toAppointmentStatus } from '../../src/appointments/status';
 import { createStyles } from '../../src/theme';
 
 const DAY_NAMES = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'];
@@ -72,7 +73,7 @@ export default function AgendaScreen() {
   const [weekOffset, setWeekOffset] = useState(() =>
     target
       ? Math.round(
-          (startOfWeek(target).getTime() - startOfWeek(new Date()).getTime()) / (7 * 86400000),
+          (startOfWeek(target).getTime() - startOfWeek(todayDate(timeZone)).getTime()) / (7 * 86400000),
         )
       : 0,
   );
@@ -84,17 +85,17 @@ export default function AgendaScreen() {
     if (!target) return;
     setWeekOffset(
       Math.round(
-        (startOfWeek(target).getTime() - startOfWeek(new Date()).getTime()) / (7 * 86400000),
+        (startOfWeek(target).getTime() - startOfWeek(todayDate(timeZone)).getTime()) / (7 * 86400000),
       ),
     );
     setSelectedIndex(target.getDay());
-  }, [target]);
+  }, [target, timeZone]);
   const styles = useStyles();
 
   const weekStart = useMemo(() => {
-    const base = startOfWeek(new Date());
+    const base = startOfWeek(todayDate(timeZone));
     return addDays(base, weekOffset * 7);
-  }, [weekOffset]);
+  }, [weekOffset, timeZone]);
 
   const days = useMemo(
     () =>
@@ -166,10 +167,10 @@ export default function AgendaScreen() {
       : a.workerId
         ? workerNames.get(a.workerId) ?? 'Sin asignar'
         : 'Sin asignar',
-    status: toCardStatus(a.status),
+    status: toAppointmentStatus(a.status),
   }));
 
-  const selDate = days[selectedIndex]?.date ?? new Date();
+  const selDate = days[selectedIndex]?.date ?? todayDate(timeZone);
   const isToday = dateToIso(selDate) === todayIso;
   // Nuevo turno abre con la fecha que se ve en la agenda.
   const openNewAppointment = () => {
@@ -184,7 +185,7 @@ export default function AgendaScreen() {
       if (isWorker) await setOwnAppointmentStatus(profile, target.id, value);
       else await setAppointmentStatus(profile, target.id, value);
       // syncNow (no requestSync): requestSync se omite si hubo sync hace <10 s y el cambio quedaría sin subir.
-      await syncNow();
+      void syncNow();
     } catch (e) {
       Alert.alert('No se pudo cambiar el estado', e instanceof Error ? e.message : undefined);
     }

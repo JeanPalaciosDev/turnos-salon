@@ -10,6 +10,7 @@ import {
 import { setCommissionsEnabled } from '../../src/commissions/commissionRepository';
 import { useCommissionsEnabled } from '../../src/lib/businessConfig';
 import { AppScreen } from '../../src/components/AppScreen';
+import { ExchangeRatesPanel } from '../../src/components/ExchangeRatesPanel';
 import { ThemePanel } from '../../src/components/ThemePanel';
 import { Button } from '../../src/components/atoms';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
@@ -62,13 +63,15 @@ export default function SettingsScreen() {
   }, [savedSettings, dirty]);
 
   const onSaveBusiness = async () => {
-    if (!profile || businessSaving) return;
+    // Sin la configuración descargada, el formulario tiene valores de ejemplo: guardarlos
+    // pisaría la moneda base y la zona horaria reales del negocio (F5).
+    if (!profile || businessSaving || !savedSettings) return;
     setBusinessSaving(true);
     setBusinessErrors([]);
     setSaved(false);
     try {
       await updateBusinessSettings(profile, { name, baseCurrency: currency, timezone });
-      await syncNow();
+      void syncNow();
       setDirty(false);
       setSaved(true);
     } catch (error) {
@@ -89,7 +92,7 @@ export default function SettingsScreen() {
     setSaving(true);
     try {
       await setCommissionsEnabled(profile, next);
-      await syncNow();
+      void syncNow();
     } catch (error) {
       Alert.alert(
         'No se pudo guardar',
@@ -154,6 +157,12 @@ export default function SettingsScreen() {
             <FormHint key={msg} text={msg} variant="error" />
           ))}
           {saved ? <FormHint text="Ajustes guardados." /> : null}
+          {savedSettings ? null : (
+            <FormHint
+              text="Todavía no se descargaron los ajustes del negocio. Conéctate a internet y espera unos segundos."
+              variant="error"
+            />
+          )}
           {syncStatus === 'error' ? (
             <FormHint
               text={`No se pudo sincronizar: ${syncErrorMessage ?? 'error desconocido'}. Los ajustes guardados aparecerán aquí cuando vuelva la sincronización.`}
@@ -164,8 +173,19 @@ export default function SettingsScreen() {
             variant="primary"
             label={businessSaving ? 'Guardando…' : 'Guardar ajustes'}
             onPress={() => void onSaveBusiness()}
-            disabled={businessSaving}
+            disabled={businessSaving || !savedSettings}
           />
+        </View>
+
+        <SectionHeading title="Tasas de cambio" />
+        <View style={styles.section}>
+          {profile ? (
+            <ExchangeRatesPanel
+              profile={profile}
+              settings={savedSettings ?? null}
+              onSaved={() => void syncNow()}
+            />
+          ) : null}
         </View>
 
         <SectionHeading title="Comisiones" />

@@ -15,12 +15,15 @@ apps/
     app/         Rutas: (auth), (onboarding), (app)/services, home.
     src/auth/    Sesión, perfil, bootstrap, UUID v7 (AuthProvider).
     src/database/ WatermelonDB, modelos locales, scope de caché y sync.
-    src/services/ Repositorio y formulario offline-first de servicios.
+    src/services/ Repositorio offline-first de servicios.
     src/lib/     supabase.ts (cliente + SecureStore).
     eas.json     Perfiles EAS: development, preview, production.
 backend/
   supabase/
-    migrations/  00001–00012: schema, RLS, RPCs, sync, privacidad de workers, modelo del rediseño (tabla puente, 6 estados) e invite codes.
+    migrations/  00001–00028: schema, RLS, RPCs, sync, privacidad de workers, modelo del rediseño,
+                 invite codes, comisiones, ajustes, soft delete en sync, RPCs del worker y
+                 endurecimiento de permisos.
+                 Una línea por migración en .kiro/knowledge/migrations-catalog.md.
     functions/   sync (pull/push autenticado) y validate-slot.
 ```
 

@@ -1,3 +1,10 @@
+---
+area: Entorno y pruebas
+tipo: Operativo
+resumen: "Setup original de revisión visual con Playwright y el Chrome del sistema (ver skill turnos-web-review)."
+actualizado: 2026-12-15
+---
+
 # Revisión visual con Playwright — turnos-salon
 
 ## Setup

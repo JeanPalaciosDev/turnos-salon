@@ -17,10 +17,13 @@ Diseño visual y UX (cargar solo al tocar UI): `.kiro/steering/design.md`.
 - **Avance del trabajo:** `.kiro/specs/mvp-turnos/tasks.md` (fuente de verdad; actualizar estados
   `[ ]`/`[-]`/`[x]`). Requisitos y diseño en `requirements.md` y `design.md` del mismo spec.
 - **Despliegue:** `.kiro/specs/deploy-y-mejoras/`.
-- **Conocimiento técnico:** `.kiro/knowledge/README.md` (índice). Leer la nota relevante antes de
-  tocar sync, migraciones, entorno local o diseño de color.
-- **Skills del proyecto:** `.claude/skills/` (enlaces de directorio a `.kiro/skills/`). Se activan
-  por su `description`: dominio/sync, tema UI, revisión web, entorno Windows, deploy EAS y tests.
+- **Conocimiento técnico:** punto de entrada único `.kiro/00_Index.md` → MOC del área
+  (`.kiro/MOCs/`) → nota. Antes de tocar un área, sus gotchas en `.kiro/knowledge/gotchas.md`.
+  No leas todas las notas: elige por el resumen del MOC. Cómo escribir: `.kiro/PROTOCOL.md`.
+- **Revisión integral en curso:** `.kiro/specs/revision-integral/tasks.md` (plan por etapas).
+- **Skills del proyecto:** `.claude/skills/` (enlaces de directorio a `.kiro/skills/`, catálogo
+  en `.kiro/skills/README.md`). Se activan por su `description`: dominio/sync, migraciones, tema
+  UI, revisión web, entorno Windows, deploy EAS y tests.
 - **Pipelines de trabajo:** `.kiro/workflows/impl-test-design-pipeline.md`.
 
 ## Adaptación de terminología (Kiro → Claude Code)

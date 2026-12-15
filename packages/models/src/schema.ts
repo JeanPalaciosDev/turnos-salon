@@ -28,7 +28,7 @@ export type TableName = (typeof TABLES)[keyof typeof TABLES];
  * v4 (2026-11): excepciones de comisión por servicio (migración 00016) —
  * tabla worker_service_commissions.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /**
  * Definición del schema para WatermelonDB.
@@ -46,6 +46,8 @@ export const schemaDefinition = {
         { name: 'base_currency', type: 'string' as const },
         { name: 'timezone', type: 'string' as const },
         { name: 'commissions_enabled', type: 'boolean' as const },
+        // v5 (00028): tasas de cambio del dueño, JSON en texto. El trabajador no las recibe.
+        { name: 'exchange_rates', type: 'string' as const, isOptional: true },
         { name: 'updated_at', type: 'number' as const },
         { name: 'sync_version', type: 'number' as const },
       ],

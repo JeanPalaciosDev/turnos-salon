@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
@@ -8,7 +8,8 @@ import {
   recordPayment,
   type PaymentMethod,
 } from '../../../../src/appointments/paymentRepository';
-import { getBusinessBaseCurrency } from '../../../../src/services/serviceRepository';
+import { useBusinessSettings } from '../../../../src/business/businessSettingsRepository';
+import { BASE_CURRENCY_UNAVAILABLE_MESSAGE } from '../../../../src/services/serviceRepository';
 import { AppScreen } from '../../../../src/components/AppScreen';
 import { Button, Chip } from '../../../../src/components/atoms';
 import {
@@ -17,7 +18,6 @@ import {
   FormGroup,
   FormHeaderRow,
   FormHint,
-  FormInput,
   FormLabel,
   FormSelect,
 } from '../../../../src/components/forms';
@@ -41,46 +41,26 @@ function parseAmountToMinorUnits(input: string): number {
   return parseMoneyInput(input);
 }
 
-/** Convierte un tipo de cambio tecleado a número (acepta coma decimal). */
-function parseRate(input: string): number | undefined {
-  const normalized = input.replace(/\s/g, '').replace(',', '.');
-  if (normalized.length === 0) return undefined;
-  const value = Number.parseFloat(normalized);
-  return Number.isFinite(value) ? value : NaN;
-}
-
 /** Pantalla modal — Registrar cobro de un turno. Solo owner (lo revalida el repositorio). */
 export default function RecordPaymentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, syncNow } = useAuth();
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('cash');
-  const [currency, setCurrency] = useState('ARS');
-  const [baseCurrency, setBaseCurrency] = useState('ARS');
-  const [rate, setRate] = useState('');
+  // Sin moneda base conocida no se puede registrar el cobro (F5): nunca se asume 'ARS'.
+  const baseCurrency = useBusinessSettings(profile)?.baseCurrency || null;
+  const [pickedCurrency, setCurrency] = useState<string | null>(null);
+  const currency = pickedCurrency ?? baseCurrency ?? '';
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const styles = useStyles();
 
-  useEffect(() => {
-    if (!profile) return;
-    let active = true;
-    void getBusinessBaseCurrency(profile).then((c) => {
-      if (active) {
-        setBaseCurrency(c);
-        setCurrency(c);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [profile?.id]);
-
-  const differsFromBase = currency.trim().toUpperCase() !== baseCurrency.trim().toUpperCase();
+  const differsFromBase =
+    baseCurrency !== null && currency.trim().toUpperCase() !== baseCurrency.trim().toUpperCase();
 
   const onSave = async () => {
-    if (!profile || !id) return;
+    if (!profile || !id || !baseCurrency) return;
     setBusy(true);
     setErrors([]);
     try {
@@ -89,10 +69,8 @@ export default function RecordPaymentScreen() {
         amount: parseAmountToMinorUnits(amount),
         currency,
         method,
-        exchangeRate: differsFromBase ? parseRate(rate) : undefined,
-        exchangeBaseCurrency: differsFromBase ? baseCurrency : undefined,
       });
-      await syncNow();
+      void syncNow();
       router.back();
     } catch (e) {
       if (e instanceof PaymentValidationError) setErrors(e.messages);
@@ -138,20 +116,18 @@ export default function RecordPaymentScreen() {
             placeholder="Elegir moneda"
             onPress={() => setCurrencyOpen(true)}
           />
-          <FormHint text={`Moneda base del negocio: ${baseCurrency}`} />
+          {baseCurrency ? (
+            <FormHint text={`Moneda base del negocio: ${baseCurrency}`} />
+          ) : (
+            <FormHint text={BASE_CURRENCY_UNAVAILABLE_MESSAGE} variant="error" />
+          )}
         </FormGroup>
 
         {differsFromBase ? (
-          <FormGroup>
-            <FormLabel label={`Tipo de cambio a ${baseCurrency}`} required />
-            <FormInput
-              value={rate}
-              onChangeText={setRate}
-              placeholder="Ej. 1200"
-              keyboardType="decimal-pad"
-            />
-            <FormHint text={`Cuánto vale 1 ${currency.toUpperCase()} en ${baseCurrency}.`} />
-          </FormGroup>
+          // F9: el cobro se guarda en la moneda en que se hizo; la conversión es solo visual.
+          <FormHint
+            text={`Se guarda en ${currency.toUpperCase()}. El total en ${baseCurrency} se calcula con las tasas de Ajustes.`}
+          />
         ) : null}
 
         {errors.map((msg) => (
@@ -165,7 +141,7 @@ export default function RecordPaymentScreen() {
             variant="primary"
             label={busy ? 'Guardando…' : 'Registrar cobro'}
             onPress={() => void onSave()}
-            disabled={busy || !profile}
+            disabled={busy || !profile || !baseCurrency}
           />
           <Button variant="secondary" label="Cancelar" onPress={() => router.back()} />
         </FormFooter>

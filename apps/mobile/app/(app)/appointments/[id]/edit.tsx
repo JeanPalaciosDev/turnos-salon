@@ -103,7 +103,7 @@ export default function AppointmentEditScreen() {
         workerId: draft.workerId,
         clientId: draft.clientId ?? '',
       });
-      await syncNow();
+      void syncNow();
       router.back();
     } catch (e) {
       if (e instanceof AppointmentValidationError) setErrors(e.messages);

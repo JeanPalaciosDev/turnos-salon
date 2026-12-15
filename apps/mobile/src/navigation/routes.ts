@@ -22,7 +22,6 @@ export interface NavRoute {
 
 export const NAV_ROUTES: NavRoute[] = [
   { label: 'Inicio', href: '/(app)/owner', icon: 'home-outline', roles: ['owner'] },
-  { label: 'Inicio', href: '/(app)/worker', icon: 'person-outline', roles: ['worker'] },
   { label: 'Agenda semanal', href: '/(app)/agenda', icon: 'calendar-outline' },
   { label: 'Servicios', href: '/(app)/services', icon: 'cut-outline', roles: ['owner'] },
   { label: 'Trabajadores', href: '/(app)/workers', icon: 'people-outline', roles: ['owner'] },

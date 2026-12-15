@@ -10,5 +10,5 @@ export { LinkText } from './LinkText';
 export { NavIcon, type NavIconName } from './NavIcon';
 export { ServiceCountPill } from './ServiceCountPill';
 export { ServiceTag } from './ServiceTag';
-export { StatusChip, type AppointmentStatus } from './StatusChip';
+export { StatusChip } from './StatusChip';
 export { ToggleSwitch } from './ToggleSwitch';

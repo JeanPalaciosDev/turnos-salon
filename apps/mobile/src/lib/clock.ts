@@ -31,6 +31,21 @@ export function weekdayIndex(timeZone?: string): number {
   return at(timeZone).weekday % 7;
 }
 
+/** ISO "YYYY-MM-DD" a Date local a medianoche (por componentes, sin pasar por UTC). */
+export function isoToDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/**
+ * "Hoy" del negocio como Date local a medianoche. Usar en lugar de `new Date()` para todo lo
+ * que dependa del día (semana visible, marca de hoy): cerca de medianoche, o con el teléfono en
+ * otra zona, la fecha del dispositivo y la del negocio no coinciden (F11).
+ */
+export function todayDate(timeZone?: string): Date {
+  return isoToDate(todayIso(timeZone));
+}
+
 /** Convierte un Date local a ISO "YYYY-MM-DD" por sus componentes de calendario. */
 export function dateToIso(date: Date): string {
   return DateTime.fromJSDate(date).toFormat('yyyy-LL-dd');

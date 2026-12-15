@@ -107,9 +107,10 @@ Criterios de aceptación:
 **Historia:** Como owner, quiero registrar pagos, calcular comisiones y ver métricas.
 
 Criterios de aceptación:
-1. Un appointment DEBE admitir múltiples pagos con método y tipo de cambio histórico.
-2. Las comisiones DEBEN calcularse en `@turnos/core` sobre pagos/turnos del período, convertidos a
-   `base_currency` con el tipo de cambio guardado.
+1. Un appointment DEBE admitir múltiples pagos con método, cada uno en la moneda en que se cobró.
+2. Las comisiones DEBEN calcularse en `@turnos/core` sobre pagos/turnos del período, por moneda
+   real. La conversión a `base_currency` es solo visual, con tasas cargadas por el owner
+   (decisión F9 del 2026-12-15).
 3. Solo el owner DEBE ver pagos, comisiones y dashboard.
 
 ### R10 — Calidad y release

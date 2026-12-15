@@ -1,3 +1,10 @@
+---
+area: UI y diseño
+tipo: Observación
+resumen: "Historia del rediseño de UI 2026-09: 27 rutas, tema conmutable, decisiones que no se reabren y sesiones de reconexión de datos."
+actualizado: 2026-12-15
+---
+
 # Rediseño de UI de apps/mobile (2026-09)
 
 Registro del rediseño completo de la UI de `apps/mobile` (turnos-salon): reemplazo directo de

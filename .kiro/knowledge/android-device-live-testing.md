@@ -1,3 +1,10 @@
+---
+area: Entorno y pruebas
+tipo: Operativo
+resumen: "Development build en teléfono Android por USB: APK, Metro con localhost, adb reverse, sync caído, JSI de WatermelonDB."
+actualizado: 2026-12-15
+---
+
 # Prueba en vivo en un dispositivo Android (development build + USB)
 
 Flujo verificado el 2026-11-27 en la PC de Jean (Windows, VPN siempre activa, teléfono Android por USB). Permite ver cada cambio de código en el teléfono sin reconstruir el APK. Un development build es obligatorio: WatermelonDB usa SQLite nativo y Expo Go no es representativo.

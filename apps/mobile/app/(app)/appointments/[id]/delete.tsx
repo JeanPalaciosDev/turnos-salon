@@ -17,7 +17,7 @@ export default function AppointmentDeleteModal() {
     setBusy(true);
     try {
       await cancelAppointment(profile, id);
-      await syncNow();
+      void syncNow();
     } finally {
       returnTo('/(app)/agenda');
     }

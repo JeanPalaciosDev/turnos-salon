@@ -8,7 +8,9 @@ import {
   type CommissionableAppointment,
   type CommissionRule,
   type DashboardSummary,
-  sumCollectedInBaseCurrency,
+  type ExchangeRates,
+  parseExchangeRates,
+  sumCollectedByCurrency,
   type UserProfile,
   type WorkerCommission,
 } from '@turnos/core';
@@ -23,7 +25,7 @@ import {
   WorkerModel,
   WorkerServiceCommissionModel,
 } from '../database/models';
-import { getBusinessBaseCurrency } from '../services/serviceRepository';
+import { requireBusinessBaseCurrency } from '../services/serviceRepository';
 import { getSupabaseClient } from '../lib/supabase';
 
 /** Comisión de un trabajador del período, con su nombre para la UI. */
@@ -34,6 +36,8 @@ export type WorkerCommissionView = WorkerCommission & {
 /** Resumen del dashboard del período con los nombres de trabajadores resueltos. */
 export type CommissionPeriodView = Omit<DashboardSummary, 'per_worker'> & {
   base_currency: string;
+  /** Tasas del dueño para mostrar el total aproximado en la base (F9). */
+  exchange_rates: ExchangeRates | null;
   per_worker: WorkerCommissionView[];
 };
 
@@ -91,8 +95,8 @@ export async function setCommissionsEnabled(
  * Calcula las comisiones del período para el owner. Un período es un rango de
  * fechas ISO "YYYY-MM-DD" inclusivo. Solo cuentan los turnos finalizados (done)
  * con trabajador asignado. Para cada turno se arma un CommissionableAppointment:
- * el recaudado en moneda base (sumCollectedInBaseCurrency sobre sus cobros) y la
- * cantidad de servicios (filas activas de la tabla puente). El cálculo de la
+ * lo cobrado por moneda real (sumCollectedByCurrency, F9: sin convertir) y los
+ * servicios (filas activas de la tabla puente). El cálculo de la
  * comisión por trabajador y la agregación del dashboard viven en @turnos/core.
  *
  * Lectura puntual (no reactiva): cruza turnos + cobros + tabla puente y filtra
@@ -105,7 +109,17 @@ export async function getCommissionsForPeriod(
 ): Promise<CommissionPeriodView> {
   assertCanView(profile);
 
-  const baseCurrency = await getBusinessBaseCurrency(profile);
+  const baseCurrency = await requireBusinessBaseCurrency(profile);
+  let exchangeRates: ExchangeRates | null = null;
+  try {
+    const business = await database
+      .get<BusinessConfigModel>(TABLES.BUSINESS_CONFIG)
+      .find(profile.business_id);
+    const raw = business._getRaw('exchange_rates');
+    exchangeRates = parseExchangeRates(typeof raw === 'string' ? raw : null);
+  } catch {
+    exchangeRates = null;
+  }
 
   const [appointments, workers, overrides] = await Promise.all([
     database
@@ -172,24 +186,22 @@ export async function getCommissionsForPeriod(
   for (const appointment of assigned) {
     const workerId = appointment.workerId as string;
     const appointmentPayments = paymentsByAppointment.get(appointment.id) ?? [];
-    const collected = sumCollectedInBaseCurrency(
+    const collected = sumCollectedByCurrency(
       appointmentPayments.map((p) => ({
         amount: p.amount,
         currency: p.currency,
-        exchange_rate: p.exchangeRate,
         is_deleted: p.isDeleted,
-      })),
-      baseCurrency
+      }))
     );
 
     const entry: CommissionableAppointment = {
       appointment_id: appointment.id,
-      collected_in_base: collected,
-      // El precio snapshot pondera el reparto de lo recaudado entre servicios,
+      collected,
+      // El precio snapshot pondera el reparto de lo cobrado entre servicios,
       // que es lo que permite aplicar un porcentaje distinto por servicio.
       services: (servicesByAppointment.get(appointment.id) ?? []).map((row) => ({
         service_id: row.serviceId,
-        price_in_base: row.priceAmount ?? 0,
+        price_weight: row.priceAmount ?? 0,
       })),
     };
 
@@ -225,7 +237,8 @@ export async function getCommissionsForPeriod(
         },
         overrides: overridesByWorker.get(worker.id) ?? {},
       },
-      commissionables
+      commissionables,
+      baseCurrency
     );
     perWorker.push({ ...commission, worker_name: worker.name });
   }
@@ -234,10 +247,11 @@ export async function getCommissionsForPeriod(
 
   return {
     completed_appointments: summary.completed_appointments,
-    total_collected_in_base: summary.total_collected_in_base,
+    total_collected: summary.total_collected,
     total_commissions: summary.total_commissions,
-    net_in_base: summary.net_in_base,
+    net: summary.net,
     base_currency: baseCurrency,
+    exchange_rates: exchangeRates,
     per_worker: perWorker,
   };
 }

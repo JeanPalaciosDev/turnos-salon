@@ -2,29 +2,12 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { AppointmentStatus } from '@turnos/core';
 
+import { APPOINTMENT_STATUS_ORDER, statusColors, statusIcon, statusLabel } from '../../appointments/status';
 import { createStyles, useTheme } from '../../theme';
 import { ModalPanel } from '../modals/ModalPanel';
 
-/** Mismos glifos y colores que AppointmentCard, para que el selector y la tarjeta coincidan. */
-const OPTIONS: {
-  key: AppointmentStatus;
-  label: string;
-  icon: string;
-  color: 'statusConfirmedBorder' | 'statusPendingBorder' | 'statusActiveBorder' | 'statusDoneBorder' | 'statusNoshowBorder' | 'statusCancelledBorder';
-}[] = [
-  { key: 'created', label: 'Creado', icon: '○', color: 'statusConfirmedBorder' },
-  { key: 'pending', label: 'Pendiente', icon: '⏱', color: 'statusPendingBorder' },
-  { key: 'in_progress', label: 'En curso', icon: '●', color: 'statusActiveBorder' },
-  { key: 'done', label: 'Finalizado', icon: '✓', color: 'statusDoneBorder' },
-  { key: 'no_show', label: 'Ausente', icon: '⊘', color: 'statusNoshowBorder' },
-];
-
-const CANCELLED = {
-  key: 'cancelled' as AppointmentStatus,
-  label: 'Cancelado',
-  icon: '✕',
-  color: 'statusCancelledBorder' as const,
-};
+/** Estados elegibles; Cancelado va aparte, separado del resto. */
+const OPTIONS = APPOINTMENT_STATUS_ORDER.filter((s) => s !== 'cancelled');
 
 interface StatusPopoverProps {
   visible: boolean;
@@ -46,14 +29,15 @@ export function StatusPopover({ visible, subtitle, current, onSelect, onClose, a
   const styles = useStyles();
   const { palette } = useTheme();
 
-  const renderRow = (opt: (typeof OPTIONS)[number]) => {
-    const selected = opt.key === current;
-    const color = palette[opt.color];
+  const renderRow = (status: AppointmentStatus) => {
+    const selected = status === current;
+    const color = statusColors(palette, status).border;
+    const label = statusLabel(status);
     return (
       <Pressable
-        key={opt.key}
+        key={status}
         onPress={() => {
-          onSelect(opt.key);
+          onSelect(status);
           onClose();
         }}
         style={({ pressed }) => [
@@ -63,12 +47,12 @@ export function StatusPopover({ visible, subtitle, current, onSelect, onClose, a
         ]}
         accessibilityRole="radio"
         accessibilityState={{ selected }}
-        accessibilityLabel={opt.label}
+        accessibilityLabel={label}
       >
         <View style={[styles.dot, { borderColor: color }]}>
-          <Text style={styles.icon}>{opt.icon}</Text>
+          <Text style={styles.icon}>{statusIcon(status)}</Text>
         </View>
-        <Text style={[styles.label, opt.key === 'cancelled' && { color }]}>{opt.label}</Text>
+        <Text style={[styles.label, status === 'cancelled' && { color }]}>{label}</Text>
       </Pressable>
     );
   };
@@ -90,7 +74,7 @@ export function StatusPopover({ visible, subtitle, current, onSelect, onClose, a
       {allowCancel ? (
         <>
           <View style={styles.divider} />
-          {renderRow(CANCELLED)}
+          {renderRow('cancelled')}
         </>
       ) : null}
     </ModalPanel>

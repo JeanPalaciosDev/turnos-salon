@@ -1,3 +1,10 @@
+---
+area: Entorno y pruebas
+tipo: Operativo
+resumen: "Levantar Supabase local y Expo web en Windows: secuencia, gotchas del CLI, puertos de Hyper-V, desfase de reloj, límites del harness."
+actualizado: 2026-12-15
+---
+
 # Entorno de desarrollo local (Windows + Docker + Expo web)
 
 Hallazgos de la sesión 2026-11-18/20, levantando y probando el sistema completo en

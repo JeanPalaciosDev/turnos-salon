@@ -1,15 +1,10 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 
-import { createStyles, useTheme, type ResolvedTheme } from '../../theme';
+import type { AppointmentStatus } from '@turnos/core';
 
-export type AppointmentStatus =
-  | 'creado'
-  | 'pendiente'
-  | 'curso'
-  | 'finalizado'
-  | 'ausente'
-  | 'cancelado';
+import { statusColors, statusLabel } from '../../appointments/status';
+import { createStyles, useTheme } from '../../theme';
 
 interface StatusChipProps {
   status: AppointmentStatus;
@@ -17,39 +12,10 @@ interface StatusChipProps {
   active?: boolean;
 }
 
-const STATUS_LABELS: Record<AppointmentStatus, string> = {
-  creado: 'Creado',
-  pendiente: 'Pendiente',
-  curso: 'En curso',
-  finalizado: 'Finalizado',
-  ausente: 'Ausente',
-  cancelado: 'Cancelado',
-};
-
-type StatusColors = { border: string; bg: string };
-
-function getStatusColors(t: ResolvedTheme, status: AppointmentStatus): StatusColors {
-  switch (status) {
-    // 'creado' usaba el mismo color que 'curso'; pasa al token confirmed.
-    case 'creado':
-      return { border: t.palette.statusConfirmedBorder, bg: t.palette.statusConfirmedBg };
-    case 'pendiente':
-      return { border: t.palette.statusPendingBorder, bg: t.palette.statusPendingBg };
-    case 'curso':
-      return { border: t.palette.statusActiveBorder, bg: t.palette.statusActiveBg };
-    case 'finalizado':
-      return { border: t.palette.statusDoneBorder, bg: t.palette.statusDoneBg };
-    case 'ausente':
-      return { border: t.palette.statusNoshowBorder, bg: t.palette.statusNoshowBg };
-    case 'cancelado':
-      return { border: t.palette.statusCancelledBorder, bg: t.palette.statusCancelledBg };
-  }
-}
-
 export function StatusChip({ status, active = false }: StatusChipProps) {
   const styles = useStyles();
   const { palette } = useTheme();
-  const { border, bg } = getStatusColors({ palette } as ResolvedTheme, status);
+  const { border, bg } = statusColors(palette, status);
 
   return (
     <View
@@ -60,7 +26,7 @@ export function StatusChip({ status, active = false }: StatusChipProps) {
       ]}
     >
       <View style={[styles.dot, { backgroundColor: border }]} />
-      <Text style={styles.label}>{STATUS_LABELS[status]}</Text>
+      <Text style={styles.label}>{statusLabel(status)}</Text>
     </View>
   );
 }

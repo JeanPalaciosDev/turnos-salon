@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {ScrollView, View} from 'react-native';
 import {router, useLocalSearchParams} from 'expo-router';
+import {hasCountryCode} from '@turnos/core';
 
 import {useAuth} from '../../../../src/auth/AuthProvider';
 import {
@@ -12,6 +13,7 @@ import {
 import {AppScreen} from '../../../../src/components';
 import {Button} from '../../../../src/components/atoms';
 import {FormFooter, FormGroup, FormHeaderRow, FormHint, FormInput, FormLabel,} from '../../../../src/components/forms';
+import {PHONE_WITHOUT_COUNTRY_HINT} from '../../../../src/lib/deviceContacts';
 import {createStyles} from '../../../../src/theme';
 
 /**
@@ -67,7 +69,7 @@ export default function WorkerEditScreen() {
         commissionCurrency: commission.current.currency,
         phone: phone.trim() || undefined,
       });
-      await syncNow();
+      void syncNow();
       router.back();
     } catch (e) {
       if (e instanceof WorkerValidationError) setErrors(e.messages);
@@ -94,6 +96,9 @@ export default function WorkerEditScreen() {
             placeholder="Ej. 11 2345 6789"
             keyboardType="phone-pad"
           />
+          {phone.trim() && !hasCountryCode(phone) ? (
+            <FormHint text={PHONE_WITHOUT_COUNTRY_HINT}/>
+          ) : null}
         </FormGroup>
 
         {errors.map((msg) => (

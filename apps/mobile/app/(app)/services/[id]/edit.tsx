@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../../../../src/auth/AuthProvider';
 import { useBusinessSettings } from '../../../../src/business/businessSettingsRepository';
 import {
+  BASE_CURRENCY_UNAVAILABLE_MESSAGE,
   ServiceValidationError,
   getService,
   setServiceActive,
@@ -43,7 +44,8 @@ export default function ServiceEditScreen() {
   const [minutes, setMinutes] = useState('0');
   const [price, setPrice] = useState('');
   // Moneda siempre igual a la base del negocio, en vivo (no la guardada en el servicio).
-  const currency = useBusinessSettings(profile)?.baseCurrency ?? 'ARS';
+  // El precio se guarda en la moneda base; sin conocerla no se guarda (F5).
+  const currency = useBusinessSettings(profile)?.baseCurrency ?? '';
   const [reapplication, setReapplication] = useState('');
   const [busy, setBusy] = useState(false);
   const [isActive, setIsActive] = useState(true);
@@ -72,7 +74,7 @@ export default function ServiceEditScreen() {
   }, [profile, id]);
 
   const onSave = async () => {
-    if (!profile || !id) return;
+    if (!profile || !id || !currency) return;
     setBusy(true);
     setErrors([]);
     try {
@@ -89,7 +91,7 @@ export default function ServiceEditScreen() {
         reapplicationDays,
       });
       await setServiceActive(profile, id, isActive);
-      await syncNow();
+      void syncNow();
       router.back();
     } catch (e) {
       if (e instanceof ServiceValidationError) setErrors(e.messages);
@@ -141,6 +143,7 @@ export default function ServiceEditScreen() {
 
         <ToggleRow label="Servicio activo" value={isActive} onValueChange={setIsActive} />
 
+        {currency ? null : <FormHint text={BASE_CURRENCY_UNAVAILABLE_MESSAGE} variant="error" />}
         {errors.map((msg) => (
           <FormHint key={msg} text={msg} variant="error" />
         ))}
@@ -152,7 +155,7 @@ export default function ServiceEditScreen() {
             variant="primary"
             label={busy ? 'Guardando…' : 'Guardar cambios'}
             onPress={() => void onSave()}
-            disabled={busy || !loaded}
+            disabled={busy || !loaded || !currency}
           />
           <Button
             variant="danger-ghost"

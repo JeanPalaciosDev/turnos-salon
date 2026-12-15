@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { canViewPayments, sumCollectedInBaseCurrency } from '@turnos/core';
+import { canViewPayments, sumCollectedByCurrency } from '@turnos/core';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
 import { getAppointment } from '../../../../src/appointments/appointmentRepository';
@@ -9,14 +9,17 @@ import { getAppointmentServices } from '../../../../src/appointments/appointment
 import { observePaymentsForAppointment, voidPayment } from '../../../../src/appointments/paymentRepository';
 import { getClient } from '../../../../src/clients/clientRepository';
 import { getWorker } from '../../../../src/workers/workerRepository';
-import { getService, getBusinessBaseCurrency } from '../../../../src/services/serviceRepository';
+import { getService } from '../../../../src/services/serviceRepository';
+import { useBusinessSettings } from '../../../../src/business/businessSettingsRepository';
 import type { PaymentModel } from '../../../../src/database/models';
 import { useObservable } from '../../../../src/lib/useObservable';
+import { describeAmounts } from '../../../../src/lib/currencyDisplay';
 import { formatMoney } from '../../../../src/lib/money';
 import { formatIsoDateLong } from '../../../../src/lib/clock';
 import { AppScreen } from '../../../../src/components/AppScreen';
 import { Button, IconButton, ServiceTag } from '../../../../src/components/atoms';
-import { DetailRow, DetailStatusBanner, SectionHeading, type AppointmentStatus } from '../../../../src/components/detail';
+import { DetailRow, DetailStatusBanner, SectionHeading } from '../../../../src/components/detail';
+import { toAppointmentStatus } from '../../../../src/appointments/status';
 import { createStyles } from '../../../../src/theme';
 
 const METHOD_LABEL: Record<string, string> = {
@@ -24,15 +27,6 @@ const METHOD_LABEL: Record<string, string> = {
   card: 'Tarjeta',
   transfer: 'Transferencia',
   other: 'Otro',
-};
-
-const STATUS_LABEL: Record<string, { status: AppointmentStatus; label: string }> = {
-  created: { status: 'creado', label: 'Creado' },
-  pending: { status: 'pendiente', label: 'Pendiente' },
-  in_progress: { status: 'curso', label: 'En curso' },
-  done: { status: 'finalizado', label: 'Finalizado' },
-  no_show: { status: 'ausente', label: 'Ausente' },
-  cancelled: { status: 'cancelado', label: 'Cancelado' },
 };
 
 interface DetailData {
@@ -49,7 +43,9 @@ export default function AppointmentDetailScreen() {
   const { profile } = useAuth();
   const [data, setData] = useState<DetailData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [baseCurrency, setBaseCurrency] = useState('ARS');
+  // Null mientras business_config no llegó: no se muestra un total en una moneda inventada (F5).
+  const businessSettings = useBusinessSettings(profile);
+  const baseCurrency = businessSettings?.baseCurrency || null;
   const styles = useStyles();
 
   const canSeePayments = profile ? canViewPayments(profile) : false;
@@ -60,24 +56,12 @@ export default function AppointmentDetailScreen() {
     [] as PaymentModel[],
   );
 
-  useEffect(() => {
-    if (!profile) return;
-    let active = true;
-    void getBusinessBaseCurrency(profile).then((c) => {
-      if (active) setBaseCurrency(c);
-    });
-    return () => {
-      active = false;
-    };
-  }, [profile?.id]);
-
-  const collected = sumCollectedInBaseCurrency(
-    payments.map((p) => ({
-      amount: p.amount,
-      currency: p.currency,
-      exchange_rate: p.exchangeRate,
-      is_deleted: p.isDeleted,
-    })),
+  // F9: lo cobrado se muestra en cada moneda real; el total en la base es aproximado.
+  const collected = describeAmounts(
+    sumCollectedByCurrency(
+      payments.map((p) => ({ amount: p.amount, currency: p.currency, is_deleted: p.isDeleted })),
+    ),
+    businessSettings?.exchangeRates,
     baseCurrency,
   );
 
@@ -131,13 +115,13 @@ export default function AppointmentDetailScreen() {
     }, [profile, id]),
   );
 
-  const banner = data ? STATUS_LABEL[data.statusKey] ?? STATUS_LABEL.created : STATUS_LABEL.created;
+  const bannerStatus = toAppointmentStatus(data?.statusKey);
 
   return (
     <AppScreen>
       <ScrollView contentContainerStyle={styles.scroll}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <DetailStatusBanner status={banner.status} label={banner.label} />
+        <DetailStatusBanner status={bannerStatus} />
 
         <DetailRow label="Cliente" value={data?.clientName ?? '—'} />
         <DetailRow label="Trabajador" value={data?.workerName ?? '—'} />
@@ -173,7 +157,14 @@ export default function AppointmentDetailScreen() {
                     />
                   </View>
                 ))}
-                <DetailRow label="Recaudado" value={formatMoney(collected, baseCurrency)} />
+                <DetailRow label="Cobrado" value={collected.text}>
+                  {collected.approx ? (
+                    <Text style={styles.paymentMeta}>{collected.approx}</Text>
+                  ) : null}
+                  {collected.note ? (
+                    <Text style={styles.paymentMeta}>{collected.note}</Text>
+                  ) : null}
+                </DetailRow>
               </>
             ) : (
               <Text style={styles.paymentsEmpty}>

@@ -16,7 +16,10 @@ import {
 import { observeServices } from '../../../../src/services/serviceRepository';
 import type { ServiceModel, WorkerServiceCommissionModel } from '../../../../src/database/models';
 import { useObservable } from '../../../../src/lib/useObservable';
-import { getBusinessBaseCurrency } from '../../../../src/services/serviceRepository';
+import {
+  BASE_CURRENCY_UNAVAILABLE_MESSAGE,
+  getBusinessBaseCurrency,
+} from '../../../../src/services/serviceRepository';
 import { formatMoney } from '../../../../src/lib/money';
 import { AppScreen } from '../../../../src/components';
 import { Button, Chip } from '../../../../src/components/atoms';
@@ -48,7 +51,8 @@ export default function WorkerCommissionScreen() {
   const styles = useStyles();
 
   const [workerName, setWorkerName] = useState('');
-  const [baseCurrency, setBaseCurrency] = useState('ARS');
+  // Null mientras business_config no llegó: una comisión fija no se guarda sin moneda (F5).
+  const [baseCurrency, setBaseCurrency] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -99,16 +103,20 @@ export default function WorkerCommissionScreen() {
   }, [profile, id]);
 
   if (profile && profile.role !== 'owner') {
-    return <Redirect href="/(app)/worker" />;
+    return <Redirect href="/(app)/agenda" />;
   }
 
   const run = async (action: () => Promise<unknown>) => {
     if (!profile || !id || busy) return;
+    if (!baseCurrency) {
+      setErrors([BASE_CURRENCY_UNAVAILABLE_MESSAGE]);
+      return;
+    }
     setBusy(true);
     setErrors([]);
     try {
       await action();
-      await syncNow();
+      void syncNow();
     } catch (e) {
       if (e instanceof CommissionValidationError) setErrors(e.messages);
       else setErrors([e instanceof Error ? e.message : 'No se pudo guardar la comisión.']);
@@ -120,7 +128,7 @@ export default function WorkerCommissionScreen() {
   const draftFor = (type: CommissionType, value: string): CommissionRuleDraft => ({
     commissionType: type,
     commissionValue: Number.parseInt(value, 10),
-    commissionCurrency: type === 'fixed_per_service' ? baseCurrency : undefined,
+    commissionCurrency: type === 'fixed_per_service' ? (baseCurrency ?? undefined) : undefined,
   });
 
   const saveDefault = () =>
@@ -171,7 +179,7 @@ export default function WorkerCommissionScreen() {
           <FieldWithSuffix
             value={defaultValue}
             onChangeText={setDefaultValue}
-            suffix={defaultType === 'percentage' ? '%' : baseCurrency}
+            suffix={defaultType === 'percentage' ? '%' : (baseCurrency ?? '')}
             placeholder="0"
           />
           <Text style={styles.hint}>
@@ -203,7 +211,7 @@ export default function WorkerCommissionScreen() {
             const effectiveType = override?.commissionType ?? defaultType;
             const effectiveValue =
               override?.commissionValue ?? (Number.parseInt(defaultValue, 10) || 0);
-            const effectiveCurrency = override?.commissionCurrency ?? baseCurrency;
+            const effectiveCurrency = override?.commissionCurrency ?? baseCurrency ?? '';
 
             return (
               <View key={service.id} style={styles.serviceBlock}>
@@ -239,7 +247,7 @@ export default function WorkerCommissionScreen() {
                     <FieldWithSuffix
                       value={draftValue}
                       onChangeText={setDraftValue}
-                      suffix={draftType === 'percentage' ? '%' : baseCurrency}
+                      suffix={draftType === 'percentage' ? '%' : (baseCurrency ?? '')}
                       placeholder="0"
                     />
                     <Button

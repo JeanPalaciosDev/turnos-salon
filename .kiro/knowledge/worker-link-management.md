@@ -1,8 +1,8 @@
 ---
-name: worker-link-management
-description: Vinculación de trabajadores (marca en listado, Desvincular, código pendiente) y su comportamiento sin conexión.
-metadata:
-  type: project
+area: Dominio y negocio
+tipo: Decisión
+resumen: "Vinculación de trabajadores (marca en listado, Desvincular, código pendiente) y su comportamiento sin conexión."
+actualizado: 2026-12-15
 ---
 
 # Vinculación de trabajadores
@@ -24,9 +24,9 @@ metadata:
 
 ## Pendientes
 - La migración `00022` está solo en local; no está desplegada.
-- Los cambios no tienen commit.
+- Commiteado en `acdd86f` y `3e5c301` (2026-12-09).
 
 ## Gotcha
 - Detener kong para simular falta de conexión deja pendientes las eliminaciones locales. Al reiniciar kong y sincronizar, se envían al servidor. Revisar antes de reiniciar.
 
-Relacionado: [[android-device-live-testing]], [[local-dev-environment]].
+Relacionado: [[worker-role-scope]], [[android-device-live-testing]], [[local-dev-environment]].

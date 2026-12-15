@@ -26,7 +26,16 @@ export async function generateInviteCode(
     { p_worker_id: workerId }
   );
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    // Los formularios ya no esperan al sync (F3): un trabajador recién creado puede no haber
+    // llegado todavía al servidor cuando se pide su código.
+    if (error.message.includes('El trabajador no existe')) {
+      throw new Error(
+        'El trabajador todavía no llegó al servidor. Revisa tu conexión e intenta de nuevo en unos segundos.'
+      );
+    }
+    throw new Error(error.message);
+  }
   if (!data) throw new Error('No se recibió respuesta del servidor');
 
   return {

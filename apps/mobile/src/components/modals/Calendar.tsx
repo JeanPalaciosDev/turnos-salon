@@ -11,6 +11,8 @@ interface CalendarProps {
   allowPast?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  /** "Hoy" del negocio en ISO (zona de business_config). Sin él, la fecha del dispositivo. */
+  todayIso?: string;
 }
 
 const MONTH_NAMES = [
@@ -76,8 +78,14 @@ export function Calendar({
   allowPast = false,
   onCancel,
   onConfirm,
+  todayIso,
 }: CalendarProps) {
-  const today = startOfDay(new Date());
+  const today = todayIso
+    ? (() => {
+        const [y, m, d] = todayIso.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      })()
+    : startOfDay(new Date());
   const initDate = selected ?? today;
 
   const [currentYear, setCurrentYear] = useState(initDate.getFullYear());
@@ -160,6 +168,7 @@ export function Calendar({
               ]}
               accessibilityRole="button"
               accessibilityState={{ disabled: isDisabled, selected: isSelected }}
+              accessibilityLabel={isToday ? `Hoy, ${cell.day}` : undefined}
             >
               <Text
                 style={[
@@ -171,6 +180,10 @@ export function Calendar({
               >
                 {cell.day}
               </Text>
+              {/* F11: punto de "hoy" visible también con el día seleccionado. */}
+              {isToday ? (
+                <View style={[styles.todayDot, isSelected && styles.todayDotSelected]} />
+              ) : null}
             </Pressable>
           );
         })}
@@ -259,6 +272,17 @@ const useStyles = createStyles((t) => ({
     borderWidth: 1,
     borderColor: t.palette.brandPrimary,
     borderRadius: 20,
+  },
+  todayDot: {
+    position: 'absolute',
+    bottom: 4,
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: t.palette.brandPrimary,
+  },
+  todayDotSelected: {
+    backgroundColor: t.palette.btnPrimaryText,
   },
   dayCellOtherMonth: {
     opacity: 0.3,

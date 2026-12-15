@@ -59,7 +59,7 @@ export default function AppointmentNewScreen() {
         clientId: draft.clientId ?? '',
       });
       const createdDate = draft.date ?? '';
-      await syncNow();
+      void syncNow();
       resetAppointmentDraft();
       returnTo('/(app)/agenda', { date: createdDate });
     } catch (e) {

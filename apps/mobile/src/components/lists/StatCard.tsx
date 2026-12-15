@@ -6,10 +6,12 @@ import { createStyles, themedShadow, useTheme } from '../../theme';
 interface StatCardProps {
   label: string;
   value: string | number;
+  /** Línea secundaria bajo el label (p. ej. el total aproximado en la moneda base). */
+  caption?: string | null;
   onPress?: () => void;
 }
 
-export function StatCard({ label, value, onPress }: StatCardProps) {
+export function StatCard({ label, value, caption, onPress }: StatCardProps) {
   const styles = useStyles();
   const theme = useTheme();
   const shadow = themedShadow(theme, 'card');
@@ -22,6 +24,7 @@ export function StatCard({ label, value, onPress }: StatCardProps) {
       >
         <Text style={styles.value}>{value}</Text>
         <Text style={styles.label}>{label}</Text>
+        {caption ? <Text style={styles.caption}>{caption}</Text> : null}
       </Pressable>
     );
   }
@@ -30,6 +33,7 @@ export function StatCard({ label, value, onPress }: StatCardProps) {
     <View style={[styles.card, shadow]}>
       <Text style={styles.value}>{value}</Text>
       <Text style={styles.label}>{label}</Text>
+      {caption ? <Text style={styles.caption}>{caption}</Text> : null}
     </View>
   );
 }
@@ -55,5 +59,11 @@ const useStyles = createStyles((t) => ({
     lineHeight: t.typeScale.small.lineHeight,
     fontFamily: t.typeScale.small.fontFamily,
     color: t.palette.textSecondary,
+  },
+  caption: {
+    fontSize: t.typeScale.small.fontSize,
+    lineHeight: t.typeScale.small.lineHeight,
+    fontFamily: t.typeScale.small.fontFamily,
+    color: t.palette.textMuted,
   },
 }));

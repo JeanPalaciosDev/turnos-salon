@@ -1,6 +1,9 @@
 import { router } from 'expo-router';
 
-const HOME_ROUTES = ['/(app)/owner', '/(app)/worker'];
+/** Pantalla principal por rol. F11: la del trabajador es la agenda. */
+export function homeFor(role?: string): string {
+  return role === 'worker' ? '/(app)/agenda' : '/(app)/owner';
+}
 
 /** Vuelve a la pantalla principal limpiando la pila de navegación. */
 export function goHome(role?: string): void {
@@ -8,7 +11,7 @@ export function goHome(role?: string): void {
     router.dismissAll();
     return;
   }
-  router.replace(role === 'worker' ? '/(app)/worker' : '/(app)/owner');
+  router.replace(homeFor(role) as never);
 }
 
 /**
@@ -16,7 +19,7 @@ export function goHome(role?: string): void {
  * principal y desde ahí abre la sección, de modo que un solo "atrás" regresa al inicio.
  */
 export function goToSection(href: string, role?: string): void {
-  if (HOME_ROUTES.includes(href)) {
+  if (href === homeFor(role)) {
     goHome(role);
     return;
   }

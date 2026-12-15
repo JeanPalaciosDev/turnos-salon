@@ -4,7 +4,6 @@ import {
   areCommissionsEnabled,
   buildDashboardSummary,
   calculateWorkerCommission,
-  isFixedCommissionCurrencyConsistent,
   resolveCommissionRule,
   validateCommissionRule,
   type CommissionableAppointment,
@@ -32,8 +31,8 @@ function singleService(
 ): CommissionableAppointment {
   return {
     appointment_id: id,
-    collected_in_base: collected,
-    services: [{ service_id: serviceId, price_in_base: price }],
+    collected: collected === 0 ? {} : { ARS: collected },
+    services: [{ service_id: serviceId, price_weight: price }],
   };
 }
 
@@ -72,48 +71,89 @@ describe('apportionAmount', () => {
 });
 
 describe('calculateWorkerCommission', () => {
+  // F9 (2026-12-15): el porcentaje se calcula por cobro, en la moneda en que se cobró.
+  it('calcula el porcentaje en cada moneda cobrada, sin convertir', () => {
+    const result = calculateWorkerCommission(
+      { worker_id: 'w1', default_rule: pct(10) },
+      [
+        {
+          appointment_id: 'a1',
+          collected: { USD: 2000, COP: 5000000 },
+          services: [{ service_id: 's1', price_weight: 100 }],
+        },
+      ],
+      'COP'
+    );
+    expect(result.total_commission).toEqual({ USD: 200, COP: 500000 });
+    expect(result.total_collected).toEqual({ USD: 2000, COP: 5000000 });
+  });
+
+  it('el monto fijo va en la moneda de la regla, o en la base si no la indica', () => {
+    const result = calculateWorkerCommission(
+      {
+        worker_id: 'w1',
+        default_rule: { commission_type: 'fixed_per_service', commission_value: 500 },
+        overrides: { s2: fixed(300, 'USD') },
+      },
+      [
+        {
+          appointment_id: 'a1',
+          collected: { COP: 100000 },
+          services: [
+            { service_id: 's1', price_weight: 1 },
+            { service_id: 's2', price_weight: 1 },
+          ],
+        },
+      ],
+      'COP'
+    );
+    expect(result.total_commission).toEqual({ COP: 500, USD: 300 });
+  });
+
   it('calcula comisión por porcentaje sobre lo recaudado de cada turno', () => {
     const result = calculateWorkerCommission(
       { worker_id: 'w1', default_rule: pct(40) },
-      [singleService('a1', 10000), singleService('a2', 5000)]
+      [singleService('a1', 10000), singleService('a2', 5000)],
+      'ARS'
     );
-    expect(result.lines[0].commission).toBe(4000);
-    expect(result.lines[1].commission).toBe(2000);
-    expect(result.total_commission).toBe(6000);
-    expect(result.total_collected_in_base).toBe(15000);
+    expect(result.lines[0].commission).toEqual({ ARS: 4000 });
+    expect(result.lines[1].commission).toEqual({ ARS: 2000 });
+    expect(result.total_commission).toEqual({ ARS: 6000 });
+    expect(result.total_collected).toEqual({ ARS: 15000 });
   });
 
   it('calcula comisión fija por cantidad de servicios del turno', () => {
     const appts: CommissionableAppointment[] = [
       {
         appointment_id: 'a1',
-        collected_in_base: 10000,
+        collected: { ARS: 10000 },
         services: [
-          { service_id: 's1', price_in_base: 6000 },
-          { service_id: 's2', price_in_base: 4000 },
+          { service_id: 's1', price_weight: 6000 },
+          { service_id: 's2', price_weight: 4000 },
         ],
       },
     ];
     const result = calculateWorkerCommission(
       { worker_id: 'w2', default_rule: fixed(1500) },
-      appts
+      appts,
+      'ARS'
     );
-    expect(result.total_commission).toBe(3000);
+    expect(result.total_commission).toEqual({ ARS: 3000 });
   });
 
   it('la comisión fija es independiente de lo recaudado', () => {
     const result = calculateWorkerCommission({ worker_id: 'w2', default_rule: fixed(1000) }, [
       {
         appointment_id: 'a1',
-        collected_in_base: 0,
+        collected: {},
         services: [
-          { service_id: 's1', price_in_base: 100 },
-          { service_id: 's2', price_in_base: 100 },
-          { service_id: 's3', price_in_base: 100 },
+          { service_id: 's1', price_weight: 100 },
+          { service_id: 's2', price_weight: 100 },
+          { service_id: 's3', price_weight: 100 },
         ],
       },
-    ]);
-    expect(result.total_commission).toBe(3000);
+    ], 'ARS');
+    expect(result.total_commission).toEqual({ ARS: 3000 });
   });
 
   it('aplica la excepción por servicio en lugar de la regla por defecto', () => {
@@ -126,16 +166,17 @@ describe('calculateWorkerCommission', () => {
       [
         {
           appointment_id: 'a1',
-          collected_in_base: 10000,
+          collected: { ARS: 10000 },
           services: [
-            { service_id: 's1', price_in_base: 6000 },
-            { service_id: 's2', price_in_base: 4000 },
+            { service_id: 's1', price_weight: 6000 },
+            { service_id: 's2', price_weight: 4000 },
           ],
         },
-      ]
+      ],
+      'ARS'
     );
     // 6000 al 40% = 2400, 4000 al 50% = 2000.
-    expect(result.total_commission).toBe(4400);
+    expect(result.total_commission).toEqual({ ARS: 4400 });
     expect(result.overridden_service_count).toBe(1);
   });
 
@@ -149,64 +190,68 @@ describe('calculateWorkerCommission', () => {
       [
         {
           appointment_id: 'a1',
-          collected_in_base: 10000,
+          collected: { ARS: 10000 },
           services: [
-            { service_id: 's1', price_in_base: 6000 },
-            { service_id: 's2', price_in_base: 4000 },
+            { service_id: 's1', price_weight: 6000 },
+            { service_id: 's2', price_weight: 4000 },
           ],
         },
-      ]
+      ],
+      'ARS'
     );
     // 6000 al 40% = 2400, mas 500 fijos del servicio con excepción.
-    expect(result.total_commission).toBe(2900);
+    expect(result.total_commission).toEqual({ ARS: 2900 });
   });
 
   it('sin excepciones da el mismo total que aplicar el porcentaje al recaudado', () => {
     const appt: CommissionableAppointment = {
       appointment_id: 'a1',
-      collected_in_base: 9999,
+      collected: { ARS: 9999 },
       services: [
-        { service_id: 's1', price_in_base: 3333 },
-        { service_id: 's2', price_in_base: 3333 },
-        { service_id: 's3', price_in_base: 3333 },
+        { service_id: 's1', price_weight: 3333 },
+        { service_id: 's2', price_weight: 3333 },
+        { service_id: 's3', price_weight: 3333 },
       ],
     };
     const result = calculateWorkerCommission(
       { worker_id: 'w1', default_rule: pct(33) },
-      [appt]
+      [appt],
+      'ARS'
     );
-    expect(result.total_commission).toBe(Math.round((9999 * 33) / 100));
+    expect(result.total_commission).toEqual({ ARS: Math.round((9999 * 33) / 100) });
   });
 
   it('un turno sin servicios registrados aporta el porcentaje por defecto', () => {
     const result = calculateWorkerCommission(
       { worker_id: 'w1', default_rule: pct(40) },
-      [{ appointment_id: 'a1', collected_in_base: 10000, services: [] }]
+      [{ appointment_id: 'a1', collected: { ARS: 10000 }, services: [] }],
+      'ARS'
     );
-    expect(result.total_commission).toBe(4000);
+    expect(result.total_commission).toEqual({ ARS: 4000 });
     expect(result.lines[0].service_count).toBe(0);
   });
 
   it('un turno sin servicios no aporta nada en el modelo de monto fijo', () => {
     const result = calculateWorkerCommission(
       { worker_id: 'w2', default_rule: fixed(1500) },
-      [{ appointment_id: 'a1', collected_in_base: 10000, services: [] }]
+      [{ appointment_id: 'a1', collected: { ARS: 10000 }, services: [] }],
+      'ARS'
     );
-    expect(result.total_commission).toBe(0);
+    expect(result.total_commission).toEqual({});
   });
 
   it('devuelve totales en cero y sin líneas para un trabajador sin turnos', () => {
-    const result = calculateWorkerCommission({ worker_id: 'w1', default_rule: pct(50) }, []);
-    expect(result.total_commission).toBe(0);
-    expect(result.total_collected_in_base).toBe(0);
+    const result = calculateWorkerCommission({ worker_id: 'w1', default_rule: pct(50) }, [], 'ARS');
+    expect(result.total_commission).toEqual({});
+    expect(result.total_collected).toEqual({});
     expect(result.lines).toEqual([]);
   });
 
   it('porcentaje de un turno sin recaudado aporta 0', () => {
     const result = calculateWorkerCommission({ worker_id: 'w1', default_rule: pct(40) }, [
       singleService('a1', 0, 's1', 5000),
-    ]);
-    expect(result.total_commission).toBe(0);
+    ], 'ARS');
+    expect(result.total_commission).toEqual({});
   });
 });
 
@@ -270,51 +315,23 @@ describe('validateCommissionRule', () => {
   });
 });
 
-describe('isFixedCommissionCurrencyConsistent', () => {
-  it('percentage siempre es consistente', () => {
-    expect(isFixedCommissionCurrencyConsistent({ default_rule: pct(40) }, 'ARS')).toBe(true);
-  });
-
-  it('monto fijo en la moneda base es consistente', () => {
-    expect(isFixedCommissionCurrencyConsistent({ default_rule: fixed(1500, 'ARS') }, 'ARS')).toBe(
-      true
-    );
-  });
-
-  it('monto fijo en otra moneda no es consistente', () => {
-    expect(isFixedCommissionCurrencyConsistent({ default_rule: fixed(1500, 'USD') }, 'ARS')).toBe(
-      false
-    );
-  });
-
-  it('detecta una excepción fija en otra moneda', () => {
-    expect(
-      isFixedCommissionCurrencyConsistent(
-        { default_rule: pct(40), overrides: { s2: fixed(10, 'USD') } },
-        'ARS'
-      )
-    ).toBe(false);
-  });
-
-  it('compara monedas ignorando el casing', () => {
-    expect(isFixedCommissionCurrencyConsistent({ default_rule: fixed(1500, 'ars') }, 'ARS')).toBe(
-      true
-    );
-  });
-});
-
 describe('buildDashboardSummary', () => {
-  it('agrega recaudado, comisiones y neto de todos los trabajadores', () => {
+  it('agrega cobrado, comisiones y neto de todos los trabajadores, por moneda', () => {
     const perWorker: WorkerCommission[] = [
       {
         worker_id: 'w1',
         commission_type: 'percentage',
         commission_value: 40,
         overridden_service_count: 0,
-        total_collected_in_base: 10000,
-        total_commission: 4000,
+        total_collected: { ARS: 10000, USD: 2000 },
+        total_commission: { ARS: 4000, USD: 800 },
         lines: [
-          { appointment_id: 'a1', collected_in_base: 10000, service_count: 1, commission: 4000 },
+          {
+            appointment_id: 'a1',
+            collected: { ARS: 10000, USD: 2000 },
+            service_count: 1,
+            commission: { ARS: 4000, USD: 800 },
+          },
         ],
       },
       {
@@ -322,24 +339,24 @@ describe('buildDashboardSummary', () => {
         commission_type: 'fixed_per_service',
         commission_value: 1500,
         overridden_service_count: 0,
-        total_collected_in_base: 6000,
-        total_commission: 3000,
+        total_collected: { ARS: 6000 },
+        total_commission: { ARS: 3000 },
         lines: [
-          { appointment_id: 'a2', collected_in_base: 6000, service_count: 2, commission: 3000 },
+          { appointment_id: 'a2', collected: { ARS: 6000 }, service_count: 2, commission: { ARS: 3000 } },
         ],
       },
     ];
     const summary = buildDashboardSummary(perWorker);
     expect(summary.completed_appointments).toBe(2);
-    expect(summary.total_collected_in_base).toBe(16000);
-    expect(summary.total_commissions).toBe(7000);
-    expect(summary.net_in_base).toBe(9000);
+    expect(summary.total_collected).toEqual({ ARS: 16000, USD: 2000 });
+    expect(summary.total_commissions).toEqual({ ARS: 7000, USD: 800 });
+    expect(summary.net).toEqual({ ARS: 9000, USD: 1200 });
   });
 
-  it('devuelve ceros para un período sin trabajadores con turnos', () => {
+  it('devuelve vacíos para un período sin trabajadores con turnos', () => {
     const summary = buildDashboardSummary([]);
     expect(summary.completed_appointments).toBe(0);
-    expect(summary.net_in_base).toBe(0);
+    expect(summary.net).toEqual({});
     expect(summary.per_worker).toEqual([]);
   });
 });

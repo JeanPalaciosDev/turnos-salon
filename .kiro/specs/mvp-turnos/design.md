@@ -98,8 +98,11 @@ Todas las sincronizadas incluyen `updated_at` y `sync_version`; las operativas u
 
 Decisiones vigentes:
 - Montos como enteros en unidad mínima. El formulario muestra ejemplo `5000 = $50,00`.
-- `Payment` admite múltiples líneas por appointment con tipo de cambio histórico.
-- Comisiones se calculan en `core` sobre pagos/turnos del período, convertidos a `base_currency`.
+- `Payment` admite múltiples líneas por appointment, cada una en su moneda real. Las columnas
+  de tipo de cambio quedan solo con el histórico anterior a F9 (2026-12-15).
+- Comisiones y dashboard se calculan en `core` por moneda real (porcentaje por cobro en su
+  moneda). El total en `base_currency` es solo visual, con las tasas manuales de Ajustes
+  (`business_config.exchange_rates`, migración 00028).
 - Un usuario pertenece a un único negocio (RPC bootstrap + `user_profiles.id` único).
 
 ## Riesgos conocidos

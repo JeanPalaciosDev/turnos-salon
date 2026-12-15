@@ -1,3 +1,10 @@
+---
+area: UI y diseño
+tipo: Verificación
+resumen: "Auditoría de contraste de las 14 paletas, glifo por estado, popovers, áreas táctiles, dinero, fechas y paletas teñidas."
+actualizado: 2026-12-15
+---
+
 # Auditoría de diseño y accesibilidad (2026-11-20)
 
 Dos corridas de crítica de diseño sobre las 14 paletas, midiendo contraste WCAG desde

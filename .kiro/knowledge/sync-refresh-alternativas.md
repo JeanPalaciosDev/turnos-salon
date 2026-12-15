@@ -1,3 +1,10 @@
+---
+area: Sync y backend
+tipo: Decisión
+resumen: "Cuándo baja la app los cambios del servidor (arranque, primer plano, foco, recarga, límite de 10 s) y alternativas futuras."
+actualizado: 2026-12-15
+---
+
 # Actualización de listados: alternativas futuras
 
 Estado actual (etapa 1, 2026-12-09): el teléfono recibe cambios del servidor en estos casos:
@@ -17,4 +24,4 @@ Estado actual (etapa 1, 2026-12-09): el teléfono recibe cambios del servidor en
 
 Recomendación para cuando haga falta: Realtime, si un trabajador debe ver un turno nuevo en segundos.
 
-Relacionado: [[worker-link-management]].
+Relacionado: [[worker-link-management]], [[worker-role-scope]].

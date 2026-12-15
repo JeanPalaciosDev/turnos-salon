@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import * as Contacts from 'expo-contacts';
+import { hasCountryCode } from '@turnos/core';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { SelectModal, type SelectOption } from '../../../src/components/modals';
@@ -19,6 +19,7 @@ import {
   FormInput,
   FormLabel,
 } from '../../../src/components/forms';
+import { loadContactOptions, PHONE_WITHOUT_COUNTRY_HINT } from '../../../src/lib/deviceContacts';
 import { createStyles } from '../../../src/theme';
 
 /**
@@ -36,23 +37,10 @@ export default function WorkerNewScreen() {
   const [contactsOpen, setContactsOpen] = useState(false);
   const styles = useStyles();
 
-  // Lee la agenda (solo contactos con teléfono) y abre el selector con búsqueda.
+  // Lee la agenda y abre el selector: un teléfono por opción, sin duplicados (F12).
   const onImportContacts = async () => {
-    const { status } = await Contacts.requestPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Sin acceso a contactos', 'Activa el permiso de contactos en Ajustes del teléfono.');
-      return;
-    }
-    const { data } = await Contacts.getContactsAsync({
-      fields: [Contacts.Fields.Name, Contacts.Fields.PhoneNumbers],
-    });
-    const options: SelectOption[] = data
-      .filter((c) => c.name && c.phoneNumbers?.[0]?.number)
-      .map((c) => ({
-        value: c.id ?? c.name,
-        label: c.name,
-        subtitle: c.phoneNumbers?.[0]?.number,
-      }));
+    const options = await loadContactOptions();
+    if (!options) return;
     setContactOptions(options);
     setContactsOpen(true);
   };
@@ -76,7 +64,7 @@ export default function WorkerNewScreen() {
         commissionCurrency: undefined,
         phone: phone.trim() || undefined,
       });
-      await syncNow();
+      void syncNow();
       router.back();
     } catch (e) {
       if (e instanceof WorkerValidationError) setErrors(e.messages);
@@ -105,6 +93,9 @@ export default function WorkerNewScreen() {
             placeholder="Ej. 11 2345 6789"
             keyboardType="phone-pad"
           />
+          {phone.trim() && !hasCountryCode(phone) ? (
+            <FormHint text={PHONE_WITHOUT_COUNTRY_HINT} />
+          ) : null}
         </FormGroup>
 
         {errors.map((msg) => (

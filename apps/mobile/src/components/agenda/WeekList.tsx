@@ -2,7 +2,9 @@ import React from 'react';
 import { FlatList, View } from 'react-native';
 
 import { createStyles } from '../../theme';
-import { AppointmentCard, type AppointmentCardStatus } from './AppointmentCard';
+import type { AppointmentStatus } from '@turnos/core';
+
+import { AppointmentCard } from './AppointmentCard';
 import { NowLine } from './NowLine';
 
 interface WeekListItem {
@@ -13,7 +15,7 @@ interface WeekListItem {
   clientName: string;
   serviceName: string;
   workerName?: string;
-  status: AppointmentCardStatus;
+  status: AppointmentStatus;
   colorIndex?: number;
 }
 

@@ -65,4 +65,15 @@ export const migrations: Migration[] = [
     toVersion: 4,
     steps: [{ type: 'create_table', name: 'worker_service_commissions' }],
   },
+  {
+    // v5 (2026-12): tasas de cambio para conversión solo visual (SQL: migración 00028, F9).
+    toVersion: 5,
+    steps: [
+      {
+        type: 'add_columns',
+        table: 'business_config',
+        columns: [{ name: 'exchange_rates', type: 'string', isOptional: true }],
+      },
+    ],
+  },
 ];

@@ -1,56 +1,19 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 
-import { createStyles, useTheme, type ResolvedTheme } from '../../theme';
+import type { AppointmentStatus } from '@turnos/core';
 
-export type AppointmentStatus =
-  | 'creado'
-  | 'pendiente'
-  | 'curso'
-  | 'finalizado'
-  | 'ausente'
-  | 'cancelado';
+import { statusColors, statusIcon, statusLabel } from '../../appointments/status';
+import { createStyles, useTheme } from '../../theme';
 
 interface DetailStatusBannerProps {
   status: AppointmentStatus;
-  label: string;
 }
 
-type StatusColors = { border: string; bg: string };
-
-/** Un glifo por estado (design.md §2.4); ○ y ● se distinguen por el relleno. */
-const STATUS_ICON: Record<AppointmentStatus, string> = {
-  creado: '○',
-  pendiente: '⏱',
-  curso: '●',
-  finalizado: '✓',
-  ausente: '⊘',
-  cancelado: '✕',
-};
-
-function getStatusColors(t: ResolvedTheme, status: AppointmentStatus): StatusColors {
-  switch (status) {
-    // 'creado' tenía el mismo color que 'curso'; pasa al token confirmed, que
-    // estaba sin usar, para que los 6 estados se distingan.
-    case 'creado':
-      return { border: t.palette.statusConfirmedBorder, bg: t.palette.statusConfirmedBg };
-    case 'curso':
-      return { border: t.palette.statusActiveBorder, bg: t.palette.statusActiveBg };
-    case 'pendiente':
-      return { border: t.palette.statusPendingBorder, bg: t.palette.statusPendingBg };
-    case 'finalizado':
-      return { border: t.palette.statusDoneBorder, bg: t.palette.statusDoneBg };
-    case 'ausente':
-      return { border: t.palette.statusNoshowBorder, bg: t.palette.statusNoshowBg };
-    case 'cancelado':
-      return { border: t.palette.statusCancelledBorder, bg: t.palette.statusCancelledBg };
-  }
-}
-
-export function DetailStatusBanner({ status, label }: DetailStatusBannerProps) {
+export function DetailStatusBanner({ status }: DetailStatusBannerProps) {
   const styles = useStyles();
   const theme = useTheme();
-  const { border, bg } = getStatusColors(theme, status);
+  const { border, bg } = statusColors(theme.palette, status);
 
   return (
     <View
@@ -63,7 +26,7 @@ export function DetailStatusBanner({ status, label }: DetailStatusBannerProps) {
       ]}
     >
       <Text style={styles.label}>
-        {STATUS_ICON[status]} {label}
+        {statusIcon(status)} {statusLabel(status)}
       </Text>
     </View>
   );

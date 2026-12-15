@@ -1,4 +1,4 @@
-import type { Appointment } from './types';
+import type { Appointment, AppointmentStatus } from './types';
 
 /**
  * Verifica que dos turnos no se solapen para el mismo trabajador.
@@ -24,6 +24,19 @@ export function hasTimeOverlap(
 }
 
 /**
+ * Estados que NO ocupan el horario del trabajador: Cancelado, Finalizado y Ausente
+ * (decisión 2026-12-15, F6). Debe coincidir con la restricción GiST
+ * appointments_no_overlapping_active_slots y con assert_appointment_slot_available /
+ * validate_appointment_slot (migración 00027).
+ */
+export const SLOT_FREEING_STATUSES: readonly AppointmentStatus[] = ['cancelled', 'done', 'no_show'];
+
+/** True si un turno en este estado ocupa su horario (Creado, Pendiente, En curso). */
+export function occupiesSlot(status: AppointmentStatus): boolean {
+  return !SLOT_FREEING_STATUSES.includes(status);
+}
+
+/**
  * Valida que no haya solapamiento del nuevo turno con los existentes del mismo worker.
  * Retorna lista de appointments que generan conflicto.
  */
@@ -35,7 +48,7 @@ export function validateNoOverlap(
   return workerAppointments.filter(
     (appt) =>
       appt.id !== excludeId &&
-      appt.status !== 'cancelled' &&
+      occupiesSlot(appt.status) &&
       hasTimeOverlap(appt, incoming)
   );
 }

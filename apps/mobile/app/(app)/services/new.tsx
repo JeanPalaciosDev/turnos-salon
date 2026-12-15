@@ -4,7 +4,11 @@ import { router } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { useBusinessSettings } from '../../../src/business/businessSettingsRepository';
-import { ServiceValidationError, createService } from '../../../src/services/serviceRepository';
+import {
+  BASE_CURRENCY_UNAVAILABLE_MESSAGE,
+  ServiceValidationError,
+  createService,
+} from '../../../src/services/serviceRepository';
 import { AppScreen } from '../../../src/components/AppScreen';
 import { Button } from '../../../src/components/atoms';
 import {
@@ -34,14 +38,15 @@ export default function ServiceNewScreen() {
   const [price, setPrice] = useState('');
   // La moneda del servicio es siempre la moneda base del negocio (business_config),
   // leída en vivo para que refleje los ajustes sin depender de un fetch inicial.
-  const currency = useBusinessSettings(profile)?.baseCurrency ?? 'ARS';
+  // El precio se guarda en la moneda base; sin conocerla no se guarda (F5).
+  const currency = useBusinessSettings(profile)?.baseCurrency ?? '';
   const [reapplication, setReapplication] = useState('');
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const styles = useStyles();
 
   const onSave = async () => {
-    if (!profile) return;
+    if (!profile || !currency) return;
     setBusy(true);
     setErrors([]);
     try {
@@ -57,7 +62,7 @@ export default function ServiceNewScreen() {
         defaultPriceCurrency: currency,
         reapplicationDays,
       });
-      await syncNow();
+      void syncNow();
       router.back();
     } catch (e) {
       if (e instanceof ServiceValidationError) setErrors(e.messages);
@@ -107,6 +112,7 @@ export default function ServiceNewScreen() {
           />
         </FormGroup>
 
+        {currency ? null : <FormHint text={BASE_CURRENCY_UNAVAILABLE_MESSAGE} variant="error" />}
         {errors.map((msg) => (
           <FormHint key={msg} text={msg} variant="error" />
         ))}
@@ -118,7 +124,7 @@ export default function ServiceNewScreen() {
             variant="primary"
             label={busy ? 'Guardando…' : 'Guardar servicio'}
             onPress={() => void onSave()}
-            disabled={busy || !profile}
+            disabled={busy || !profile || !currency}
           />
           <Button variant="secondary" label="Cancelar" onPress={() => router.back()} />
         </FormFooter>

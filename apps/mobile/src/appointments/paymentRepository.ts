@@ -10,7 +10,8 @@ import { TABLES } from '@turnos/models';
 import { generateUuidV7 } from '../auth/uuid';
 import { database } from '../database';
 import { PaymentModel } from '../database/models';
-import { getBusinessBaseCurrency } from '../services/serviceRepository';
+import { requireBusinessBaseCurrency } from '../services/serviceRepository';
+
 
 export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'other';
 
@@ -24,8 +25,6 @@ export type PaymentDraft = {
   amount: number;
   currency: string;
   method: PaymentMethod;
-  exchangeRate?: number;
-  exchangeBaseCurrency?: string;
   paidAt?: number;
 };
 
@@ -107,26 +106,16 @@ export async function recordPayment(
     throw new PaymentValidationError(['El cobro debe asociarse a un turno.']);
   }
 
-  const baseCurrency = await getBusinessBaseCurrency(profile);
+  // Sin moneda base conocida no se registra el cobro (F5), aunque la conversión sea visual.
+  await requireBusinessBaseCurrency(profile);
   const currency = draft.currency.trim().toUpperCase();
-  const exchangeBaseCurrency = draft.exchangeBaseCurrency?.trim().toUpperCase();
 
-  const errors = validatePayment(
-    {
-      amount: draft.amount,
-      currency,
-      method: draft.method,
-      exchange_rate: draft.exchangeRate,
-      exchange_base_currency: exchangeBaseCurrency,
-    },
-    baseCurrency
-  );
+  const errors = validatePayment({ amount: draft.amount, currency, method: draft.method });
 
   if (errors.length > 0) {
     throw new PaymentValidationError([...new Set(errors)]);
   }
 
-  const differsFromBase = currency !== baseCurrency;
   const id = generateUuidV7();
   const paidAt = draft.paidAt ?? Date.now();
 
@@ -139,9 +128,10 @@ export async function recordPayment(
       payment.amount = draft.amount;
       payment.currency = currency;
       payment.method = draft.method;
-      // El tipo de cambio solo se persiste cuando la moneda difiere de la base.
-      payment.exchangeRate = differsFromBase ? draft.exchangeRate : undefined;
-      payment.exchangeBaseCurrency = differsFromBase ? exchangeBaseCurrency : undefined;
+      // F9: el cobro se guarda en su moneda real, sin tipo de cambio. Las columnas
+      // exchange_rate/exchange_base_currency quedan solo con el histórico anterior.
+      payment.exchangeRate = undefined;
+      payment.exchangeBaseCurrency = undefined;
       payment.paidAt = paidAt;
       payment.isDeleted = false;
       payment.updatedAt = Date.now();

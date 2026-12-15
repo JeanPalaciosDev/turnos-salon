@@ -1,4 +1,4 @@
-import { synchronize } from '@nozbe/watermelondb/sync';
+import { hasUnsyncedChanges, synchronize } from '@nozbe/watermelondb/sync';
 
 import { database } from './database';
 
@@ -30,10 +30,23 @@ type SyncResponse = {
 
 export type SyncConfiguration = {
   endpoint: string;
-  accessToken: string;
+  /**
+   * Devuelve un access token vigente en cada request (no uno guardado al iniciar el sync).
+   * Con `forceRefresh` debe renovar la sesión: se usa al recibir un 401.
+   */
+  getAccessToken: (forceRefresh: boolean) => Promise<string>;
 };
 
+/** El servidor rechazó el token y no se pudo renovar la sesión. */
+export class SyncSessionExpiredError extends Error {
+  constructor() {
+    super('Tu sesión venció. Vuelve a iniciar sesión; tus cambios siguen guardados en este teléfono.');
+    this.name = 'SyncSessionExpiredError';
+  }
+}
+
 let currentSync: Promise<void> | null = null;
+let queuedSync: Promise<void> | null = null;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -82,6 +95,39 @@ async function postJson<T>(
   configuration: SyncConfiguration,
   payload: Record<string, unknown>
 ): Promise<T> {
+  const response = await sendJson(configuration, payload, await configuration.getAccessToken(false));
+
+  if (response.status === 401) {
+    // El token pudo vencer mientras la app estaba en segundo plano: se renueva una vez y se reintenta.
+    let freshToken: string;
+    try {
+      freshToken = await configuration.getAccessToken(true);
+    } catch (error) {
+      if (error instanceof SyncSessionExpiredError) throw error;
+      throw new Error('Sin conexión con el servidor. Los cambios se enviarán cuando haya red.');
+    }
+    const retried = await sendJson(configuration, payload, freshToken);
+    if (retried.status === 401) throw new SyncSessionExpiredError();
+    return readJson<T>(retried);
+  }
+
+  return readJson<T>(response);
+}
+
+async function readJson<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(message || `La sincronización falló (${response.status}).`);
+  }
+
+  return (await response.json()) as T;
+}
+
+async function sendJson(
+  configuration: SyncConfiguration,
+  payload: Record<string, unknown>,
+  accessToken: string
+): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SYNC_REQUEST_TIMEOUT_MS);
 
@@ -90,7 +136,7 @@ async function postJson<T>(
     response = await fetch(configuration.endpoint, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${configuration.accessToken}`,
+        Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload),
@@ -102,22 +148,34 @@ async function postJson<T>(
     clearTimeout(timer);
   }
 
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `La sincronización falló (${response.status}).`);
-  }
+  return response;
+}
 
-  return (await response.json()) as T;
+/**
+ * Indica si la base local tiene altas, cambios o borrados que aún no se enviaron al
+ * servidor. Se usa antes de cerrar sesión: el reinicio de la base los perdería.
+ */
+export function hasPendingLocalChanges(): Promise<boolean> {
+  return hasUnsyncedChanges({ database });
 }
 
 /**
  * Sincroniza la base local con la Edge Function `sync` autenticada.
- * La función comparte una única ejecución en curso para no iniciar dos syncs
- * concurrentes sobre WatermelonDB.
+ * Nunca corren dos syncs a la vez sobre WatermelonDB. Si se pide uno mientras otro está en
+ * curso, se encola UNA sola ejecución más: el sync en curso pudo leer los cambios locales antes
+ * del guardado que lo pidió, y sin la cola ese cambio esperaría hasta el siguiente disparo.
  */
 export function synchronizeWithServer(configuration: SyncConfiguration): Promise<void> {
   if (currentSync) {
-    return currentSync;
+    if (!queuedSync) {
+      queuedSync = currentSync
+        .catch(() => undefined)
+        .then(() => {
+          queuedSync = null;
+          return synchronizeWithServer(configuration);
+        });
+    }
+    return queuedSync;
   }
 
   currentSync = synchronize({

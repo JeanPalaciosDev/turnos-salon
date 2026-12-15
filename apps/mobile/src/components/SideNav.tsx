@@ -12,11 +12,11 @@ import { NavIcon } from './atoms/NavIcon';
 /**
  * Side nav (§6.3): overlay que cierra al tocar afuera + panel con header
  * "Pantallas" y ×, lista de enlaces del manifiesto que cierran al elegir.
- * El último ítem ("Cerrar sesión", href /(auth)/login) dispara signOut real.
+ * El último ítem ("Cerrar sesión", href /(auth)/login) abre la confirmación sign-out.
  */
 export function SideNav({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const router = useRouter();
-  const { signOut, profile } = useAuth();
+  const { profile } = useAuth();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
 
@@ -36,8 +36,9 @@ export function SideNav({ visible, onClose }: { visible: boolean; onClose: () =>
     // y en RN-web ese desmontaje sincrónico cancela el router.push pendiente si se
     // llama primero. Se dispara la navegación y luego se cierra el panel.
     if (href === '/(auth)/login') {
-      // Cierre de sesión real: signOut resetea la base local; el splash enruta.
-      void signOut().finally(() => router.replace('/'));
+      // Cerrar sesión reinicia la base local: primero se confirma y se intenta
+      // sincronizar en la ruta modal sign-out, que avisa si quedan cambios sin enviar.
+      router.push('/(app)/sign-out');
       onClose();
       return;
     }

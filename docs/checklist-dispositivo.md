@@ -1,0 +1,175 @@
+# Lista de chequeo — revisión en dispositivo
+
+Development build en teléfono físico (USB). Las pruebas valen como validación solo en development build, no en Expo Go.
+
+Convención: `[X]` = confirmado en el teléfono. `[ ]` = pendiente de verificar (incluye lo corregido que aún no se probó).
+
+## 1. Arranque y sesión
+- [X] La app abre sin error y muestra la primera pantalla.
+- [X] Registro de usuario nuevo funciona (sin *Network Error*).
+- [X] Inicio de sesión con ese usuario funciona.
+- [X] Cerrar sesión y volver a entrar funciona.
+- [X] Onboarding o `bootstrap` crea el negocio y lleva a la pantalla principal.
+- [X] Al reabrir la app sin cerrar sesión, entra directo sin pedir login otra vez.
+
+## 2. Tema visual (cambios recientes)
+- [X] Ajustes muestra el selector de tema en línea (Claro/Oscuro y 7 colores).
+- [X] Al cambiar de color, toda la app cambia al instante.
+- [X] Al cambiar a Oscuro, el fondo y el texto son legibles en todas las pantallas.
+- [X] La barra de estado (hora, batería) se ve bien en claro y en oscuro.
+- [X] Al cerrar y abrir la app, se conserva el tema elegido.
+- [X] El header ya no tiene el icono de pincel 🖌; el icono 🏠 aparece fuera de la pantalla principal.
+- [X] Los botones y textos tienen suficiente contraste en el modo elegido.
+
+## 3. Navegación y menús
+- [X] El menú lateral (●●●) abre y cierra, y lleva a cada sección.
+- [X] El botón 🏠 regresa a la pantalla principal desde cualquier sección.
+- [X] El botón de atrás de Android funciona sin cerrar la app por accidente.
+
+## 4. Servicios
+- [X] Crear servicio con nombre, precio (entero) y duración. (Probado con `Prueba`, 30 min, 5000 → "$5.000,00 COP"; el guardado tardó ~10 s con "Guardando…")
+- [X] Desactivar `Prueba`: subtítulo "Inactivo" y fila atenuada (S25, 2026-12-09).
+- [X] Activar `Prueba`: vuelve a su estado normal (S25, 2026-12-09).
+- [X] Precio sin ",00" cuando no hay centavos: el formulario de editar muestra `1` y `5.000` (antes `1,00`). Corregido en `formatMoneyInput` (`lib/money.ts`); verificado en S25.
+- [X] El sufijo de moneda del precio (nuevo y editar) sigue la moneda base del negocio: muestra "COP" (S25).
+- [X] Editar un servicio y guardar los cambios: duración de `Prueba` cambiada a 50 min y guardada (S25, 2026-12-09).
+- [X] El listado muestra los servicios activos correctamente.
+- [X] Los campos con sufijo (duración en hs/min y moneda) se ven completos (S25, 2026-12-09).
+- [ ] Tocar la fila no abre la edición; solo el botón ⋯ abre el menú.
+- [X] El menú ⋯ aparece junto al botón que lo abrió, sin animación de entrada.
+- [X] El menú muestra Editar, Activar/Desactivar (según el estado) y Eliminar en rojo (S25, 2026-12-09).
+- [X] Desactivar un servicio: queda visible con "Inactivo" en el subtítulo y la fila atenuada.
+- [X] Activar un servicio inactivo: vuelve a su estado normal.
+- [X] Eliminar un servicio: sale de la lista y no reaparece al editar otro servicio.
+- [X] La confirmación de eliminar aparece centrada, con el botón Eliminar en rojo sólido (S25, 2026-12-09; se canceló sin borrar).
+- [ ] Si falla eliminar, aparece una alerta y la confirmación queda abierta. Revisado en código (`services/[id]/delete.tsx`): la alerta solo se dispara si `deleteService` lanza error (sin permiso o registro inexistente); los fallos de sync no la disparan. Sin provocar en el teléfono.
+
+## 5. Trabajadores
+- [X] Crear trabajador. (Probado 2026-12-07; también con "Importar desde contactos", que se agregó hoy)
+- [ ] Editar datos y comisión. (Formulario abre con datos; comisión guardada y verificada en S25. Pendiente: "Guardar cambios" del nombre/teléfono)
+- [X] Generar código de vinculación (6 dígitos) y ver la pantalla de invitación. (S25, código 155064 con cuenta regresiva de 57 s; al cerrar vuelve a Editar trabajador)
+- [X] El menú ⋯ de cada trabajador muestra Editar, Activar/Desactivar y Eliminar.
+- [X] Desactivar un trabajador: queda con "Inactivo" y la fila atenuada.
+- [X] Eliminar un trabajador: sale de las listas y el diálogo es centrado. (Historial de turnos y comisiones no verificado)
+- [X] Activar un trabajador inactivo: vuelve a la lista normal (S25; probado desactivando y activando a `A`).
+- [X] "Configurar comisión": guardar 10% deja "10% · por defecto" en la lista (S25).
+- [X] "Vincular cuenta" muestra el código (ver arriba).
+- [X] En el listado de trabajadores, al lado del nombre se ve un icono de vinculación (enlace, reloj o enlace cortado) con leyenda visible bajo los filtros (2026-12-09, probado en S25). Antes era texto; el icono conserva el texto para lectores de pantalla.
+- [X] (Histórico) Marca "Sin vincular" en texto, reemplazada por el icono (S25, 2026-12-09; implementado con RPC `get_worker_link_status`, migración 00022). "Vinculado" y "Código pendiente" también probados en pantalla (2026-12-09).
+- [X] Un trabajador sin vincular no muestra "Desvincular" en el menú ⋯ (S25, SyncA).
+- [X] Un trabajador vinculado muestra "Vinculado" y "Desvincular" en el menú ⋯ (S25, SyncA, 2026-12-09).
+- [X] Desvincular pide confirmación centrada y, al confirmar, la marca cambia a "Sin vincular" en el dueño (S25, SyncA, 2026-12-09).
+- [X] Desvincular sin conexión muestra un aviso en español ("Revisa tu conexión e intenta de nuevo.") y no cambia nada localmente (S25, 2026-12-09; simulado deteniendo el contenedor kong local). Corregido el texto técnico "TypeError: Network request failed".
+- [X] Sin conexión, la marca de vinculación conserva el último estado cargado en la sesión; el cartel "Sin sincronizar" indica que puede no estar al día (decisión 2026-12-09, sin mensajes extra).
+- [X] Tras desvincular (RPC), el teléfono del trabajador cierra sesión al sincronizar y vuelve al inicio sin perfil (Xiaomi, SyncA, 2026-12-09). Revinculado con código nuevo desde el S25 y canjeado en el Xiaomi (2026-12-09).
+
+## 6. Clientes
+- [ ] Crear, editar y buscar cliente. (Crear confirmado con importación desde contactos; editar: el formulario abre con los datos, guardar cambios no probado)
+- [X] El buscador encuentra por nombre con y sin tildes. (Corregido: antes no filtraba; "calvo" y "adrian" encuentran a "Adrián Calvo". Verificado en el teléfono)
+- [X] El menú ⋯ de cada cliente muestra Editar y Eliminar (sin activar/desactivar, porque los clientes no tienen estado).
+- [X] Eliminar cliente pide confirmación centrada y, al confirmar, el cliente sale del listado. (Probado con el cliente de prueba `51154139`)
+
+### 6.1 Contactos y acciones de contacto (probado en development build, Android 2409BRN2CL, 2026-12-04)
+- [X] Nuevo cliente: el botón "Importar desde contactos" abre la lista de contactos con búsqueda (permiso ya concedido).
+- [X] Al elegir un contacto, nombre y teléfono se rellenan correctamente; luego se guarda el cliente.
+- [ ] Si se niega el permiso, aparece la alerta de sin acceso a contactos. (no probado: requiere quitar el permiso)
+- [X] El menú ⋯ de un cliente con teléfono muestra Llamar, Mensaje y WhatsApp; cada una abre la app correspondiente. (Llamar probado por el usuario en el teléfono)
+- [X] Un cliente sin teléfono no muestra esas acciones (`Test 1`: solo Editar y Eliminar).
+- [X] WhatsApp abre el chat correcto con un número que tiene código de país (`+53…`, cliente `Adrián Calvo`).
+- [X] Fix: WhatsApp con número sin código de país (p. ej. `51154139`) ya no abre un número equivocado; muestra "Falta el código de país". Verificado en el teléfono; falta confirmar de nuevo que el chat con `+53…` sigue abriendo.
+
+Hallazgos:
+- Número sin código de país en la agenda (`51154139`, `58979617`, `54636038`): Mensaje abre SMS con el número local; WhatsApp ahora pide corregirlo a `+código`.
+- Contactos de la agenda duplicados aparecen dos veces en el selector (`58979617`); no se deduplica.
+- Un mensaje reenviado en el chat de WhatsApp de `Adrián Calvo` contiene un token `Bearer` en un `curl`; revisar y revocar si es real.
+
+## 7. Agenda y turnos
+- [ ] La agenda del día muestra los turnos correctos.
+- [X] Crear turno con cliente, servicios, trabajador, fecha y hora. (2026-12-09, S25: cliente "Test 1 Xiaomi X2 X3 X4", SyncA, Corte, hoy 18:00; aparece en la agenda del dueño y en "Turnos de hoy" del Xiaomi como trabajador tras reiniciar la app.)
+- Nota (2026-12-09): el S25 mostró "Sin sincronizar" con UNAUTHORIZED / "Session not found" en el backend. Se resolvió cerrando sesión y entrando de nuevo con la cuenta de dueño.
+- [ ] El selector de cliente, servicios, trabajador, fecha y hora funciona, con búsqueda donde aplica.
+- [ ] El sistema avisa si el horario se cruza con otro turno.
+- [ ] Editar un turno y cambiar su estado.
+- [ ] Eliminar un turno pide confirmación. Nota: en la app esta acción cancela el turno (estado cancelado); no lo borra de la lista.
+
+## 8. Cobros y comisiones
+- [ ] Registrar un cobro en un turno (monto, método).
+- [ ] Los montos se muestran con formato de moneda correcto (sin decimales raros).
+- [ ] La vista de comisiones muestra los totales por trabajador.
+- [ ] El dashboard del dueño muestra cifras que cuadran con los cobros registrados.
+
+## 9. Ajustes del negocio
+- [X] Guardar la moneda base del negocio funciona.
+- [X] Abrir Ajustes ya no se demora al cargar la lista de zonas horarias.
+- [X] Elegir moneda y zona horaria: la primera apertura de cada selector tarda menos de 2 segundos.
+- [ ] Editar nombre del negocio.
+- [ ] Elegir moneda: el selector muestra la lista completa y permite buscar.
+- [ ] Elegir zona horaria: el selector muestra la lista completa y permite buscar.
+- [ ] Los cambios se guardan y se ven en el resto de la app.
+
+## 10. Vista del trabajador
+- [X] Icono de recarga junto a "Mi agenda ›" en el inicio del trabajador: llama a la sincronización y lanza un `sync` en el backend (2026-12-09, Xiaomi).
+- [X] El turno creado por el dueño (S25) aparece en "Turnos de hoy" del trabajador (Xiaomi) tras reiniciar la app; muestra el nombre del cliente (2026-12-09).
+- [ ] Un trabajador vinculado solo ve su agenda y su perfil.
+- [ ] Puede marcar sus turnos como completados.
+- [ ] No ve datos de otros trabajadores ni ajustes del dueño.
+
+## 11. Sin conexión (offline-first)
+- [ ] Activa modo avión y crea un cliente y un turno: la app no se bloquea.
+- [ ] Desactiva modo avión: los datos se sincronizan y aparecen en el backend (revisar en Supabase local).
+- [ ] Al cerrar sesión, la base local se reinicia y no quedan datos del salón anterior.
+- [ ] Un registro eliminado en el teléfono no reaparece después de sincronizar otros cambios (servicios, trabajadores, clientes, turnos, pagos y comisiones; migraciones 00018 y 00019 en la base local).
+
+## 12. Estabilidad y rendimiento
+- [ ] Rotar el teléfono o cambiar el tamaño de letra no rompe los diseños.
+- [ ] Ningún botón queda cortado o fuera de pantalla.
+- [ ] No hay pantallas en blanco al entrar a cada sección.
+- [X] La primera apertura de los selectores de moneda y zona horaria dejó de ser lenta.
+
+## 13. Infraestructura local (requisitos para probar)
+- [X] Docker Desktop corriendo y Supabase local iniciado.
+- [X] `supabase_edge_runtime_turnos-salon` corriendo (si se detiene, `/functions/v1/sync` responde 500 y el guardado muestra "Unexpected Error").
+- [X] Puertos redirigidos por USB tras cada reconexión: `adb reverse tcp:8081 tcp:8113` y `adb reverse tcp:54321 tcp:54321`.
+- [ ] Migraciones 00018 y 00019 aplicadas en el backend de producción (pendiente; hoy solo están en la base local).
+
+## 14. Sincronización multidispositivo
+- [ ] Dos dispositivos conectados a la vez con `adb devices` (2026-12-08: solo apareció el Xiaomi 2409BRN2CL; el Samsung S25 no estaba conectado).
+- [X] Metro (8114) y `supabase_edge_runtime_turnos-salon` levantados de nuevo; `adb reverse` 8114 y 54321 aplicado al Xiaomi.
+- [X] Aislamiento entre salones: el trabajador `SyncA` creado en el S25 (cuenta "Test") no aparece en el Xiaomi (otra cuenta/salón, "Test" también). Ambas cuentas son independientes.
+- [X] Vinculación real owner→trabajador: el S25 (dueño) generó el código 871922 para `SyncA`; el Xiaomi (cuenta trabajador@test.com) lo canjeó y entró a la vista de trabajador ("¡Hola! Tu próximo turno").
+- [X] Turno creado por el dueño (S25) para `SyncA` aparece en la vista del trabajador (Xiaomi) tras sincronizar. (2026-12-08 11:41: turno de hoy 16:00 y turno del jue 10 11:00 llegaron al backend y el Xiaomi muestra el de hoy como "Próximo turno".) Antes falló por sesión vencida del S25 ("access token is invalid or expired", UNAUTHORIZED); se resolvió tras reconectar el USB y reaplicar adb reverse.
+- [X] Agenda del trabajador (solo consulta): botón "Mi agenda" arriba en su inicio; la agenda muestra solo sus turnos, sin botón de crear ni abrir detalle. El panel ⋯ del trabajador solo muestra Principal (Worker), Agenda semanal y Cerrar sesión (antes mostraba secciones de dueño). Verificado en Xiaomi.
+- [X] Corregido: en la agenda del trabajador ya no aparece "Sin asignar" (se oculta el nombre del trabajador). Verificado en Xiaomi.
+- [X] Inicio del trabajador reordenado: saludo, título "Turnos de hoy" con "Mi agenda ›" a la derecha, lista de todos sus turnos de hoy y "Marcar próximo turno completado" al final. Verificado en Xiaomi.
+- [ ] Hallazgo: la vista del trabajador muestra "Cliente" en lugar del nombre del cliente. Decisión (Opción A): el trabajador ve el nombre de los clientes de sus turnos asignados, sin teléfono ni notas. Migración `00020_worker_sees_client_names.sql` aplicada en local y verificada por SQL (el trabajador recibe solo "Test 1", sin phone/notes). Cliente local del trabajador (observeClients permite lectura al worker) y worker.tsx muestran el nombre. Verificado en Xiaomi: el inicio del trabajador muestra "Test 1" (2026-12-08 12:52). La agenda del trabajador usa el mismo cambio; pendiente confirmar visualmente. Pendiente: no está en producción.
+- [ ] Pendiente (nuevo): recordatorio de turno al cliente, idealmente el día anterior. La app no envía WhatsApp por sí misma; facilitar la notificación manual (por ejemplo, botón que abra WhatsApp con un mensaje prellenado con el nombre, fecha y hora del turno).
+- [ ] Hallazgo: la vista del trabajador (`worker.tsx`) solo muestra turnos de HOY; un turno futuro no aparece como "próximo turno". Confirmar si es el comportamiento esperado.
+- [X] Recarga manual con el icono de la cabecera (2026-12-09, S25): "X3" renombrado en el Xiaomi apareció al tocar el icono, sin navegar.
+- [X] Pull al volver a primer plano (2026-12-09, S25): "X4" apareció al volver desde recientes, sin reiniciar la app.
+- [X] Límite de 10 s (2026-12-09): dos entradas seguidas a Clientes generaron 1 llamada a `sync` en el backend local; tras esperar 12 s, la siguiente entrada sí sincronizó.
+- [X] Pull al abrir un listado (2026-12-09, S25): "Test 1 Xiaomi X2" renombrado en el Xiaomi apareció en el S25 al salir a Inicio y volver a Clientes, sin reiniciar la app. Límite de 10 s entre pulls automáticos. Icono de recarga en la cabecera de los listados.
+- [X] Editar un cliente en B y ver el cambio en A. (2026-12-09, misma cuenta de dueño en S25 y Xiaomi: "Test 1" renombrado a "Test 1 Xiaomi" en el Xiaomi; el S25 no lo mostró al volver a Clientes y lo recibió tras reiniciar la app. No hay botón de sincronizar manual: el cambio llega al abrir la app.)
+- [ ] Eliminar un turno en A y confirmar que no reaparece al sincronizar desde B.
+- [ ] Cambios sin conexión en A (modo avión), reconexión y fusión sin pérdida de datos.
+- [X] Cruce de horario (2026-12-09, S25, viernes 11): SyncA 18:00–18:10 como base; SyncA 18:05 rechazado con "El horario se superpone con otra cita del mismo profesional."; SyncA 18:10–18:20 guardado; A 18:05–18:15 guardado. Sincronización al Xiaomi confirmada.
+- [X] Editar turno (2026-12-09, S25): 18:00–18:10 pasó a 18:30–18:40 y se guardó; la agenda lo reordenó. El detalle no se refrescó hasta volver a la agenda.
+- [X] Cambiar estado (2026-12-09, S25): "Creado" pasó a "En curso" desde el formulario de edición; la tarjeta de la agenda lo muestra con color propio. El banner de estado del detalle siguió diciendo "Creado" tras guardar.
+- [ ] Quitado el selector de estado del formulario "Editar turno" (2026-12-11): el estado ahora solo se cambia desde el popover de la agenda. `tsc` limpio; falta confirmar en el teléfono que el formulario ya no muestra "Estado" y que guardar no cambia el estado del turno.
+- [ ] Detalle del turno se recarga al volver de editar (2026-12-11): ahora usa `useFocusEffect`. `tsc` limpio; falta confirmar en el teléfono que el banner de estado y los datos cambian al volver de "Editar turno".
+- [ ] El trabajador puede completar turnos en estado Creado, Pendiente o En curso (2026-12-11): cambio en `COMPLETABLE_STATUSES` (app y `worker.tsx`) y nueva migración `00023_complete_own_appointment_open_statuses.sql`. 00023 aplicada en la base local (2026-12-11; la RPC acepta los tres estados). Falta probar en el Xiaomi pasando un turno a "En curso" desde el S25 y completándolo como trabajador. El mensaje de error ahora dice "Este turno ya no se puede completar."
+- [X] Hallazgo del Xiaomi (2026-12-11): el inicio del trabajador no mostraba el cambio a "En curso" (la tarjeta solo distinguía Creado/Finalizado). Ahora usa `toCardStatus`, el mismo mapeo de la agenda. Confirmado en el Xiaomi.
+- [X] El trabajador cambia el estado de sus turnos desde la agenda y desde la tarjeta del inicio (2026-12-11): popover con Creado, Pendiente, En curso, Finalizado y Ausente (sin Cancelado), por la RPC `set_own_appointment_status` (migración 00024, aplicada en local; requiere conexión). Confirmado en el Xiaomi; el S25 mostró el estado actualizado al recargar la agenda.
+- [X] Nombres de estado unificados en tarjeta, popover, formulario y detalle: Creado, Pendiente, En curso, Finalizado, Ausente, Cancelado (2026-12-11).
+- Revisión en código (2026-12-11, sin probar en el teléfono):
+  - Moneda "ARS" por defecto en detalle, cobro y comisiones; los formularios de servicio ya usan la moneda del negocio.
+  - La vista del trabajador (`worker.tsx`) consulta solo el día de hoy: es el comportamiento actual, falta decidir si es el esperado.
+  - Migraciones 00021, 00022 y 00023 tampoco están confirmadas en producción.
+- [X] Cancelar turno en A y comprobar que no reaparece en B (2026-12-09, S25 y Xiaomi): el turno 18:05–18:15 de A se canceló desde el popover y en el S25 quedó "Cancelado". Tras reiniciar el Xiaomi, el viernes 11 solo mostró 18:10 "Pendiente" y 18:30 "En curso". El turno cancelado no aparece para el trabajador. Nota: la vista del trabajador oculta cancelados, así que no se ve el estado "Cancelado" en B.
+- [X] Popover de estado desde la agenda (2026-12-09, S25, solo owner): tocar "· Estado ▾" abre "Cambiar estado" con el nombre del cliente y la hora; cada opción muestra su ícono y color de estado; Cancelado va separado en rojo. El cambio a "Pendiente" se mantuvo tras reiniciar la app y llegó al Xiaomi. Hallazgo: el primer toque en "Pendiente" no se registró en una prueba anterior; no está investigado y no se volvió a verificar tras los cambios de hoy.
+- [X] Ícono de "Ausente" reemplazado por ⊘ en la tarjeta, el popover y el banner del detalle (antes el glifo ⃠ se veía roto en el S25).
+- [ ] Diseño: unificar "Creado"/"Agendado" (la tarjeta dice "Agendado" para el estado "Creado" y el popover lo muestra como "Creado"); refrescar el detalle tras editar.
+- [ ] Revisión de diseño (2026-12-09): el error de solapamiento aparece al pie del formulario sin señalar el campo Hora y no indica cómo resolverlo (design.md pide una alternativa); el error no se limpia al cambiar campos; el estado se llama "Creado" en el formulario y "Agendado" en la tarjeta; el selector de hora es un reloj de 12 h con pasos de 5 min; la agenda es una lista, no una línea de tiempo, así que los solapamientos no se ven; los precios muestran COP mientras el detalle usa ARS por defecto.
+
+---
+
+**Cómo reportar:** para cada punto que falle, anota la pantalla, los pasos y lo que pasó. Si hay error en pantalla, toma una captura. Si hay error en Metro, copia el texto de la terminal.

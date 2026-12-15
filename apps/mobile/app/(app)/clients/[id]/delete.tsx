@@ -18,7 +18,7 @@ export default function ClientDeleteModal() {
     setBusy(true);
     try {
       await deleteClient(profile, id);
-      await syncNow();
+      void syncNow();
       returnTo('/(app)/clients');
     } catch (e) {
       setBusy(false);

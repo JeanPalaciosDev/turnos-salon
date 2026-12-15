@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { createStyles } from '../../theme';
+import { createStyles, fontFamilies } from '../../theme';
 
 interface DayPillProps {
   dayName: string;
@@ -32,8 +32,18 @@ export function DayPill({
       ]}
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      accessibilityLabel={today ? `Hoy, ${dayNumber}` : undefined}
     >
-      <Text style={[styles.dayName, selected && styles.dayNameSelected]}>{dayName}</Text>
+      {/* F11: hoy siempre se reconoce, también seleccionado: la etiqueta pasa a "Hoy". */}
+      <Text
+        style={[
+          styles.dayName,
+          today && styles.dayNameToday,
+          selected && styles.dayNameSelected,
+        ]}
+      >
+        {today ? 'Hoy' : dayName}
+      </Text>
       <Text style={[styles.dayNumber, selected && styles.dayNumberSelected]}>{dayNumber}</Text>
       {hasTurnos ? (
         <View style={[styles.dot, selected && styles.dotSelected]} />
@@ -65,6 +75,10 @@ const useStyles = createStyles((t) => ({
     lineHeight: t.typeScale.micro.lineHeight,
     fontFamily: t.typeScale.micro.fontFamily,
     color: t.palette.textMuted,
+  },
+  dayNameToday: {
+    color: t.palette.brandPrimary,
+    fontFamily: fontFamilies.bodySemiBold,
   },
   dayNameSelected: {
     color: t.palette.btnPrimaryText,

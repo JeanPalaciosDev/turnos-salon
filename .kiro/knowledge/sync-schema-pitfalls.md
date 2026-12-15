@@ -1,3 +1,10 @@
+---
+area: Sync y backend
+tipo: Canónico
+resumen: "Gate de versión de sync_pull, trigger compartido, columnas explícitas de sync_apply_record, técnica para editar SQL grande y modelo de comisiones."
+actualizado: 2026-12-15
+---
+
 # Trampas del sync y del schema (migraciones 00014–00016)
 
 Tres bugs del servidor encontrados al ejecutar el sistema de verdad en local

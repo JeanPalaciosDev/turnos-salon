@@ -1,35 +1,10 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import type { AppointmentStatus } from '@turnos/core';
+
+import { statusColors, statusIcon, statusLabel } from '../../appointments/status';
 import { createStyles, themedShadow, useTheme } from '../../theme';
-
-export type AppointmentCardStatus =
-  | 'confirmed'
-  | 'pending'
-  | 'active'
-  | 'done'
-  | 'cancelled'
-  | 'noshow';
-
-/** Mapea el status de dominio (6 estados) al de la tarjeta (color e ícono). */
-export function toCardStatus(status: string): AppointmentCardStatus {
-  switch (status) {
-    // 'created' y 'in_progress' compartían el color 'active', así que dos de los
-    // seis estados eran indistinguibles. 'created' usa el token confirmed.
-    case 'in_progress':
-      return 'active';
-    case 'pending':
-      return 'pending';
-    case 'done':
-      return 'done';
-    case 'no_show':
-      return 'noshow';
-    case 'cancelled':
-      return 'cancelled';
-    default:
-      return 'confirmed';
-  }
-}
 
 interface AppointmentCardProps {
   time: string;
@@ -37,62 +12,12 @@ interface AppointmentCardProps {
   endTime?: string;
   clientName: string;
   serviceName: string;
-  status: AppointmentCardStatus;
+  status: AppointmentStatus;
   workerName?: string;
   colorIndex?: number;
   onPress?: () => void;
   /** Si se pasa, el bloque de estado es pulsable y abre el cambio de estado. */
   onStatusPress?: () => void;
-}
-
-type StatusTokens = {
-  border: string;
-  bg: string;
-};
-
-/**
- * Ícono por estado. design.md §2.4 lo exige: el estado nunca se comunica solo
- * por color, para que sea legible con daltonismo.
- */
-const STATUS_ICON: Record<AppointmentCardStatus, string> = {
-  // Un glifo distinto por estado: ○ agendado y ● en curso se diferencian por el
-  // relleno, y ✓ queda para el turno ya terminado.
-  confirmed: '○',
-  pending: '⏱',
-  active: '●',
-  done: '✓',
-  cancelled: '✕',
-  noshow: '⊘',
-};
-
-/** Texto visible del estado: el glifo solo no alcanza para saber qué significa. */
-const STATUS_LABEL: Record<AppointmentCardStatus, string> = {
-  confirmed: 'Creado',
-  pending: 'Pendiente',
-  active: 'En curso',
-  done: 'Finalizado',
-  cancelled: 'Cancelado',
-  noshow: 'Ausente',
-};
-
-function getStatusTokens(
-  palette: ReturnType<typeof useTheme>['palette'],
-  status: AppointmentCardStatus
-): StatusTokens {
-  switch (status) {
-    case 'confirmed':
-      return { border: palette.statusConfirmedBorder, bg: palette.statusConfirmedBg };
-    case 'pending':
-      return { border: palette.statusPendingBorder, bg: palette.statusPendingBg };
-    case 'active':
-      return { border: palette.statusActiveBorder, bg: palette.statusActiveBg };
-    case 'done':
-      return { border: palette.statusDoneBorder, bg: palette.statusDoneBg };
-    case 'cancelled':
-      return { border: palette.statusCancelledBorder, bg: palette.statusCancelledBg };
-    case 'noshow':
-      return { border: palette.statusNoshowBorder, bg: palette.statusNoshowBg };
-  }
 }
 
 export function AppointmentCard({
@@ -108,16 +33,16 @@ export function AppointmentCard({
 }: AppointmentCardProps) {
   const styles = useStyles();
   const { palette, personColors, tabularNums } = useTheme();
-  const { border, bg } = getStatusTokens(palette, status);
+  const { border, bg } = statusColors(palette, status);
   const personColor = personColors[colorIndex % 3];
 
   const statusBlock = (
     <>
       <View style={[styles.statusCircle, { borderColor: border }]}>
-        <Text style={styles.statusIcon}>{STATUS_ICON[status]}</Text>
+        <Text style={styles.statusIcon}>{statusIcon(status)}</Text>
       </View>
       <Text style={styles.statusLabel} numberOfLines={1}>
-        {STATUS_LABEL[status]}
+        {statusLabel(status)}
         {onStatusPress ? ' ▾' : ''}
       </Text>
     </>
@@ -160,7 +85,7 @@ export function AppointmentCard({
           hitSlop={8}
           style={({ pressed }) => [styles.statusBox, pressed && styles.pressed]}
           accessibilityRole="button"
-          accessibilityLabel={`Cambiar estado, actual: ${STATUS_LABEL[status]}`}
+          accessibilityLabel={`Cambiar estado, actual: ${statusLabel(status)}`}
         >
           {statusBlock}
         </Pressable>

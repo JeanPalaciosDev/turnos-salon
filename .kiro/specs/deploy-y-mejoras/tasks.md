@@ -61,7 +61,8 @@
     pull de `business_config`) cae a la del dispositivo, el comportamiento previo.
   - Verificación: `npx tsc --noEmit` en verde. Falta revisión en dispositivo (no cierra E2E).
 
-- [ ] N4. Limpiar código muerto de provisión por email
+- [x] N4. Limpiar código muerto de provisión por email (2026-12-15: borrados `inviteWorker.ts` y
+  `functions/invite-worker/`; `00025` revoca `link_worker_profile`; `tsc` en verde)
   - Archivos: `apps/mobile/src/workers/inviteWorker.ts`, `backend/supabase/functions/invite-worker/`.
     NO borrar `00009` (ya numerada; solo documentar obsolescencia).
   - Verificación: `grep` confirma 0 imports de `inviteWorker` + `npx tsc --noEmit`.

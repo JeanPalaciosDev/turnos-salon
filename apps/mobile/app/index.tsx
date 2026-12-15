@@ -24,7 +24,8 @@ export default function SplashScreen() {
   }
 
   if (status === 'ready') {
-    const home = profile?.role === 'worker' ? '/(app)/worker' : '/(app)/owner';
+    // F11 (decisión 2026-12-15): el inicio del trabajador es directamente su agenda.
+    const home = profile?.role === 'worker' ? '/(app)/agenda' : '/(app)/owner';
     return <Redirect href={home}/>;
   }
 
