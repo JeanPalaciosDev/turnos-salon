@@ -10,7 +10,7 @@ Vuelve al [[00_Index]]. Notas en `.kiro/knowledge/` salvo que la ruta diga otra 
 
 | Nota | Tipo | Resumen |
 |---|---|---|
-| [[migrations-catalog]] | Canónico | Las 24 migraciones, una línea cada una, y dónde está aplicada cada tramo. |
+| [[migrations-catalog]] | Canónico | Las migraciones (00001–00028), una línea cada una, y dónde está aplicada cada tramo. |
 | [[sync-schema-pitfalls]] | Canónico | Gate de versión de `sync_pull`, trigger compartido, columnas explícitas de `sync_apply_record`, técnica extraer/inyectar SQL, modelo de comisiones. |
 | [[sync-refresh-alternativas]] | Decisión | Cuándo baja la app cambios del servidor hoy (arranque, primer plano, foco, recarga, límite de 10 s) y alternativas futuras (Realtime, polling). |
 | [[worker-link-management]] | Decisión | Vinculación por RPC fuera del sync (`00022`), desvinculación solo online. |

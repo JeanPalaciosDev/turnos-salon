@@ -9,7 +9,7 @@ import {
   ServiceValidationError,
   createService,
 } from '../../../src/services/serviceRepository';
-import { AppScreen } from '../../../src/components/AppScreen';
+import { AppScreen } from '../../../src/components';
 import { Button } from '../../../src/components/atoms';
 import {
   DurationField,

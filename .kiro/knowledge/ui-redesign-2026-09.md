@@ -84,13 +84,20 @@ pick-client, pick-worker). Los **9 modales** usan `presentation: 'modal'` en
 
 ## Decisiones tomadas (no reabrir)
 
-1. Reemplazo directo, no construcción en paralelo. 2. Componentes en `apps/mobile/src/components/`
-(no en package nuevo ni core). 3. Modales como `presentation: 'modal'`. 4. Splash como ruta con
-delay. 5. Ediciones de trabajador/cliente por analogía con Servicios 7b. 6. Moneda unificada
-`$45,00 USD`. 7. Se elimina "¿Olvidaste tu contraseña?". 8. Se agrega "Cerrar sesión" al side nav.
+1. Reemplazo directo, no construcción en paralelo.
+2. Componentes en `apps/mobile/src/components/` (no en package nuevo ni core).
+3. Modales como `presentation: 'modal'`.
+4. Splash como ruta con delay.
+5. Ediciones de trabajador/cliente por analogía con Servicios 7b.
+6. Moneda unificada `$45,00 USD`.
+7. Se elimina "¿Olvidaste tu contraseña?".
+8. Se agrega "Cerrar sesión" al side nav.
 9. El `+` del FAB usa `btnPrimaryText` (no `#FFFFFF`) por contraste en oscuro — única desviación
-deliberada del CSS. 10. Calendar con dos variantes (`allowPast`). 11. Clock de dos pasos.
-12. Tocar fila de lista no hace nada; solo el ✎ entra a editar. 13. FilterBar solo en Servicios.
+   deliberada del CSS.
+10. Calendar con dos variantes (`allowPast`).
+11. Clock de dos pasos.
+12. Tocar fila de lista no hace nada; solo el ✎ entra a editar.
+13. FilterBar solo en Servicios.
 14. Botón "Marcar completado" del worker no hace nada por ahora.
 
 ## Fases 5–7

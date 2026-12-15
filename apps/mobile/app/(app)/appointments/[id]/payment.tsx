@@ -10,7 +10,7 @@ import {
 } from '../../../../src/appointments/paymentRepository';
 import { useBusinessSettings } from '../../../../src/business/businessSettingsRepository';
 import { BASE_CURRENCY_UNAVAILABLE_MESSAGE } from '../../../../src/services/serviceRepository';
-import { AppScreen } from '../../../../src/components/AppScreen';
+import { AppScreen } from '../../../../src/components';
 import { Button, Chip } from '../../../../src/components/atoms';
 import {
   FieldWithSuffix,

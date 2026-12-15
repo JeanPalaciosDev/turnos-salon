@@ -9,9 +9,8 @@ import {
 } from '../../src/business/businessSettingsRepository';
 import { setCommissionsEnabled } from '../../src/commissions/commissionRepository';
 import { useCommissionsEnabled } from '../../src/lib/businessConfig';
-import { AppScreen } from '../../src/components/AppScreen';
+import { AppScreen, ThemePanel } from '../../src/components';
 import { ExchangeRatesPanel } from '../../src/components/ExchangeRatesPanel';
-import { ThemePanel } from '../../src/components/ThemePanel';
 import { Button } from '../../src/components/atoms';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
 import {

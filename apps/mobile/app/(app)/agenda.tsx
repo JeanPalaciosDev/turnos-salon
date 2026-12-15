@@ -18,7 +18,7 @@ import type {
   ClientModel,
   ServiceModel,
   WorkerModel,
-} from '../../src/database/models';
+} from '../../src/database';
 import { useObservable } from '../../src/lib/useObservable';
 import { useBusinessTimezone } from '../../src/lib/businessConfig';
 import {
@@ -30,7 +30,7 @@ import {
   todayIso as todayIsoInZone,
   weekdayIndex,
 } from '../../src/lib/clock';
-import { AppScreen } from '../../src/components/AppScreen';
+import { AppScreen } from '../../src/components';
 import { SyncNotice } from '../../src/components/lists';
 import { FabButton } from '../../src/components/atoms';
 import {

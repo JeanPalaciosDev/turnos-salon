@@ -38,7 +38,6 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 
 | Trampa | Dónde |
 |---|---|
-| `COMPLETABLE_STATUSES` de la app debe coincidir con los estados de `complete_own_appointment` | [[appointment-statuses#Dónde vive en el código]] |
 | Las etiquetas de estado están duplicadas en cinco archivos con tres vocabularios de claves | [[appointment-statuses#Dónde vive en el código]] |
 | La exclusión GiST solo libera el horario con `cancelled`: `no_show` y `done` lo siguen ocupando | [[appointment-statuses#Valores y nombres visibles]] |
 | Cancelar es cambio de estado, no borrado lógico | [[appointment-statuses#Quién cambia el estado]] |
@@ -89,3 +88,16 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 | RN Web no expone `Text` al snapshot de accesibilidad | [[local-dev-environment#Revisión visual: usar viewport MÓVIL]] |
 | Nunca `npx playwright install` (CDN bloqueados) | [[playwright-review-setup#Gotchas críticos]] |
 | Camino confiable: túnel exp.direct | skill `turnos-web-review` |
+
+## Calidad de código
+
+| Trampa | Dónde |
+|---|---|
+| `npm run lint` no revisa nada (ningún paquete define `lint`) y `tsc` no marca imports ni variables sin uso | [[code-hygiene#Por qué se acumularon]] |
+| Al borrar una pantalla o un formulario, sus funciones del repositorio quedan sin llamadas: búscalas y bórralas en el mismo cambio | [[code-hygiene#Funciones exportadas sin uso]] |
+| Lectura o UI repetida en dos pantallas: función en `src/<dominio>/` o hook en `src/lib/`, no copiar | [[code-hygiene#Código duplicado entre pantallas o funciones]] |
+| Promesa disparada sin esperar: `void llamada()` | [[code-hygiene#Promesas ignoradas]] |
+| Acortar imports a un `index.ts` solo si no crea un ciclo (Metro deja `undefined`) | [[code-hygiene#Rutas de import largas]] |
+| Lista numerada pegada a un párrafo y que no empieza en 1: se muestra como texto | [[code-hygiene#Markdown que se ve distinto de lo que se escribió]] |
+| Avisos de ortografía en español, `export default` de rutas y otros falsos positivos del IDE | [[code-hygiene#Falsos positivos (no se corrigen)]] |
+

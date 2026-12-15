@@ -8,7 +8,7 @@
  * Splash, Login, Crear cuenta y todas las pantallas de alta/edición/detalle y
  * los modales NO van en el nav: se llega a ellas navegando desde adentro.
  */
-import type {NavIconName} from '../components/atoms/NavIcon';
+import type {NavIconName} from '../components/atoms';
 
 export type NavRole = 'owner' | 'worker';
 

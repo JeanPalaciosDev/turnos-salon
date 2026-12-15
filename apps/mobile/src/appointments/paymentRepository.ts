@@ -8,8 +8,7 @@ import {
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
-import { database } from '../database';
-import { PaymentModel } from '../database/models';
+import { database, PaymentModel } from '../database';
 import { requireBusinessBaseCurrency } from '../services/serviceRepository';
 
 
@@ -74,27 +73,11 @@ export function observePaymentsForAppointment(profile: UserProfile, appointmentI
     .observe();
 }
 
-/** Lee una vez los cobros activos de un turno (para sumas informativas). */
-export async function getPaymentsForAppointment(
-  profile: UserProfile,
-  appointmentId: string
-): Promise<PaymentModel[]> {
-  assertCanView(profile);
-
-  return getPaymentsCollection()
-    .query(
-      Q.where('business_id', profile.business_id),
-      Q.where('appointment_id', appointmentId),
-      Q.where('is_deleted', false)
-    )
-    .fetch();
-}
-
 /**
  * Registra un cobro en un turno. Un turno admite varios cobros (multi-método) y
  * puede no tener ninguno; los cobros no cuadran contra ningún total. La validación
- * es intrínseca (validatePayment): monto entero > 0, método válido, moneda ISO y,
- * si difiere de la base del negocio, tipo de cambio > 0 + moneda base del cambio.
+ * es intrínseca (validatePayment): monto entero > 0, método válido y moneda ISO. El cobro se
+ * guarda en su moneda real, sin tipo de cambio (F9).
  */
 export async function recordPayment(
   profile: UserProfile,

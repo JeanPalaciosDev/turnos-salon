@@ -9,8 +9,7 @@ import {
 } from '@turnos/core';
 import { TABLES } from '@turnos/models';
 
-import { database } from '../database';
-import type { BusinessConfigModel } from '../database/models';
+import { database, type BusinessConfigModel } from '../database';
 import { findTimezone } from '../lib/timezones';
 import { getSupabaseClient } from '../lib/supabase';
 
@@ -45,20 +44,6 @@ function readSettings(record: BusinessConfigModel): BusinessSettings {
     baseCurrency: typeof currency === 'string' ? currency : '',
     timezone: typeof timezone === 'string' ? timezone : 'America/Argentina/Buenos_Aires',
   };
-}
-
-/** Lee una vez los ajustes del negocio desde la base local. Null si el primer pull aún no los trajo. */
-export async function getBusinessSettings(
-  profile: UserProfile
-): Promise<BusinessSettings | null> {
-  try {
-    const record = await database
-      .get<BusinessConfigModel>(TABLES.BUSINESS_CONFIG)
-      .find(profile.business_id);
-    return readSettings(record);
-  } catch {
-    return null;
-  }
 }
 
 /**

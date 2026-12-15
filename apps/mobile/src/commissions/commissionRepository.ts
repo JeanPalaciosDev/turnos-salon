@@ -16,15 +16,15 @@ import {
 } from '@turnos/core';
 import { TABLES } from '@turnos/models';
 
-import { database } from '../database';
 import {
+  database,
   AppointmentModel,
   AppointmentServiceModel,
   BusinessConfigModel,
   PaymentModel,
   WorkerModel,
   WorkerServiceCommissionModel,
-} from '../database/models';
+} from '../database';
 import { requireBusinessBaseCurrency } from '../services/serviceRepository';
 import { getSupabaseClient } from '../lib/supabase';
 
@@ -41,21 +41,22 @@ export type CommissionPeriodView = Omit<DashboardSummary, 'per_worker'> & {
   per_worker: WorkerCommissionView[];
 };
 
-function assertCanView(profile: UserProfile): void {
-  if (!canViewCommissions(profile) || !canViewDashboard(profile)) {
-    throw new Error('Solo la cuenta owner puede ver las comisiones.');
-  }
-}
-
-/** Lee el flag de comisiones del negocio (una vez). Apagado por defecto. */
-export async function getCommissionsEnabled(profile: UserProfile): Promise<boolean> {
+/** Tasas del dueño desde la base local (F9). Null si no hay o business_config no llegó. */
+async function readExchangeRates(profile: UserProfile): Promise<ExchangeRates | null> {
   try {
     const business = await database
       .get<BusinessConfigModel>(TABLES.BUSINESS_CONFIG)
       .find(profile.business_id);
-    return business._getRaw('commissions_enabled') === true;
+    const raw = business._getRaw('exchange_rates');
+    return parseExchangeRates(typeof raw === 'string' ? raw : null);
   } catch {
-    return false;
+    return null;
+  }
+}
+
+function assertCanView(profile: UserProfile): void {
+  if (!canViewCommissions(profile) || !canViewDashboard(profile)) {
+    throw new Error('Solo la cuenta owner puede ver las comisiones.');
   }
 }
 
@@ -110,16 +111,7 @@ export async function getCommissionsForPeriod(
   assertCanView(profile);
 
   const baseCurrency = await requireBusinessBaseCurrency(profile);
-  let exchangeRates: ExchangeRates | null = null;
-  try {
-    const business = await database
-      .get<BusinessConfigModel>(TABLES.BUSINESS_CONFIG)
-      .find(profile.business_id);
-    const raw = business._getRaw('exchange_rates');
-    exchangeRates = parseExchangeRates(typeof raw === 'string' ? raw : null);
-  } catch {
-    exchangeRates = null;
-  }
+  const exchangeRates = await readExchangeRates(profile);
 
   const [appointments, workers, overrides] = await Promise.all([
     database

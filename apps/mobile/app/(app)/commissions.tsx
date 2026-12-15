@@ -10,7 +10,7 @@ import {
 import { useBusinessTimezone, useCommissionsEnabled } from '../../src/lib/businessConfig';
 import { endOfMonthIso, monthLabel, startOfMonthIso } from '../../src/lib/clock';
 import { describeAmounts } from '../../src/lib/currencyDisplay';
-import { AppScreen } from '../../src/components/AppScreen';
+import { AppScreen } from '../../src/components';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
 import { StatCard } from '../../src/components/lists';
 import { createStyles } from '../../src/theme';

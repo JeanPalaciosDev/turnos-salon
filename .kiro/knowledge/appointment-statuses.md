@@ -45,9 +45,10 @@ está en `docs/checklist-dispositivo.md` (§14) y en [[migrations-catalog]].
 
 ## Dónde vive en el código
 
-- `apps/mobile/src/appointments/appointmentRepository.ts`: `COMPLETABLE_STATUSES` (debe coincidir
-  con `00023`), `setOwnAppointmentStatus`, `setAppointmentStatus`, `cancelAppointment`,
-  `completeOwnAppointment`.
+- `apps/mobile/src/appointments/appointmentRepository.ts`: `setOwnAppointmentStatus` (RPC
+  `set_own_appointment_status`, `00024`), `setAppointmentStatus` y `cancelAppointment`. La app ya
+  no usa `complete_own_appointment` (`00023`): `completeOwnAppointment` y `COMPLETABLE_STATUSES` se
+  borraron el 2026-12-15 (tarea 3.12 de la revisión integral).
 - **Fuente única de presentación (F7, 2026-12-15):** `apps/mobile/src/appointments/status.ts`.
   Etiqueta, glifo y tokens de color por valor de dominio (`created`…`cancelled`), más
   `APPOINTMENT_STATUS_ORDER` y `toAppointmentStatus` (valor desconocido → Creado). La usan

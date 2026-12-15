@@ -12,8 +12,7 @@ import {
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
-import { database } from '../database';
-import { AppointmentModel, ServiceModel } from '../database/models';
+import { database, AppointmentModel, ServiceModel } from '../database';
 import { getSupabaseClient } from '../lib/supabase';
 import { setAppointmentServices } from './appointmentServiceRepository';
 
@@ -33,20 +32,6 @@ export type AppointmentFullDraft = {
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-/**
- * Datos que la UI envía para crear o editar un turno. La hora de fin se deriva
- * de la duración del servicio (no se pide al usuario) para respetar el CHECK
- * start<end del servidor y mantener coherencia con la duración real.
- */
-export type AppointmentDraft = {
-  date: string; // "YYYY-MM-DD"
-  startTime: string; // "HH:mm"
-  serviceId: string;
-  workerId: string;
-  clientId: string;
-  notes?: string;
-};
 
 export class AppointmentValidationError extends Error {
   constructor(readonly messages: string[]) {
@@ -111,6 +96,26 @@ function deriveEndTime(startTime: string, durationMinutes: number): string {
   return minutesToTime(end);
 }
 
+/**
+ * Hora de fin a partir de la suma de duraciones de los servicios del turno (30 minutos si no
+ * suman nada, p. ej. servicios borrados). Rechaza si cruza medianoche.
+ */
+async function deriveEndTimeForServices(
+  profile: UserProfile,
+  serviceIds: string[],
+  startTime: string
+): Promise<string> {
+  const services = await getServicesCollection()
+    .query(Q.where('business_id', profile.business_id), Q.where('is_deleted', false))
+    .fetch();
+  const byId = new Map(services.map((s) => [s.id, s]));
+  const totalDuration = serviceIds.reduce(
+    (sum, id) => sum + (byId.get(id)?.durationMinutes ?? 0),
+    0
+  );
+  return deriveEndTime(startTime, totalDuration || 30);
+}
+
 type NormalizedDraft = {
   date: string;
   startTime: string;
@@ -120,60 +125,6 @@ type NormalizedDraft = {
   clientId: string;
   notes?: string;
 };
-
-async function normalizeDraft(
-  profile: UserProfile,
-  draft: AppointmentDraft
-): Promise<NormalizedDraft> {
-  const date = draft.date.trim();
-  const startTime = draft.startTime.trim();
-  const notes = draft.notes?.trim();
-  const errors: string[] = [];
-
-  if (!DATE_PATTERN.test(date)) {
-    errors.push('La fecha debe tener el formato AAAA-MM-DD.');
-  }
-
-  if (!TIME_PATTERN.test(startTime)) {
-    errors.push('La hora de inicio debe tener el formato HH:mm (00:00 a 23:59).');
-  }
-
-  if (!draft.serviceId) {
-    errors.push('Elige un servicio.');
-  }
-
-  if (!draft.workerId) {
-    errors.push('Elige un profesional.');
-  }
-
-  if (!draft.clientId) {
-    errors.push('Elige un cliente.');
-  }
-
-  if (errors.length > 0) {
-    throw new AppointmentValidationError([...new Set(errors)]);
-  }
-
-  const service = await getServicesCollection().find(draft.serviceId);
-
-  if (service.businessId !== profile.business_id || service.isDeleted) {
-    throw new AppointmentValidationError([
-      'El servicio no existe o no pertenece al negocio actual.',
-    ]);
-  }
-
-  const endTime = deriveEndTime(startTime, service.durationMinutes);
-
-  return {
-    date,
-    startTime,
-    endTime,
-    serviceId: draft.serviceId,
-    workerId: draft.workerId,
-    clientId: draft.clientId,
-    notes: notes && notes.length > 0 ? notes : undefined,
-  };
-}
 
 function toOverlapShape(
   record: AppointmentModel
@@ -317,65 +268,6 @@ export async function getAppointment(
   return appointment;
 }
 
-export async function createAppointment(
-  profile: UserProfile,
-  draft: AppointmentDraft
-): Promise<AppointmentModel> {
-  assertCanCreate(profile);
-  const normalized = await normalizeDraft(profile, draft);
-  await assertNoLocalOverlap(profile, normalized);
-  const id = generateUuidV7();
-
-  return database.write(async () =>
-    getAppointmentsCollection().create((appointment) => {
-      // Watermelon debe usar el mismo UUID que PostgreSQL; el alta viaja en `created`.
-      appointment._raw.id = id;
-      appointment.businessId = profile.business_id;
-      appointment.date = normalized.date;
-      appointment.startTime = normalized.startTime;
-      appointment.endTime = normalized.endTime;
-      appointment.status = 'created';
-      appointment.serviceId = normalized.serviceId;
-      appointment.workerId = normalized.workerId;
-      appointment.clientId = normalized.clientId;
-      appointment.notes = normalized.notes;
-      appointment.isDeleted = false;
-      appointment.updatedAt = Date.now();
-      // El servidor reemplaza este valor por su cursor autoritativo en el primer pull.
-      appointment.syncVersion = 0;
-    })
-  );
-}
-
-export async function updateAppointment(
-  profile: UserProfile,
-  appointmentId: string,
-  draft: AppointmentDraft
-): Promise<AppointmentModel> {
-  const appointment = await getAppointment(profile, appointmentId);
-
-  if (!canEditAppointment(profile, toAppointment(appointment))) {
-    throw new Error('Solo la cuenta owner puede editar turnos.');
-  }
-
-  const normalized = await normalizeDraft(profile, draft);
-  await assertNoLocalOverlap(profile, normalized, appointmentId);
-
-  return database.write(async () =>
-    appointment.update((record) => {
-      assertAppointmentBelongsToProfile(record, profile);
-      record.date = normalized.date;
-      record.startTime = normalized.startTime;
-      record.endTime = normalized.endTime;
-      record.serviceId = normalized.serviceId;
-      record.workerId = normalized.workerId;
-      record.clientId = normalized.clientId;
-      record.notes = normalized.notes;
-      record.updatedAt = Date.now();
-    })
-  );
-}
-
 /**
  * Cancelar es una transición de estado (status='cancelled'), NO un soft delete.
  * Conserva el turno visible (tachado) en la agenda y libera el slot en la
@@ -423,15 +315,7 @@ export async function createAppointmentWithServices(
   if (errors.length > 0) throw new AppointmentValidationError([...new Set(errors)]);
 
   // Sumar duraciones de los servicios elegidos.
-  const services = await getServicesCollection()
-    .query(Q.where('business_id', profile.business_id), Q.where('is_deleted', false))
-    .fetch();
-  const byId = new Map(services.map((s) => [s.id, s]));
-  const totalDuration = draft.serviceIds.reduce(
-    (sum, id) => sum + (byId.get(id)?.durationMinutes ?? 0),
-    0
-  );
-  const endTime = deriveEndTime(startTime, totalDuration || 30);
+  const endTime = await deriveEndTimeForServices(profile, draft.serviceIds, startTime);
 
   if (draft.workerId) {
     await assertNoLocalOverlap(
@@ -486,15 +370,7 @@ export async function updateAppointmentWithServices(
 
   const date = draft.date.trim();
   const startTime = draft.startTime.trim();
-  const services = await getServicesCollection()
-    .query(Q.where('business_id', profile.business_id), Q.where('is_deleted', false))
-    .fetch();
-  const byId = new Map(services.map((s) => [s.id, s]));
-  const totalDuration = draft.serviceIds.reduce(
-    (sum, id) => sum + (byId.get(id)?.durationMinutes ?? 0),
-    0
-  );
-  const endTime = deriveEndTime(startTime, totalDuration || 30);
+  const endTime = await deriveEndTimeForServices(profile, draft.serviceIds, startTime);
 
   // Un turno Finalizado, Ausente o Cancelado no ocupa horario (F6): editarlo no compite.
   if (draft.workerId && occupiesSlot(appointment.status)) {

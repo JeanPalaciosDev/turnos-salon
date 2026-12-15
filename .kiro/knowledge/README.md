@@ -12,7 +12,7 @@ en `.kiro/MOCs/` y desde ahí la nota. Cómo escribir notas nuevas: `.kiro/PROTO
 | Archivo | Área | Qué contiene |
 |---|---|---|
 | `gotchas.md` | Transversal | Índice de gotchas por tema, con enlace a la sección de cada nota. |
-| `migrations-catalog.md` | Sync y backend | Las 24 migraciones, una línea cada una, y su estado de aplicación. |
+| `migrations-catalog.md` | Sync y backend | Las migraciones (00001–00028), una línea cada una, y su estado de aplicación. |
 | `sync-schema-pitfalls.md` | Sync y backend | Gate de versión de `sync_pull`, trigger compartido, columnas explícitas de `sync_apply_record`, técnica extraer/inyectar. |
 | `sync-refresh-alternativas.md` | Sync y backend | Cuándo se actualizan los listados desde el servidor y alternativas futuras. |
 | `appointment-statuses.md` | Dominio | Los 6 estados de turno, quién los cambia y dónde viven en el código. |
@@ -23,6 +23,7 @@ en `.kiro/MOCs/` y desde ahí la nota. Cómo escribir notas nuevas: `.kiro/PROTO
 | `local-dev-environment.md` | Entorno | Supabase local, Docker, puertos de Hyper-V, desfase de reloj, Playwright, límites del harness. |
 | `android-device-live-testing.md` | Entorno | Teléfono Android por USB: development build, Metro con `localhost`, `adb reverse`, JSI. |
 | `playwright-review-setup.md` | Entorno | Setup original de revisión con Playwright. |
+| `code-hygiene.md` | Proceso | Errores de las inspecciones del IDE, cómo evitarlos y falsos positivos. |
 
 ## Herramientas derivadas de este knowledge
 

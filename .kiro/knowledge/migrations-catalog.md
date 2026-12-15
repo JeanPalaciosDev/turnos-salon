@@ -40,7 +40,7 @@ desplegada.
 | 00020 | El worker recibe el nombre de los clientes de sus turnos, sin teléfono ni notas | Sí | Ver [[worker-role-scope]] |
 | 00021 | `complete_own_appointment` usa `created → done` (antes `scheduled → completed`, ya inexistentes) | — | |
 | 00022 | RPC `get_worker_link_status` y `unlink_worker` | — | Ver [[worker-link-management]] |
-| 00023 | `complete_own_appointment` acepta `created`, `pending` e `in_progress` | — | Debe coincidir con `COMPLETABLE_STATUSES` de la app |
+| 00023 | `complete_own_appointment` acepta `created`, `pending` e `in_progress` | — | Sin cliente desde el 2026-12-15 (la app usa `set_own_appointment_status`); retirarla es decisión de la Etapa 6 |
 | 00024 | RPC `set_own_appointment_status`: el worker cambia el estado de sus turnos (nunca a `cancelled`) | — | Ver [[appointment-statuses]]. Quedó ejecutable por `anon` hasta `00025` |
 | 00025 | Endurece permisos: `set_own_appointment_status` solo para `authenticated`; revoca `link_worker_profile` | — | Toda RPC nueva lleva `REVOKE ALL ... FROM PUBLIC, anon` + `GRANT EXECUTE ... TO authenticated` |
 | 00026 | `sync_pull`: el incremental del worker borra turnos, líneas y clientes que salen de su alcance (F1/F2) | — | Recreada con extract-and-inject; pull del dueño sin cambios |

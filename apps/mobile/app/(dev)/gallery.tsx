@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { createStyles, useTheme, COLOR_FAMILIES } from '../../src/theme';
@@ -21,9 +21,7 @@ import {
   CurrencySelect,
   DurationField,
   FieldWithSuffix,
-  FormFooter,
   FormGroup,
-  FormHeaderRow,
   FormHint,
   FormInput,
   FormLabel,
@@ -41,9 +39,7 @@ import {
 } from '../../src/components/lists';
 import {
   AppointmentCard,
-  DayPill,
   DaySelectorRow,
-  NowLine,
   WeekEmptyState,
   WeekNav,
 } from '../../src/components/agenda';
@@ -303,7 +299,7 @@ function Section({
   flush = false,
 }: {
   title: string;
-  children: React.ReactNode;
+  children: ReactNode;
   flush?: boolean;
 }) {
   const styles = useStyles();
@@ -315,7 +311,7 @@ function Section({
   );
 }
 
-function Row({ children, wrap = false }: { children: React.ReactNode; wrap?: boolean }) {
+function Row({ children, wrap = false }: { children: ReactNode; wrap?: boolean }) {
   const styles = useStyles();
   return <View style={[styles.row, wrap && styles.rowWrap]}>{children}</View>;
 }

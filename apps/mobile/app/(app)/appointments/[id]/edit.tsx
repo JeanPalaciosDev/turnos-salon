@@ -6,18 +6,14 @@ import { useAuth } from '../../../../src/auth/AuthProvider';
 import {
   AppointmentValidationError,
   AppointmentOverlapError,
-  getAppointment,
   updateAppointmentWithServices,
 } from '../../../../src/appointments/appointmentRepository';
-import { getAppointmentServices } from '../../../../src/appointments/appointmentServiceRepository';
-import { getClient } from '../../../../src/clients/clientRepository';
-import { getWorker } from '../../../../src/workers/workerRepository';
-import { getService } from '../../../../src/services/serviceRepository';
+import { loadAppointmentDetail } from '../../../../src/appointments/appointmentDetail';
 import {
   resetAppointmentDraft,
   useAppointmentDraft,
 } from '../../../../src/appointments/appointmentDraft';
-import { AppScreen } from '../../../../src/components/AppScreen';
+import { AppScreen } from '../../../../src/components';
 import { Button } from '../../../../src/components/atoms';
 import {
   FormFooter,
@@ -45,38 +41,15 @@ export default function AppointmentEditScreen() {
     let alive = true;
     void (async () => {
       try {
-        const appt = await getAppointment(profile, id);
-        const bridge = await getAppointmentServices(profile, id);
-        const serviceNames = await Promise.all(
-          bridge.map(async (row) => {
-            try {
-              return (await getService(profile, row.serviceId)).name;
-            } catch {
-              return 'Servicio';
-            }
-          }),
-        );
-        let clientName = appt.clientId;
-        try {
-          clientName = (await getClient(profile, appt.clientId)).name;
-        } catch {
-          /* */
-        }
-        let workerName = 'Sin asignar';
-        if (appt.workerId) {
-          try {
-            workerName = (await getWorker(profile, appt.workerId)).name;
-          } catch {
-            /* */
-          }
-        }
+        const { appointment: appt, serviceIds, serviceNames, clientName, workerName } =
+          await loadAppointmentDetail(profile, id);
         if (!alive) return;
         resetAppointmentDraft({
           clientId: appt.clientId,
           clientName,
           workerId: appt.workerId,
           workerName,
-          serviceIds: bridge.map((r) => r.serviceId),
+          serviceIds,
           serviceNames,
           date: appt.date,
           time: appt.startTime,

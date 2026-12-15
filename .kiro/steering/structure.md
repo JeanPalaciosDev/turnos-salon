@@ -43,7 +43,8 @@ y confirmarlo. No agregar librerías de estado, UI o data-fetching sin acuerdo p
 
 - `npm run build` — turbo build de todos los paquetes (core/models compilan TS real).
 - `npm run test` — turbo test (Vitest en core).
-- `npm run lint` — turbo lint.
+- `npm run lint` — turbo lint. **Hoy no revisa nada:** ningún paquete define `lint` (ver
+  `.kiro/knowledge/code-hygiene.md`; tarea 7.3 del plan de revisión).
 - En `packages/core`: `npm run test` (o `test:watch`).
 - En `apps/mobile`: `npm run assets:generate` para regenerar iconos/splash.
 

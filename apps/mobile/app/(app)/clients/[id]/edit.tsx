@@ -9,7 +9,7 @@ import {
   getClient,
   updateClient,
 } from '../../../../src/clients/clientRepository';
-import { AppScreen } from '../../../../src/components/AppScreen';
+import { AppScreen } from '../../../../src/components';
 import { Button } from '../../../../src/components/atoms';
 import {
   FormFooter,

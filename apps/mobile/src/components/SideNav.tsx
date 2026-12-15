@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthProvider';
 import { goToSection } from '../navigation/navigate';
 import { navRoutesFor } from '../navigation/routes';
-import { createStyles, useTheme } from '../theme';
-import { NavIcon } from './atoms/NavIcon';
+import { createStyles } from '../theme';
+import { NavIcon } from './atoms';
 
 /**
  * Side nav (§6.3): overlay que cierra al tocar afuera + panel con header

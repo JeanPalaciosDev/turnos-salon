@@ -130,6 +130,7 @@ comparando antes y después.
 Capturas: S25 (dueño) y Xiaomi (trabajador), modo claro, texto normal. Solo hallazgos; no se cambió código.
 
 Prioridad alta:
+
 1. **Estado del turno solo con glifo.** `○` (agendado) y `●` (en curso) se distinguen solo por el relleno y no hay leyenda (`AppointmentCard.tsx`, `DetailStatusBanner.tsx`). Un usuario nuevo no sabe qué significan. Mejora: texto corto ("Agendado", "En curso") junto al glifo.
 2. **Tarjeta del trabajador sin servicio.** Inicio y agenda del trabajador muestran hora y cliente, pero no el servicio ni la duración (el dueño sí los ve). Mejora: añadir servicio y duración.
 3. **"Marcar próximo turno completado" sin confirmación.** Es una acción que cambia datos y no dice qué turno marca. Mejora: confirmar con nombre, hora y servicio.
@@ -138,12 +139,15 @@ Prioridad alta:
 6. **El aviso de sincronización no aparece en inicio ni en agenda.** Son las pantallas donde más importa saber si los datos están al día, y solo se ve en listas. Mejora: mostrar el mismo aviso en inicio y agenda.
 
 Prioridad media:
+
 7. **Saludo inconsistente.** El trabajador ve "¡Hola!" sin nombre; el dueño ve "Hola, Test".
 8. **Flechas de semana pequeñas.** Los ‹ › de la agenda se ven pequeños. El área de toque no está medida; hay que confirmar que llega a 44 pt.
 9. **Texto de ayuda en gris claro** en "Nuevo turno". Contraste no medido.
 10. **Pantalla del trabajador casi vacía** bajo la tarjeta. Sin resumen de la semana ni acceso rápido a la agenda más allá de un enlace pequeño.
 
+
 Limpieza:
+
 - Comentarios obsoletos con emojis en `AppHeader.tsx:14` y `AppScreen.tsx:19`.
 
 No verificado en esta pasada: modo oscuro, texto grande, detalle de turno y panel del dueño en oscuro. Durante la sesión toqué por error un área de la pantalla del Xiaomi que abrió WhatsApp; lo cerré y no quedó nada modificado en ese teléfono.

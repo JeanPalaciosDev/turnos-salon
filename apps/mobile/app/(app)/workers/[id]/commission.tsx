@@ -14,7 +14,7 @@ import {
   setWorkerServiceCommission,
 } from '../../../../src/commissions/workerCommissionRepository';
 import { observeServices } from '../../../../src/services/serviceRepository';
-import type { ServiceModel, WorkerServiceCommissionModel } from '../../../../src/database/models';
+import type { ServiceModel, WorkerServiceCommissionModel } from '../../../../src/database';
 import { useObservable } from '../../../../src/lib/useObservable';
 import {
   BASE_CURRENCY_UNAVAILABLE_MESSAGE,

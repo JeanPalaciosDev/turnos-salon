@@ -381,4 +381,7 @@ Detalle en `specs/deploy-y-mejoras/tasks.md` y skill `turnos-deploy-eas`.
   `00018`–`00024` y F1/F2: lo que ni `tsc` ni Vitest detectan.
 - [ ] 7.2 Tests de los repositorios críticos (turnos, cobros) con un adaptador en memoria.
 - [ ] 7.3 Un comando de verificación único (build + test + tsc) y, si se quiere, CI.
+  Incluir un lint real: hoy `npm run lint` no revisa nada (ningún paquete define `lint`) y tsc no
+  marca imports ni variables sin uso. Opciones: ESLint con flat config en `apps/mobile` o
+  `noUnusedLocals` en tsconfig. Contexto en `.kiro/knowledge/code-hygiene.md`.
 - [ ] 7.4 Mantener índices y catálogo de migraciones al día (`PROTOCOL.md`).

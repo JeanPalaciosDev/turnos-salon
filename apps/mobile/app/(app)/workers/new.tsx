@@ -4,12 +4,12 @@ import { router } from 'expo-router';
 import { hasCountryCode } from '@turnos/core';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
-import { SelectModal, type SelectOption } from '../../../src/components/modals';
+import { SelectModal } from '../../../src/components/modals';
 import {
   WorkerValidationError,
   createWorker,
 } from '../../../src/workers/workerRepository';
-import { AppScreen } from '../../../src/components/AppScreen';
+import { AppScreen } from '../../../src/components';
 import { Button } from '../../../src/components/atoms';
 import {
   FormFooter,
@@ -19,7 +19,8 @@ import {
   FormInput,
   FormLabel,
 } from '../../../src/components/forms';
-import { loadContactOptions, PHONE_WITHOUT_COUNTRY_HINT } from '../../../src/lib/deviceContacts';
+import { PHONE_WITHOUT_COUNTRY_HINT } from '../../../src/lib/deviceContacts';
+import { useContactImport } from '../../../src/lib/useContactImport';
 import { createStyles } from '../../../src/theme';
 
 /**
@@ -33,24 +34,12 @@ export default function WorkerNewScreen() {
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
-  const [contactOptions, setContactOptions] = useState<SelectOption[]>([]);
-  const [contactsOpen, setContactsOpen] = useState(false);
   const styles = useStyles();
 
-  // Lee la agenda y abre el selector: un teléfono por opción, sin duplicados (F12).
-  const onImportContacts = async () => {
-    const options = await loadContactOptions();
-    if (!options) return;
-    setContactOptions(options);
-    setContactsOpen(true);
-  };
-
-  const onPickContact = (value: string) => {
-    const picked = contactOptions.find((o) => o.value === value);
-    if (!picked) return;
-    setName(picked.label);
-    setPhone(picked.subtitle ?? '');
-  };
+  const contacts = useContactImport((pickedName, pickedPhone) => {
+    setName(pickedName);
+    setPhone(pickedPhone);
+  });
 
   const onSave = async () => {
     if (!profile) return;
@@ -78,7 +67,7 @@ export default function WorkerNewScreen() {
     <AppScreen header={false}>
       <FormHeaderRow title="Nuevo trabajador" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.body}>
-        <Button variant="secondary" label="Importar desde contactos" onPress={() => void onImportContacts()} />
+        <Button variant="secondary" label="Importar desde contactos" onPress={() => void contacts.importContacts()} />
 
         <FormGroup>
           <FormLabel label="Nombre" required />
@@ -103,16 +92,7 @@ export default function WorkerNewScreen() {
         ))}
       </ScrollView>
 
-      <SelectModal
-        visible={contactsOpen}
-        title="Elegir contacto"
-        options={contactOptions}
-        searchable
-        searchPlaceholder="Buscar contacto..."
-        selected=""
-        onSelect={onPickContact}
-        onClose={() => setContactsOpen(false)}
-      />
+      <SelectModal {...contacts.modalProps} />
 
       <View style={styles.footerWrap}>
         <FormFooter>

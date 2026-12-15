@@ -4,7 +4,7 @@ import type { AppointmentStatus } from '@turnos/core';
 
 import { APPOINTMENT_STATUS_ORDER, statusColors, statusIcon, statusLabel } from '../../appointments/status';
 import { createStyles, useTheme } from '../../theme';
-import { ModalPanel } from '../modals/ModalPanel';
+import { ModalPanel } from '../modals';
 
 /** Estados elegibles; Cancelado va aparte, separado del resto. */
 const OPTIONS = APPOINTMENT_STATUS_ORDER.filter((s) => s !== 'cancelled');

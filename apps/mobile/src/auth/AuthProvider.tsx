@@ -219,18 +219,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const client = getSupabaseClient();
     const updateAutoRefresh = (nextAppState: AppStateStatus) => {
       if (nextAppState === 'active') {
-        client.auth.startAutoRefresh();
+        void client.auth.startAutoRefresh();
       } else {
-        client.auth.stopAutoRefresh();
+        void client.auth.stopAutoRefresh();
       }
     };
 
-    client.auth.startAutoRefresh();
+    void client.auth.startAutoRefresh();
     const appStateSubscription = AppState.addEventListener('change', updateAutoRefresh);
 
     return () => {
       appStateSubscription.remove();
-      client.auth.stopAutoRefresh();
+      void client.auth.stopAutoRefresh();
     };
   }, []);
 

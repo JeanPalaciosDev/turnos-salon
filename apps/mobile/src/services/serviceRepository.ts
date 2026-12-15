@@ -3,8 +3,7 @@ import { canManageServices, type UserProfile, validateService } from '@turnos/co
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
-import { database } from '../database';
-import { ServiceModel } from '../database/models';
+import { database, ServiceModel } from '../database';
 
 export type ServiceDraft = {
   name: string;

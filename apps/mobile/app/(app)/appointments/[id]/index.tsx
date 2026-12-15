@@ -1,22 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { canViewPayments, sumCollectedByCurrency } from '@turnos/core';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
-import { getAppointment } from '../../../../src/appointments/appointmentRepository';
-import { getAppointmentServices } from '../../../../src/appointments/appointmentServiceRepository';
+import { loadAppointmentDetail } from '../../../../src/appointments/appointmentDetail';
 import { observePaymentsForAppointment, voidPayment } from '../../../../src/appointments/paymentRepository';
-import { getClient } from '../../../../src/clients/clientRepository';
-import { getWorker } from '../../../../src/workers/workerRepository';
-import { getService } from '../../../../src/services/serviceRepository';
 import { useBusinessSettings } from '../../../../src/business/businessSettingsRepository';
-import type { PaymentModel } from '../../../../src/database/models';
+import type { PaymentModel } from '../../../../src/database';
 import { useObservable } from '../../../../src/lib/useObservable';
 import { describeAmounts } from '../../../../src/lib/currencyDisplay';
 import { formatMoney } from '../../../../src/lib/money';
 import { formatIsoDateLong } from '../../../../src/lib/clock';
-import { AppScreen } from '../../../../src/components/AppScreen';
+import { AppScreen } from '../../../../src/components';
 import { Button, IconButton, ServiceTag } from '../../../../src/components/atoms';
 import { DetailRow, DetailStatusBanner, SectionHeading } from '../../../../src/components/detail';
 import { toAppointmentStatus } from '../../../../src/appointments/status';
@@ -72,31 +68,8 @@ export default function AppointmentDetailScreen() {
     let alive = true;
     void (async () => {
       try {
-        const appt = await getAppointment(profile, id);
-        const bridge = await getAppointmentServices(profile, id);
-        const serviceNames = await Promise.all(
-          bridge.map(async (row) => {
-            try {
-              return (await getService(profile, row.serviceId)).name;
-            } catch {
-              return 'Servicio';
-            }
-          }),
-        );
-        let clientName = appt.clientId;
-        try {
-          clientName = (await getClient(profile, appt.clientId)).name;
-        } catch {
-          /* nombre no disponible */
-        }
-        let workerName = 'Sin asignar';
-        if (appt.workerId) {
-          try {
-            workerName = (await getWorker(profile, appt.workerId)).name;
-          } catch {
-            workerName = 'Sin asignar';
-          }
-        }
+        const { appointment: appt, serviceNames, clientName, workerName } =
+          await loadAppointmentDetail(profile, id);
         if (!alive) return;
         setData({
           statusKey: appt.status,

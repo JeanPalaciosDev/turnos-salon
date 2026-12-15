@@ -76,7 +76,7 @@ actualizado: 2026-12-15
 8. **Base64 para SQL y scripts**: en Windows/PowerShell, los backticks y
    dollar-signs de PL/pgSQL corrompen los template literals. Escribir
    archivos grandes vía base64:
-   ```javascript
+   ```powershell
    node -e "const fs=require('fs');const b='...b64...';fs.writeFileSync(path,Buffer.from(b,'base64').toString('utf8'));"
    ```
 
