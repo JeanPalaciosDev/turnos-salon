@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useAuth } from '../../src/auth/AuthProvider';
-import { AppScreen } from '../../src/components/AppScreen';
+import { AppScreen } from '../../src/components';
 import { Button, LinkText } from '../../src/components/atoms';
 import { FormGroup, FormHint, FormInput, FormLabel } from '../../src/components/forms';
 import { BrandBlock } from '../../src/components/detail';

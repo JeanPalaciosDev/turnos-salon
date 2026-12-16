@@ -30,41 +30,13 @@ export {
   type PaletteToken,
 } from './palettes.generated';
 export { getPalette, PALETTES } from './palettes.tinted.generated';
-// Tokens nuevos que NO colisionan con la capa de compat. `spacing` y `radius`
-// nuevos se consumen vía useTheme().spacing / .radius (o import directo de
-// './tokens'), para no chocar con los homónimos deprecados de abajo que las
-// pantallas viejas todavía usan con su forma antigua.
+// `spacing` y `radius` se consumen vía useTheme().spacing / .radius.
 export {
   fontFamily,
   typeScale,
   tabularNums,
   personColors,
   elevation,
-  type SpacingKey,
-  type RadiusKey,
-  type TypeScaleKey,
 } from './tokens';
 
-// --- Capa de compat DEPRECADA (pantallas viejas, se borra en Fase 4) ---
-/** @deprecated Usar useTheme().palette. Solo para pantallas viejas de app/. */
-export * from './colors';
-/** @deprecated Usar los tokens de './tokens'. Solo para pantallas viejas. */
-export * from './spacing';
-/** @deprecated Usar useTheme().typeScale. Solo para pantallas viejas. */
-export * from './typography';
-
-import { colors } from './colors';
-import { radius as legacyRadius, shadow, spacing as legacySpacing } from './spacing';
-import { typography } from './typography';
-
-/** @deprecated Objeto plano no conmutable. Migrar a useTheme() + createStyles(). */
-export const theme = {
-  colors,
-  spacing: legacySpacing,
-  radius: legacyRadius,
-  shadow,
-  typography,
-} as const;
-
-/** @deprecated */
-export type Theme = typeof theme;
+export { fontFamilies } from './typography';

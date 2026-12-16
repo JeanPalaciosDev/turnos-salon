@@ -69,7 +69,7 @@ function parseChanges(value: unknown): SyncChanges {
     }
   }
 
-  return value as SyncChanges;
+  return value;
 }
 
 /**
@@ -167,14 +167,12 @@ export function hasPendingLocalChanges(): Promise<boolean> {
  */
 export function synchronizeWithServer(configuration: SyncConfiguration): Promise<void> {
   if (currentSync) {
-    if (!queuedSync) {
-      queuedSync = currentSync
-        .catch(() => undefined)
-        .then(() => {
-          queuedSync = null;
-          return synchronizeWithServer(configuration);
-        });
-    }
+    queuedSync ??= currentSync
+      .catch(() => undefined)
+      .then(() => {
+        queuedSync = null;
+        return synchronizeWithServer(configuration);
+      });
     return queuedSync;
   }
 

@@ -1,9 +1,8 @@
-import React from 'react';
 import { Text, View } from 'react-native';
 
 import { useAuth } from '../../auth/AuthProvider';
 import { createStyles } from '../../theme';
-import { LinkText } from '../atoms/LinkText';
+import { LinkText } from '../atoms';
 
 /**
  * Franja de una línea arriba de la pantalla cuando la última sincronización falló.

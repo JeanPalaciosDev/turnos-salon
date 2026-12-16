@@ -1,4 +1,3 @@
-import React from 'react';
 import { Dimensions, Modal, Pressable, Text, View } from 'react-native';
 
 import { createStyles, themedShadow } from '../../theme';

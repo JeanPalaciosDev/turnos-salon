@@ -93,11 +93,11 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 
 | Trampa | Dónde |
 |---|---|
-| `npm run lint` no revisa nada (ningún paquete define `lint`) y `tsc` no marca imports ni variables sin uso | [[code-hygiene#Por qué se acumularon]] |
+| Antes de cerrar una tarea: `npm run verify` (build, tests, typecheck y lint con ESLint, knip, jscpd y markdownlint) | [[code-hygiene#Lint del proyecto (desde el 2026-12-15)]] |
+| `--fix` borra `!` sobre valores `any`; tipar `process.env.EXPO_PUBLIC_*` sin copiar `process.env`; RPC con `callRpc<T>()` | [[code-hygiene#Trampas al corregir]] |
 | Al borrar una pantalla o un formulario, sus funciones del repositorio quedan sin llamadas: búscalas y bórralas en el mismo cambio | [[code-hygiene#Funciones exportadas sin uso]] |
 | Lectura o UI repetida en dos pantallas: función en `src/<dominio>/` o hook en `src/lib/`, no copiar | [[code-hygiene#Código duplicado entre pantallas o funciones]] |
 | Promesa disparada sin esperar: `void llamada()` | [[code-hygiene#Promesas ignoradas]] |
 | Acortar imports a un `index.ts` solo si no crea un ciclo (Metro deja `undefined`) | [[code-hygiene#Rutas de import largas]] |
 | Lista numerada pegada a un párrafo y que no empieza en 1: se muestra como texto | [[code-hygiene#Markdown que se ve distinto de lo que se escribió]] |
 | Avisos de ortografía en español, `export default` de rutas y otros falsos positivos del IDE | [[code-hygiene#Falsos positivos (no se corrigen)]] |
-

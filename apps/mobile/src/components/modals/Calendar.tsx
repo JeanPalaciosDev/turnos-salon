@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
-import { Button } from '../atoms';
+import { ConfirmCancelRow } from './ConfirmCancelRow';
 
 interface CalendarProps {
   selected?: Date;
@@ -194,15 +194,7 @@ export function Calendar({
         <Text style={styles.hint}>Los días anteriores a hoy están deshabilitados</Text>
       )}
 
-      {/* Footer */}
-      <View style={styles.footer}>
-        <View style={styles.footerBtn}>
-          <Button variant="secondary" label="Cancelar" onPress={onCancel} />
-        </View>
-        <View style={styles.footerBtn}>
-          <Button variant="primary" label="Confirmar" onPress={onConfirm} />
-        </View>
-      </View>
+      <ConfirmCancelRow onCancel={onCancel} onConfirm={onConfirm} style={styles.footer} />
     </View>
   );
 }
@@ -314,11 +306,6 @@ const useStyles = createStyles((t) => ({
     marginTop: t.spacing.xs,
   },
   footer: {
-    flexDirection: 'row',
-    gap: t.spacing.sm,
     marginTop: t.spacing.md,
-  },
-  footerBtn: {
-    flex: 1,
   },
 }));

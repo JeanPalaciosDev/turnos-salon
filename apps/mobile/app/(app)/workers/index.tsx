@@ -8,21 +8,22 @@ import {
   fetchWorkerLinkStatus,
   type WorkerLinkState,
 } from '../../../src/workers/workerLinkRepository';
-import type { WorkerModel } from '../../../src/database/models';
+import type { WorkerModel } from '../../../src/database';
 import { useObservableLoaded } from '../../../src/lib/useObservable';
-import { SyncNotice } from '../../../src/components/lists';
-import { AppScreen } from '../../../src/components/AppScreen';
-import { FabButton } from '../../../src/components/atoms';
-import { SearchInputBar } from '../../../src/components/forms';
 import {
   FilterBar,
+  ListEmptyState,
   ListItem,
   ListScreenHeader,
   RowActionMenu,
+  SyncNotice,
   type RowAnchor,
 } from '../../../src/components/lists';
+import { AppScreen } from '../../../src/components';
+import { FabButton, NavIcon, type NavIconName } from '../../../src/components/atoms';
+import { SearchInputBar } from '../../../src/components/forms';
+import { matchesSearch } from '../../../src/lib/search';
 import { createStyles, useTheme } from '../../../src/theme';
-import { NavIcon, type NavIconName } from '../../../src/components/atoms';
 
 /** Pantalla 9 — Trabajadores, Lista (§8.5). Conectada a datos reales. */
 export default function WorkersListScreen() {
@@ -63,8 +64,7 @@ export default function WorkersListScreen() {
         : filter === 'Inactivos'
           ? workers.filter((w) => !w.isActive)
           : workers;
-    const term = normalizeText(query.trim());
-    return term ? byStatus.filter((w) => normalizeText(w.name).includes(term)) : byStatus;
+    return byStatus.filter((w) => matchesSearch(w.name, query));
   }, [workers, filter, query]);
 
   return (
@@ -88,19 +88,17 @@ export default function WorkersListScreen() {
           <LegendItem icon="unlink-outline" color={palette.textMuted} label="Sin vincular" />
         </View>
         {!workersLoaded ? null : workers.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>Aún no tienes trabajadores. Agrega el primero con +.</Text>
-          </View>
+          <ListEmptyState text="Aún no tienes trabajadores. Agrega el primero con +." />
         ) : visible.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>
-              {query.trim()
+          <ListEmptyState
+            text={
+              query.trim()
                 ? 'Ningún trabajador coincide con la búsqueda.'
                 : filter === 'Activos'
                   ? 'No hay trabajadores activos.'
-                  : 'No hay trabajadores inactivos.'}
-            </Text>
-          </View>
+                  : 'No hay trabajadores inactivos.'
+            }
+          />
         ) : (
           visible.map((w) => {
             const link = links[w.id];
@@ -190,15 +188,4 @@ const useStyles = createStyles((t) => ({
     fontFamily: t.typeScale.small.fontFamily,
     color: t.palette.textSecondary,
   },
-  empty: { padding: t.spacing.xxl, alignItems: 'center' },
-  emptyText: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textMuted,
-    textAlign: 'center',
-  },
 }));
-
-// Búsqueda sin tildes ni mayúsculas.
-const normalizeText = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

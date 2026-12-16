@@ -1,4 +1,4 @@
-import React from 'react';
+import { type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
@@ -9,7 +9,7 @@ interface DetailRowProps {
   /** Renderiza el valor en textMuted en vez de textPrimary. */
   muted?: boolean;
   /** Contenido libre debajo del label (chips, tags, etc.). */
-  children?: React.ReactNode;
+  children?: ReactNode;
 }
 
 export function DetailRow({ label, value, muted = false, children }: DetailRowProps) {

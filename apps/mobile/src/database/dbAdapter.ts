@@ -1,5 +1,4 @@
-import type { DatabaseAdapter } from '@nozbe/watermelondb';
-import type { AppSchema } from '@nozbe/watermelondb';
+import type { DatabaseAdapter, AppSchema } from '@nozbe/watermelondb';
 import type { SchemaMigrations } from '@nozbe/watermelondb/Schema/migrations';
 
 /**

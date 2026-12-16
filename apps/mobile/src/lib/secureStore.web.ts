@@ -16,16 +16,18 @@ function hasLocalStorage(): boolean {
 }
 
 export const secureStore: SecureKeyValueStore = {
-  getItem: async (key) => {
-    if (hasLocalStorage()) return window.localStorage.getItem(key);
-    return memoryFallback.get(key) ?? null;
-  },
-  setItem: async (key, value) => {
+  getItem: (key) =>
+    Promise.resolve(
+      hasLocalStorage() ? window.localStorage.getItem(key) : (memoryFallback.get(key) ?? null)
+    ),
+  setItem: (key, value) => {
     if (hasLocalStorage()) window.localStorage.setItem(key, value);
     else memoryFallback.set(key, value);
+    return Promise.resolve();
   },
-  removeItem: async (key) => {
+  removeItem: (key) => {
     if (hasLocalStorage()) window.localStorage.removeItem(key);
     else memoryFallback.delete(key);
+    return Promise.resolve();
   },
 };

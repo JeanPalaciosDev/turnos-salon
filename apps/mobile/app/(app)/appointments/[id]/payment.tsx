@@ -1,24 +1,18 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
-import {
-  PaymentValidationError,
-  recordPayment,
-  type PaymentMethod,
-} from '../../../../src/appointments/paymentRepository';
+import { recordPayment, type PaymentMethod } from '../../../../src/appointments/paymentRepository';
 import { useBusinessSettings } from '../../../../src/business/businessSettingsRepository';
 import { BASE_CURRENCY_UNAVAILABLE_MESSAGE } from '../../../../src/services/serviceRepository';
-import { AppScreen } from '../../../../src/components';
-import { Button, Chip } from '../../../../src/components/atoms';
+import { Chip } from '../../../../src/components/atoms';
 import {
   FieldWithSuffix,
-  FormFooter,
   FormGroup,
-  FormHeaderRow,
   FormHint,
   FormLabel,
+  FormScreen,
   FormSelect,
 } from '../../../../src/components/forms';
 import { SelectModal } from '../../../../src/components/modals';
@@ -28,6 +22,7 @@ import {
 } from '../../../../src/components/modals/currencyOptions';
 import { createStyles } from '../../../../src/theme';
 import { parseMoneyInput } from '../../../../src/lib/money';
+import { useFormSubmit } from '../../../../src/lib/useFormSubmit';
 
 const METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'cash', label: 'Efectivo' },
@@ -35,11 +30,6 @@ const METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'transfer', label: 'Transferencia' },
   { value: 'other', label: 'Otro' },
 ];
-
-/** Convierte "45,00" o "45.00" a enteros de la unidad mínima (4500). */
-function parseAmountToMinorUnits(input: string): number {
-  return parseMoneyInput(input);
-}
 
 /** Pantalla modal — Registrar cobro de un turno. Solo owner (lo revalida el repositorio). */
 export default function RecordPaymentScreen() {
@@ -52,117 +42,96 @@ export default function RecordPaymentScreen() {
   const [pickedCurrency, setCurrency] = useState<string | null>(null);
   const currency = pickedCurrency ?? baseCurrency ?? '';
   const [currencyOpen, setCurrencyOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState<string[]>([]);
+  const { busy, errors, submit } = useFormSubmit('No se pudo registrar el cobro.');
   const styles = useStyles();
 
   const differsFromBase =
     baseCurrency !== null && currency.trim().toUpperCase() !== baseCurrency.trim().toUpperCase();
 
-  const onSave = async () => {
-    if (!profile || !id || !baseCurrency) return;
-    setBusy(true);
-    setErrors([]);
-    try {
+  const onSave = () =>
+    submit(async () => {
+      if (!profile || !id || !baseCurrency) return;
+      // "45,00" o "45.00" → enteros de la unidad mínima (4500).
       await recordPayment(profile, {
         appointmentId: id,
-        amount: parseAmountToMinorUnits(amount),
+        amount: parseMoneyInput(amount),
         currency,
         method,
       });
       void syncNow();
       router.back();
-    } catch (e) {
-      if (e instanceof PaymentValidationError) setErrors(e.messages);
-      else setErrors([e instanceof Error ? e.message : 'No se pudo registrar el cobro.']);
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
 
   return (
-    <AppScreen header={false}>
-      <FormHeaderRow title="Registrar cobro" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={styles.body}>
-        <FormGroup>
-          <FormLabel label="Monto" required />
-          <FieldWithSuffix
-            value={amount}
-            onChangeText={setAmount}
-            suffix={currency}
-            placeholder="0,00"
-            keyboardType="decimal-pad"
-          />
-        </FormGroup>
+    <FormScreen
+      title="Registrar cobro"
+      errors={errors}
+      submitLabel="Registrar cobro"
+      busy={busy}
+      onSubmit={onSave}
+      submitDisabled={!profile || !baseCurrency}
+      overlay={
+        <SelectModal
+          visible={currencyOpen}
+          title="Moneda del cobro"
+          options={CURRENCY_OPTIONS}
+          searchable
+          searchPlaceholder="Buscar moneda..."
+          selected={currency}
+          onSelect={setCurrency}
+          onClose={() => setCurrencyOpen(false)}
+        />
+      }
+    >
+      <FormGroup>
+        <FormLabel label="Monto" required />
+        <FieldWithSuffix
+          value={amount}
+          onChangeText={setAmount}
+          suffix={currency}
+          placeholder="0,00"
+          keyboardType="decimal-pad"
+        />
+      </FormGroup>
 
-        <FormGroup>
-          <FormLabel label="Método" />
-          <View style={styles.methods}>
-            {METHODS.map((m) => (
-              <Chip
-                key={m.value}
-                label={m.label}
-                selected={method === m.value}
-                onPress={() => setMethod(m.value)}
-              />
-            ))}
-          </View>
-        </FormGroup>
+      <FormGroup>
+        <FormLabel label="Método" />
+        <View style={styles.methods}>
+          {METHODS.map((m) => (
+            <Chip
+              key={m.value}
+              label={m.label}
+              selected={method === m.value}
+              onPress={() => setMethod(m.value)}
+            />
+          ))}
+        </View>
+      </FormGroup>
 
-        <FormGroup>
-          <FormLabel label="Moneda" />
-          <FormSelect
-            value={currencyDisplay(currency)}
-            placeholder="Elegir moneda"
-            onPress={() => setCurrencyOpen(true)}
-          />
-          {baseCurrency ? (
-            <FormHint text={`Moneda base del negocio: ${baseCurrency}`} />
-          ) : (
-            <FormHint text={BASE_CURRENCY_UNAVAILABLE_MESSAGE} variant="error" />
-          )}
-        </FormGroup>
+      <FormGroup>
+        <FormLabel label="Moneda" />
+        <FormSelect
+          value={currencyDisplay(currency)}
+          placeholder="Elegir moneda"
+          onPress={() => setCurrencyOpen(true)}
+        />
+        {baseCurrency ? (
+          <FormHint text={`Moneda base del negocio: ${baseCurrency}`} />
+        ) : (
+          <FormHint text={BASE_CURRENCY_UNAVAILABLE_MESSAGE} variant="error" />
+        )}
+      </FormGroup>
 
-        {differsFromBase ? (
-          // F9: el cobro se guarda en la moneda en que se hizo; la conversión es solo visual.
-          <FormHint
-            text={`Se guarda en ${currency.toUpperCase()}. El total en ${baseCurrency} se calcula con las tasas de Ajustes.`}
-          />
-        ) : null}
-
-        {errors.map((msg) => (
-          <FormHint key={msg} text={msg} variant="error" />
-        ))}
-      </ScrollView>
-
-      <View style={styles.footerWrap}>
-        <FormFooter>
-          <Button
-            variant="primary"
-            label={busy ? 'Guardando…' : 'Registrar cobro'}
-            onPress={() => void onSave()}
-            disabled={busy || !profile || !baseCurrency}
-          />
-          <Button variant="secondary" label="Cancelar" onPress={() => router.back()} />
-        </FormFooter>
-      </View>
-
-      <SelectModal
-        visible={currencyOpen}
-        title="Moneda del cobro"
-        options={CURRENCY_OPTIONS}
-        searchable
-        searchPlaceholder="Buscar moneda..."
-        selected={currency}
-        onSelect={setCurrency}
-        onClose={() => setCurrencyOpen(false)}
-      />
-    </AppScreen>
+      {differsFromBase ? (
+        // F9: el cobro se guarda en la moneda en que se hizo; la conversión es solo visual.
+        <FormHint
+          text={`Se guarda en ${currency.toUpperCase()}. El total en ${baseCurrency} se calcula con las tasas de Ajustes.`}
+        />
+      ) : null}
+    </FormScreen>
   );
 }
 
 const useStyles = createStyles((t) => ({
-  body: { padding: t.spacing.xl, gap: t.spacing.xs },
   methods: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
-  footerWrap: { paddingBottom: t.spacing.lg },
 }));

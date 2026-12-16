@@ -1,5 +1,4 @@
-import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import { createStyles } from '../../theme';
 import { Avatar } from '../atoms';

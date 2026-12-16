@@ -3,8 +3,8 @@ import { canManageClients, type UserProfile, validateClient } from '@turnos/core
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
-import { database } from '../database';
-import { ClientModel } from '../database/models';
+import { database, type ClientModel } from '../database';
+import { ValidationError } from '../lib/errors';
 
 export type ClientDraft = {
   name: string;
@@ -14,9 +14,9 @@ export type ClientDraft = {
   lastVisit?: string;
 };
 
-export class ClientValidationError extends Error {
-  constructor(readonly messages: string[]) {
-    super(messages.join('\n'));
+export class ClientValidationError extends ValidationError {
+  constructor(messages: string[]) {
+    super(messages);
     this.name = 'ClientValidationError';
   }
 }
@@ -82,20 +82,6 @@ export function observeClients(profile: UserProfile) {
       Q.sortBy('name', Q.asc)
     )
     .observe();
-}
-
-/**
- * Filtra LOCALMENTE por nombre (R7.1). No consulta el remoto: recibe la lista ya
- * observada y devuelve las coincidencias por substring, sin distinguir mayúsculas.
- */
-export function filterClientsByName(clients: ClientModel[], term: string): ClientModel[] {
-  const normalized = term.trim().toLowerCase();
-
-  if (normalized.length === 0) {
-    return clients;
-  }
-
-  return clients.filter((client) => client.name.toLowerCase().includes(normalized));
 }
 
 export async function getClient(profile: UserProfile, clientId: string): Promise<ClientModel> {

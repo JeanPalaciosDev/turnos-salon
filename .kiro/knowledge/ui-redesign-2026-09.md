@@ -69,9 +69,9 @@ pasos), `detail/` (DetailRow, DetailStatusBanner, BrandBlock, SectionHeading, Ho
 El chrome (AppScreen, AppHeader, ThemePanel, SideNav) y `src/navigation/routes.ts` se hicieron en
 la Fase 2.
 
-Gotcha recurrente: `tabularNums` del tema tiene tipo `{ fontVariant: readonly ['tabular-nums'] }`;
-TS lo rechaza en `style` de `<Text>` por el array readonly. Patrón establecido: `tabularNums as any`
-con `eslint-disable-next-line`.
+Gotcha resuelto (2026-12-15): `tabularNums` tenía tipo `{ fontVariant: readonly ['tabular-nums'] }` y
+TS lo rechazaba en `style` de `<Text>`, así que se usaba `tabularNums as any`. Ahora está tipado
+como `Pick<TextStyle, 'fontVariant'>` en `theme/tokens.ts` y se pasa directo, sin cast.
 
 ## 27 rutas (Fase 4) — `app/`
 
@@ -132,6 +132,7 @@ a datos reales y se hizo la app usable en web y móvil con el mismo código.
 
 Fronteras de plataforma que Metro resuelve por extensión (`.native.ts`/`.web.ts`), SIN tocar el
 bundle nativo:
+
 - `src/database/dbAdapter.{native,web}.ts` — SQLiteAdapter (JSI) ↔ LokiJSAdapter (IndexedDB).
 - `src/lib/secureStore.{native,web}.ts` — expo-secure-store ↔ localStorage.
 - Contratos `dbAdapter.ts`/`secureStore.ts` con `export declare const` (para que tsc resuelva el
@@ -190,18 +191,20 @@ el config global (requiere reiniciar el gateway) para poder registrar knowledge 
 ## Sesión 2026-09-22 (tarde) — Supabase local, fixes de web, entorno de browser
 
 ### Supabase LOCAL aplicado y verde
+
 - `npx supabase start` (Docker) + `npx supabase db reset` aplicaron las 11 migraciones
   (00001–00011) SIN error, incluidas 00010 y 00011. Esto VALIDA el SQL contra Postgres 15 real.
 - Edge Functions locales sirviéndose (`npx supabase functions serve sync`): sync, invite-worker,
-  validate-slot. Project URL local: http://127.0.0.1:54321. CLI Supabase 2.115.0 vía `npx supabase`
+  validate-slot. Project URL local: <http://127.0.0.1:54321>. CLI Supabase 2.115.0 vía `npx supabase`
   (no global). NO linkeado a proyecto remoto.
-- `apps/mobile/.env.local` debe apuntar a la local: EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+- `apps/mobile/.env.local` debe apuntar a la local: EXPO_PUBLIC_SUPABASE_URL=<http://127.0.0.1:54321>
   y EXPO_PUBLIC_SUPABASE_ANON_KEY=<Publishable key `sb_publishable_...` que imprime supabase start>
-  (el CLI nuevo usa sb_publishable_/sb_secret_ en vez de JWT anon/service_role). Reiniciar Metro con
+  (el CLI nuevo usa sb_publishable_/sb_secret_en vez de JWT anon/service_role). Reiniciar Metro con
   `npx expo start --web -c` tras cambiar env. Confirmación de email en local va a Mailpit
-  (http://127.0.0.1:54324) o desactivar con [auth.email] enable_confirmations=false en config.toml.
+  (<http://127.0.0.1:54324>) o desactivar con [auth.email] enable_confirmations=false en config.toml.
 
 ### FIX importante: doble modal rompía los buscadores en web
+
 - Síntoma: /appointments/pick-client no abría en web; warning aria-hidden (foco retenido bajo un
   ancestro aria-hidden). Causa raíz: las rutas pick-* ya se presentan como modal por Expo Router
   (presentation:'modal'), pero ModalPanel las envolvía ADEMÁS en un <Modal> de react-native-web →
@@ -214,12 +217,14 @@ el config global (requiere reiniciar el gateway) para poder registrar knowledge 
   Expo Router; usar overlay con Views.
 
 ### Selectores en el bootstrap
+
 - Moneda base y Zona horaria del alta de negocio (app/(auth)/bootstrap.tsx) pasaron de FormInput
   a FormSelect + un componente nuevo reutilizable src/components/modals/SelectModal.tsx (single
   select desde una lista de opciones, sobre ModalPanel). Opciones curadas de moneda (ARS/USD/UYU/
   BRL/CLP/EUR) y zona horaria (Buenos Aires/Montevideo/Santiago/São Paulo/México/Bogotá/Madrid).
 
 ### Entorno de browser (limitación conocida)
+
 - Revisar la web local con el agente es problemático en esta PC: la herramienta `browser` del
   dashboard rechaza localhost; playwright-cli está pero NO puede descargar Chromium (cdn.playwright.dev
   y azureedge dan timeout aun con 3000s); el attach a Chrome (extensión de Playwright instalada)
@@ -232,6 +237,7 @@ el config global (requiere reiniciar el gateway) para poder registrar knowledge 
 ## Sesión 2026-09-22 (noche) — smoke test web contra Supabase local + 2 fixes
 
 ### El túnel exp.direct SÍ funciona con la herramienta `browser` del dashboard
+
 - Jean levantó `npx expo start --tunnel` y pasó la URL. El deep-link que da Expo es
   `exp+turnos-salon://expo-development-client/?url=https%3A%2F%2F<slug>.exp.direct` (para dev
   client móvil); la URL WEB usable es la parte des-escapada: `https://<slug>.exp.direct`.
@@ -244,10 +250,12 @@ el config global (requiere reiniciar el gateway) para poder registrar knowledge 
   archivo al agente). La navegación y el estado de la DB sí se verifican por URL + consola.
 
 ### Smoke test ejecutado (flujo real contra Supabase local, LokiJS en IndexedDB)
+
 Verificado end-to-end en web, SIN errores de consola (solo warnings inofensivos: `shadow*`
 deprecado en RN-web, fuente Fraunces lenta por túnel):
+
 - **Splash → /login**: status signed-out enruta bien. LokiJS inicializó IndexedDB + schema OK.
-- **Registro** (test-web-1@salon.local): signup con enable_confirmations=false autenticó de
+- **Registro** (<test-web-1@salon.local>): signup con enable_confirmations=false autenticó de
   inmediato → **/bootstrap** (sin pasar por Mailpit, como se esperaba).
 - **Bootstrap** ("Salón Web Test", ARS, Buenos Aires) → RPC bootstrap_owner_business OK →
   **/owner**. Los selectores de moneda/zona horaria funcionan.
@@ -260,6 +268,7 @@ deprecado en RN-web, fuente Fraunces lenta por túnel):
   ahora muestra 1 fila con su ✎ (lista reactiva picó el cambio). createService + syncNow OK.
 
 ### BUG 1 (arreglado): los enlaces del side nav NO navegaban en web
+
 - Síntoma: tocar cualquier enlace del SideNav (probado con "Trabajadores") no navegaba y el panel
   quedaba abierto; la URL seguía en /services tras 2 clics.
 - Causa raíz: en `src/components/SideNav.tsx`, `go()` llamaba `onClose()` ANTES de
@@ -272,6 +281,7 @@ deprecado en RN-web, fuente Fraunces lenta por túnel):
   confirmar que los 7 enlaces navegan y cierran el panel.
 
 ### BUG 2 (arreglado): la moneda del servicio no coincidía con la del negocio
+
 - Síntoma (lo notó Jean): el negocio se creó con ARS pero el servicio guardó/mostró USD.
 - Causa raíz: `app/(app)/services/new.tsx` tenía `useState('USD')` hardcodeado para la moneda,
   ignorando la moneda base del negocio. (El `UserProfile` de useAuth NO trae la moneda — solo
@@ -287,6 +297,7 @@ deprecado en RN-web, fuente Fraunces lenta por túnel):
   CurrencySelect como se hizo en el bootstrap. Por ahora hereda la del negocio, que es lo correcto.
 
 ### Estado al cerrar (2026-09-22 noche)
+
 - 3 archivos editados, tsc `--noEmit` VERDE (exit 0), SIN commits: `src/components/SideNav.tsx`
   (bug 1), `app/(app)/services/new.tsx` (bug 2, +useEffect +import). build+43 tests seguían
   verdes al inicio de la sesión (no se re-corrieron tras los edits de UI, pero no tocan core/models).
@@ -295,6 +306,7 @@ deprecado en RN-web, fuente Fraunces lenta por túnel):
   crear servicio confirmados). Supabase local corriendo en Docker.
 
 ### PENDIENTE para mañana (orden sugerido)
+
 1. Reabrir túnel (`npx expo start --tunnel`), pasar URL, y **verificar los 2 fixes en web**:
    (a) los 7 enlaces del side nav navegan y cierran el panel; (b) crear un servicio nuevo muestra
    ARS (la moneda del negocio) en el sufijo del precio.

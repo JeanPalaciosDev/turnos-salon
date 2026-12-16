@@ -1,0 +1,55 @@
+// knip: archivos, exports y dependencias sin uso en todo el monorepo (lo que ESLint no ve porque
+// revisa archivo por archivo). Corre dentro de `npm run lint`. Contexto en
+// .kiro/knowledge/code-hygiene.md.
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  // Un export que solo se usa en su propio archivo (p. ej. un tipo de una firma) no es un error.
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.{mjs,cjs}"],
+      "project": ["scripts/**/*.{mjs,cjs}"]
+    },
+    "apps/mobile": {
+      "entry": [
+        // Variantes por plataforma: Metro elige .native/.web al resolver, knip no.
+        "src/**/*.{native,web,ios,android}.{ts,tsx}",
+        // Plugin de config referenciado desde app.json.
+        "plugins/*.js",
+        // Scripts de mantenimiento que se corren a mano (npm run theme:*, assets:*, etc.).
+        "scripts/*.{mjs,cjs}"
+      ],
+      "project": ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}", "scripts/**", "plugins/**"],
+      // Archivos generados por scripts/: se regeneran completos.
+      "ignore": ["src/theme/*.generated.ts"],
+      "ignoreDependencies": [
+        // Expo web los carga sin import explícito (web.bundler = metro).
+        "react-dom",
+        "react-native-web",
+        // Adaptador web de WatermelonDB (@nozbe/watermelondb/adapters/lokijs) lo requiere.
+        "lokijs",
+        // Requerido por Metro/Babel de Expo.
+        "@babel/core",
+        // knip los infiere de claves de app.json; instalar expo-updates es la decisión de OTA
+        // pendiente de la Etapa 6 (skill turnos-deploy-eas).
+        "expo-updates",
+        "expo-system-ui",
+        // Los trae expo y @nozbe/watermelondb; se usan en plugins/ y en src/lib/useObservable.ts.
+        "@expo/config-plugins",
+        "rxjs"
+      ],
+      "ignoreUnresolved": ["babel-preset-expo"]
+    },
+    "packages/core": {
+      "project": ["src/**/*.ts"]
+    },
+    "packages/models": {
+      "project": ["src/**/*.ts"]
+    },
+    // Edge Functions: corren en Deno con imports por URL y se despliegan aparte.
+    "backend/supabase": {
+      "entry": [],
+      "project": []
+    }
+  }
+}

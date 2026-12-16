@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import type { UserProfile } from '@turnos/core';
 
@@ -17,8 +17,9 @@ import { CURRENCY_OPTIONS } from './modals/currencyOptions';
 type RateRow = { currency: string; value: string };
 
 function rowsFrom(settings: BusinessSettings | null): RateRow[] {
-  const saved = settings?.exchangeRates;
-  if (!saved || !settings || saved.base !== settings.baseCurrency) return [];
+  if (!settings?.exchangeRates) return [];
+  const saved = settings.exchangeRates;
+  if (saved.base !== settings.baseCurrency) return [];
   return Object.entries(saved.rates)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([currency, micro]) => ({ currency, value: formatRate(micro) }));

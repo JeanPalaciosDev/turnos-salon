@@ -55,6 +55,7 @@ FROM jsonb_to_record(p_record) AS source(...)` y otra para el `UPDATE`, con los 
 de columna escritos a mano.
 
 Consecuencias:
+
 - Agregar una **columna sincronizada** a una tabla existente obliga a editar su rama,
   además del schema local. Si no, el dato nunca sube.
 - Agregar una **tabla sincronizada** obliga a tocar: la tabla + trigger + RLS, las

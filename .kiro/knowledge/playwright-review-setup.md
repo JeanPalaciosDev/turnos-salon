@@ -30,15 +30,19 @@ actualizado: 2026-12-15
 ## Cómo lanzar una revisión
 
 1. **Levantar Supabase local** (el usuario lo hace, no el agente):
+
    ```powershell
    cd D:\Work\turnos-salon\backend\supabase
    npx supabase start
    ```
+
 2. **Levantar Expo web** (el usuario lo hace):
+
    ```powershell
    cd D:\Work\turnos-salon\apps\mobile
    npx expo start --web
    ```
+
    Anotar el puerto que usa (puede no ser 8081).
 3. **Correr Playwright** desde el agente:
    - Usar `chromium.launch({ executablePath: CHROME, headless: false })`.
@@ -49,6 +53,7 @@ actualizado: 2026-12-15
 
 1. **No `fill()` directo en React Native Web**: los `TextInput` de RN en web
    no actualizan el state con `fill()` de Playwright. Usar:
+
    ```javascript
    async function fillInput(page, locator, value) {
      await locator.click();
@@ -56,6 +61,7 @@ actualizado: 2026-12-15
      await locator.type(value, { delay: 30 });
    }
    ```
+
 2. **No `getByPlaceholder()` con caracteres especiales**: los placeholders
    tienen tildes (`Martina Ríos`, no `Rios`). Preferir locator por index:
    `p.locator('input').nth(0)`.
@@ -76,6 +82,7 @@ actualizado: 2026-12-15
 8. **Base64 para SQL y scripts**: en Windows/PowerShell, los backticks y
    dollar-signs de PL/pgSQL corrompen los template literals. Escribir
    archivos grandes vía base64:
+
    ```powershell
    node -e "const fs=require('fs');const b='...b64...';fs.writeFileSync(path,Buffer.from(b,'base64').toString('utf8'));"
    ```
@@ -92,6 +99,7 @@ npx supabase db query "SELECT ... FROM ..."
 ```
 
 Ejemplos:
+
 - Owner más reciente: `SELECT email FROM user_profiles WHERE role='owner' ORDER BY updated_at DESC LIMIT 1`
 - Workers: `SELECT id, name FROM workers WHERE is_deleted=false`
 - Invite codes: `SELECT * FROM worker_invite_codes WHERE is_used=false`

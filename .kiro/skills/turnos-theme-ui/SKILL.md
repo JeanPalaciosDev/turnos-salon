@@ -51,6 +51,7 @@ statusActiveBorder/Bg statusDoneBorder/Bg statusCancelledBorder/Bg statusNoshowB
 Overlay/sombra: `overlayModal shadowColor`.
 
 Hay 14 paletas (7 colores x 2 modos) en dos archivos AUTO-GENERADOS (no editar a mano):
+
 - `apps/mobile/src/theme/palettes.generated.ts`: base del diseño (de `extract-palettes.mjs`;
   el HTML de diseño ya no está en el repo, así que este archivo es la fuente).
 - `apps/mobile/src/theme/palettes.tinted.generated.ts`: la que USA la app. La genera
@@ -80,9 +81,8 @@ siguen el modo/paleta (`app/_layout.tsx`, `ThemedRoot`).
 
 ## Gotchas confirmados
 
-- `t.tabularNums` tiene tipo `{ fontVariant: readonly ['tabular-nums'] }` y TS lo rechaza en
-  `style` de `<Text>` por el array readonly. Patron establecido:
-  `style={[styles.x, t.tabularNums as any]}` con `// eslint-disable-next-line @typescript-eslint/no-explicit-any`.
+- `t.tabularNums` está tipado como `Pick<TextStyle, 'fontVariant'>`: se pasa directo,
+  `style={[styles.x, t.tabularNums]}`, sin `as any`.
 - En RN + web NO envolver en `<Modal>` de react-native una pantalla que YA es ruta modal de
   Expo Router (`presentation: 'modal'`): produce doble modal y conflicto de foco/aria-hidden.
   Usar `ModalPanel` (overlay + panel con Views), que ya resuelve esto.

@@ -1,10 +1,10 @@
-import React from 'react';
+import { type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { createStyles } from '../../theme';
 
 interface FormGroupProps {
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 export function FormGroup({ children }: FormGroupProps) {

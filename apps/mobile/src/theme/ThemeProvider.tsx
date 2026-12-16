@@ -1,12 +1,4 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { secureStore } from '../lib/secureStore';
 
@@ -90,7 +82,7 @@ export function ThemeProvider({
   initialColor = DEFAULT_COLOR,
   initialMode = DEFAULT_MODE,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   initialColor?: PaletteColor;
   initialMode?: PaletteMode;
 }) {

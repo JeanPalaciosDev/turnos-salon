@@ -3,8 +3,8 @@ import { canManageWorkers, type UserProfile, validateWorker } from '@turnos/core
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
-import { database } from '../database';
-import { WorkerModel } from '../database/models';
+import { database, type WorkerModel } from '../database';
+import { ValidationError } from '../lib/errors';
 
 export type CommissionType = 'percentage' | 'fixed_per_service';
 
@@ -21,9 +21,9 @@ export type WorkerDraft = {
   phone?: string;
 };
 
-export class WorkerValidationError extends Error {
-  constructor(readonly messages: string[]) {
-    super(messages.join('\n'));
+export class WorkerValidationError extends ValidationError {
+  constructor(messages: string[]) {
+    super(messages);
     this.name = 'WorkerValidationError';
   }
 }
@@ -102,12 +102,6 @@ function assignEditableFields(worker: WorkerModel, draft: WorkerDraft): void {
  * nombre. El owner ve ambos estados; la UI filtra por is_active. El aislamiento por
  * business_id vive en la query y en el assert de pertenencia.
  */
-/** Observa solo el propio registro de trabajador (el trabajador sí lo recibe en el pull). */
-export function observeOwnWorker(profile: UserProfile) {
-  return getWorkersCollection()
-    .query(Q.where('id', profile.worker_id ?? ''), Q.where('is_deleted', false))
-    .observe();
-}
 
 export function observeWorkers(profile: UserProfile) {
   assertCanManageWorkers(profile);

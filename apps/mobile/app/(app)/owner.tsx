@@ -8,14 +8,14 @@ import {
   observeAppointmentsForDay,
   observeUpcomingAppointments,
 } from '../../src/appointments/appointmentRepository';
-import type { AppointmentModel } from '../../src/database/models';
+import type { AppointmentModel } from '../../src/database';
 import { useObservable } from '../../src/lib/useObservable';
 import { useBusinessTimezone, useCommissionsEnabled } from '../../src/lib/businessConfig';
 import { nowHm, todayIso as todayIsoInZone } from '../../src/lib/clock';
-import { AppScreen } from '../../src/components/AppScreen';
+import { AppScreen } from '../../src/components';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
 import { StatCard, SyncNotice } from '../../src/components/lists';
-import { NavIcon, type NavIconName } from '../../src/components/atoms/NavIcon';
+import { NavIcon, type NavIconName } from '../../src/components/atoms';
 import { createStyles } from '../../src/theme';
 
 function formatTodayDate(timeZone?: string): string {
@@ -115,7 +115,7 @@ function QuickLinks({ links }: { links: QuickLink[] }) {
       {links.map((item) => (
         <Pressable
           key={item.href}
-          onPress={() => router.push(item.href as never)}
+          onPress={() => router.push(item.href)}
           style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
           accessibilityRole="button"
         >

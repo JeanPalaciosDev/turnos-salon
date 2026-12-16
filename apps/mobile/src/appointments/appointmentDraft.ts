@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { AppointmentFullDraft } from './appointmentRepository';
 
 /**
  * Store del BORRADOR de turno en curso, compartido entre la pantalla de
@@ -55,4 +56,15 @@ export function useAppointmentDraft(): AppointmentDraftState {
     };
   }, []);
   return state;
+}
+
+/** Convierte el borrador al formato del repositorio (los campos faltantes los rechaza la validación). */
+export function draftToAppointment(draft: AppointmentDraftState): AppointmentFullDraft {
+  return {
+    date: draft.date ?? '',
+    startTime: draft.time ?? '',
+    serviceIds: draft.serviceIds,
+    workerId: draft.workerId,
+    clientId: draft.clientId ?? '',
+  };
 }

@@ -1,6 +1,6 @@
 import { canManageWorkers, type UserProfile } from '@turnos/core';
 
-import { getSupabaseClient } from '../lib/supabase';
+import { callRpc, getSupabaseClient } from '../lib/supabase';
 
 export type WorkerLinkState = {
   isLinked: boolean;
@@ -16,15 +16,13 @@ export async function fetchWorkerLinkStatus(
 ): Promise<Record<string, WorkerLinkState>> {
   if (!canManageWorkers(profile)) return {};
 
-  const { data, error } = await getSupabaseClient().rpc('get_worker_link_status');
+  const { data, error } = await callRpc<
+    Array<{ out_worker_id: string; out_is_linked: boolean; out_has_pending_code: boolean }>
+  >('get_worker_link_status');
   if (error) throw new Error(error.message);
 
   const status: Record<string, WorkerLinkState> = {};
-  for (const row of (data ?? []) as Array<{
-    out_worker_id: string;
-    out_is_linked: boolean;
-    out_has_pending_code: boolean;
-  }>) {
+  for (const row of data ?? []) {
     status[row.out_worker_id] = {
       isLinked: row.out_is_linked,
       hasPendingCode: row.out_has_pending_code,

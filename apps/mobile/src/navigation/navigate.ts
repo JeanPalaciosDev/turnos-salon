@@ -11,7 +11,7 @@ export function goHome(role?: string): void {
     router.dismissAll();
     return;
   }
-  router.replace(homeFor(role) as never);
+  router.replace(homeFor(role));
 }
 
 /**
@@ -26,10 +26,10 @@ export function goToSection(href: string, role?: string): void {
   if (router.canDismiss()) {
     router.dismissAll();
   }
-  router.push(href as never);
+  router.push(href);
 }
 
 /** Vuelve a una pantalla ya presente en la pila (o la abre) sin duplicarla. */
 export function returnTo(href: string, params?: Record<string, string>): void {
-  router.dismissTo(params ? { pathname: href as never, params } : (href as never));
+  router.dismissTo(params ? { pathname: href, params } : (href));
 }

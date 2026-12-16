@@ -3,8 +3,8 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useAuth } from '../../src/auth/AuthProvider';
-import { AppScreen } from '../../src/components/AppScreen';
-import { BackArrow, Button, LinkText } from '../../src/components/atoms';
+import { AppScreen } from '../../src/components';
+import { Button, LinkText } from '../../src/components/atoms';
 import { FormGroup, FormHeaderRow, FormHint, FormInput, FormLabel } from '../../src/components/forms';
 import { createStyles } from '../../src/theme';
 

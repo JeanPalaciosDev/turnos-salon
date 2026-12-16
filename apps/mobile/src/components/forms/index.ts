@@ -1,3 +1,4 @@
+export { ContactFields } from './ContactFields';
 export { CurrencySelect } from './CurrencySelect';
 export { DurationField } from './DurationField';
 export { FieldWithSuffix } from './FieldWithSuffix';
@@ -7,6 +8,8 @@ export { FormHeaderRow } from './FormHeaderRow';
 export { FormHint } from './FormHint';
 export { FormInput } from './FormInput';
 export { FormLabel } from './FormLabel';
+export { FormScreen } from './FormScreen';
 export { FormSelect } from './FormSelect';
+export { PhoneField } from './PhoneField';
 export { SearchInputBar } from './SearchInputBar';
 export { ToggleRow } from './ToggleRow';

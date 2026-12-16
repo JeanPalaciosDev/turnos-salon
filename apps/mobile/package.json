@@ -5,6 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "dev": "expo start",
+    "typecheck": "tsc --noEmit",
     "build": "node scripts/tint-palettes.mjs && node scripts/validate-palettes.mjs && node scripts/audit-contrast.mjs && echo 'Mobile build handled by EAS'",
     "audit:contrast": "node scripts/audit-contrast.mjs",
     "review:mobile": "node scripts/review-mobile.mjs",
@@ -26,7 +27,6 @@
     "@turnos/core": "*",
     "@turnos/models": "*",
     "expo": "~52.0.0",
-    "expo-build-properties": "~0.13.3",
     "expo-contacts": "~14.0.5",
     "expo-dev-client": "5.0.20",
     "expo-font": "~13.0.4",

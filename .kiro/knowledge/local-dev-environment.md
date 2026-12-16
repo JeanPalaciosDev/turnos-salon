@@ -134,6 +134,7 @@ problema aparece solo cuando el navegador maneja la sesión.
 Es una app móvil; revisarla a 1920px es engañoso y desperdicia el turno. **390×844**.
 
 La herramienta `browser` del dashboard sirve para navegación guiada pero tiene límites:
+
 - Solo abre loopback si el origen está en Settings → Browser → Local preview origins
   (`dashboard.browser_local_origins`). El agente **no** debe editar ese ajuste.
 - **No permite fijar el viewport**, así que no vale para revisión visual móvil.
@@ -154,6 +155,7 @@ chromium.launchPersistentContext(profileDir, {
 ```
 
 Gotchas de Playwright contra RN Web:
+
 - `input` a secas también matchea la pantalla anterior, que Expo Router deja montada y
   oculta. Usar **`input:visible`**.
 - `type()` **agrega** al valor existente: si el campo viene precargado hay que limpiar

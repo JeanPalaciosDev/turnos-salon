@@ -1,8 +1,8 @@
-import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { createStyles } from '../../theme';
 import { Avatar } from '../atoms';
+import { OptionRow } from './OptionRow';
 
 interface PickerOptionRowProps {
   label: string;
@@ -26,43 +26,27 @@ export function PickerOptionRow({
   const styles = useStyles();
 
   return (
-    <Pressable
+    <OptionRow
+      label={label}
+      detail={subtitle}
+      selected={selected}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-    >
-      <View style={[styles.radio, selected && styles.radioSelected]}>
-        {selected && <View style={styles.radioInner} />}
-      </View>
-
-      {avatar !== undefined && (
-        <Avatar name={avatar.name} size={32} colorIndex={avatar.colorIndex} />
-      )}
-
-      <View style={styles.textBlock}>
-        <Text style={styles.label}>{label}</Text>
-        {subtitle !== undefined && (
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        )}
-      </View>
-    </Pressable>
+      role="radio"
+      control={
+        <View style={[styles.radio, selected && styles.radioSelected]}>
+          {selected && <View style={styles.radioInner} />}
+        </View>
+      }
+      leading={
+        avatar !== undefined ? (
+          <Avatar name={avatar.name} size={32} colorIndex={avatar.colorIndex} />
+        ) : undefined
+      }
+    />
   );
 }
 
 const useStyles = createStyles((t) => ({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.spacing.md,
-    paddingVertical: t.spacing.md,
-    paddingHorizontal: t.spacing.xl,
-  },
-  rowPressed: {
-    backgroundColor: t.palette.bgSunken,
-  },
   radio: {
     width: 20,
     height: 20,
@@ -80,21 +64,5 @@ const useStyles = createStyles((t) => ({
     height: 10,
     borderRadius: 5,
     backgroundColor: t.palette.brandPrimary,
-  },
-  textBlock: {
-    flex: 1,
-    gap: t.spacing.xs,
-  },
-  label: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  subtitle: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
   },
 }));

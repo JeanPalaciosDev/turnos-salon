@@ -1,4 +1,4 @@
-import { getSupabaseClient } from '../lib/supabase';
+import { callRpc } from '../lib/supabase';
 
 export type RedeemResult = {
   status: 'linked';
@@ -18,7 +18,7 @@ export async function redeemInviteCode(code: string): Promise<RedeemResult> {
     throw new Error('El código debe ser de 6 dígitos');
   }
 
-  const { data, error } = await getSupabaseClient().rpc(
+  const { data, error } = await callRpc<{ status: 'linked'; business_id: string; worker_id: string }>(
     'redeem_worker_invite_code',
     { p_code: trimmed }
   );

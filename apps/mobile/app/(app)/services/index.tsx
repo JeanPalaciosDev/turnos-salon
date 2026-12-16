@@ -1,23 +1,24 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeServices, setServiceActive } from '../../../src/services/serviceRepository';
-import type { ServiceModel } from '../../../src/database/models';
+import type { ServiceModel } from '../../../src/database';
 import { useObservableLoaded } from '../../../src/lib/useObservable';
-import { SyncNotice } from '../../../src/components/lists';
-import { AppScreen } from '../../../src/components/AppScreen';
-import { FabButton } from '../../../src/components/atoms';
-import { SearchInputBar } from '../../../src/components/forms';
 import {
   FilterBar,
+  ListEmptyState,
   ListItem,
   ListScreenHeader,
   RowActionMenu,
+  SyncNotice,
   type RowAnchor,
 } from '../../../src/components/lists';
-import { createStyles } from '../../../src/theme';
+import { matchesSearch } from '../../../src/lib/search';
+import { AppScreen } from '../../../src/components';
+import { FabButton } from '../../../src/components/atoms';
+import { SearchInputBar } from '../../../src/components/forms';
 import { formatMoney } from '../../../src/lib/money';
 
 const formatPrice = formatMoney;
@@ -28,7 +29,6 @@ export default function ServicesListScreen() {
   const [filter, setFilter] = useState('Todos');
   const [query, setQuery] = useState('');
   const [menu, setMenu] = useState<{ service: ServiceModel; anchor: RowAnchor } | null>(null);
-  const styles = useStyles();
 
   // Al abrir el listado se pide un pull; la lista se actualiza sola al llegar los datos.
   useFocusEffect(
@@ -50,8 +50,7 @@ export default function ServicesListScreen() {
         : filter === 'Inactivos'
           ? services.filter((s) => !s.isActive)
           : services;
-    const term = normalizeText(query.trim());
-    return term ? byStatus.filter((s) => normalizeText(s.name).includes(term)) : byStatus;
+    return byStatus.filter((s) => matchesSearch(s.name, query));
   }, [services, filter, query]);
 
   return (
@@ -70,19 +69,17 @@ export default function ServicesListScreen() {
           onSelect={setFilter}
         />
         {!servicesLoaded ? null : services.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>Aún no tienes servicios. Crea el primero con +.</Text>
-          </View>
+          <ListEmptyState text="Aún no tienes servicios. Crea el primero con +." />
         ) : visible.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>
-              {query.trim()
+          <ListEmptyState
+            text={
+              query.trim()
                 ? 'Ningún servicio coincide con la búsqueda.'
                 : filter === 'Activos'
                   ? 'No hay servicios activos.'
-                  : 'No hay servicios inactivos.'}
-            </Text>
-          </View>
+                  : 'No hay servicios inactivos.'
+            }
+          />
         ) : (
           visible.map((s) => (
             <ListItem
@@ -122,17 +119,3 @@ export default function ServicesListScreen() {
     </AppScreen>
   );
 }
-
-const useStyles = createStyles((t) => ({
-  empty: { padding: t.spacing.xxl, alignItems: 'center' },
-  emptyText: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textMuted,
-    textAlign: 'center',
-  },
-}));
-
-// Búsqueda sin tildes ni mayúsculas.
-const normalizeText = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

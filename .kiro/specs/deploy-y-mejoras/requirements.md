@@ -66,6 +66,7 @@ incorporar antes del primer release porque son más baratas ahora que después.
 rediseño y la Edge Function `sync` acorde, para que la app no sincronice contra un schema viejo.
 
 Criterios de aceptación:
+
 1. Las migraciones `00010`, `00011`, `00012` DEBEN estar aplicadas en el host (confirmar con
    `supabase migration list`; aplicar faltantes con `supabase db push`).
 2. La Edge Function `sync` DEBE estar redeployada con `appointment_services` en `TABLE_NAMES`
@@ -80,6 +81,7 @@ porque pasar de "sin OTA" a "con OTA" después del primer release obliga a aline
 retroactivamente.
 
 Criterios de aceptación:
+
 1. La decisión OTA sí/no DEBE tomarse antes del primer build de release.
 2. SI se habilita OTA ENTONCES el sistema DEBE agregar `expo-updates`, `runtimeVersion`
    (policy `appVersion`), `updates.url` y `channel` por perfil, y `expo.modules.updates.ENABLED`
@@ -96,6 +98,7 @@ Criterios de aceptación:
 build nativo, porque WatermelonDB usa SQLite/JSI y Expo Go / web-LokiJS no son representativos.
 
 Criterios de aceptación:
+
 1. DEBE generarse un binario (`eas build -p android --profile preview`) y validarse el flujo:
    registro owner → bootstrap → crear servicio/worker/cliente → crear turno multi-servicio →
    push → pull → agenda; worker se vincula por código de 6 dígitos y marca turno completado.
@@ -115,6 +118,7 @@ upload en EAS DEBE resolverse (aislar red/cuenta) antes de considerar el desplie
 alto beneficio aplicables sin reescrituras grandes, antes del primer release.
 
 Criterios de aceptación:
+
 1. Habilitar OTA (coincide con RD2) SI se decide que sí.
 2. Introducir un helper único de fecha/zona que resuelva "hoy" y el día de inicio con el
    `business_config.timezone` del negocio, migrando los `new Date()` crudos de `agenda.tsx`,

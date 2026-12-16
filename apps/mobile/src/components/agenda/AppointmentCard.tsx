@@ -1,4 +1,3 @@
-import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { AppointmentStatus } from '@turnos/core';
@@ -57,8 +56,7 @@ export function AppointmentCard({
       ]}
     >
       <View style={styles.info}>
-        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-        <Text style={[styles.time, tabularNums as any]} numberOfLines={1}>
+        <Text style={[styles.time, tabularNums]} numberOfLines={1}>
           {endTime ? `${time} – ${endTime}` : time}
         </Text>
         <Text style={styles.clientName} numberOfLines={2}>

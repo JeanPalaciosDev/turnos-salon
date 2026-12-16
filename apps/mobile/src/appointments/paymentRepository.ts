@@ -8,8 +8,9 @@ import {
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
-import { database, PaymentModel } from '../database';
+import { database, type PaymentModel } from '../database';
 import { requireBusinessBaseCurrency } from '../services/serviceRepository';
+import { ValidationError } from '../lib/errors';
 
 
 export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'other';
@@ -27,9 +28,9 @@ export type PaymentDraft = {
   paidAt?: number;
 };
 
-export class PaymentValidationError extends Error {
-  constructor(readonly messages: string[]) {
-    super(messages.join('\n'));
+export class PaymentValidationError extends ValidationError {
+  constructor(messages: string[]) {
+    super(messages);
     this.name = 'PaymentValidationError';
   }
 }

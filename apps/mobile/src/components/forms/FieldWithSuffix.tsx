@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { TextInput, Text, View, type KeyboardTypeOptions } from 'react-native';
 
 import { createStyles } from '../../theme';
@@ -31,7 +31,7 @@ export function FieldWithSuffix({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={styles.input}
-        placeholderTextColor={styles.placeholder.color as string}
+        placeholderTextColor={styles.placeholder.color}
       />
       <View style={styles.suffixBox}>
         <Text style={styles.suffixText}>{suffix}</Text>

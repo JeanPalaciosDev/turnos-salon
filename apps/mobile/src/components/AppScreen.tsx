@@ -1,4 +1,4 @@
-import React from 'react';
+import { type ReactNode } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,13 +16,13 @@ export function AppScreen({
   fab,
   footer,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   /** Mostrar el AppHeader (inicio + menú). Off en splash/login. */
   header?: boolean;
   /** Nodo del FAB, posicionado absoluto abajo-derecha por el CSS del propio FAB. */
-  fab?: React.ReactNode;
+  fab?: ReactNode;
   /** Barra inferior en el flujo: la lista termina encima de ella y nada la tapa. */
-  footer?: React.ReactNode;
+  footer?: ReactNode;
 }) {
   const styles = useStyles();
   return (

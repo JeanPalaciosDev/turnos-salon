@@ -1,7 +1,7 @@
-import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { createStyles, useTheme } from '../../theme';
+import { createStyles } from '../../theme';
+import { OptionRow } from './OptionRow';
 
 interface ServiceOptionRowProps {
   label: string;
@@ -22,43 +22,26 @@ export function ServiceOptionRow({
   onPress,
 }: ServiceOptionRowProps) {
   const styles = useStyles();
-  const { tabularNums } = useTheme();
-  const hasInfo = price !== undefined || duration !== undefined;
-  const infoText = [price, duration].filter(Boolean).join(' · ');
+  const detail = [price, duration].filter(Boolean).join(' · ');
 
   return (
-    <Pressable
+    <OptionRow
+      label={label}
+      detail={detail}
+      tabularDetail
+      selected={selected}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
-    >
-      <View style={[styles.checkbox, selected && styles.checkboxSelected]}>
-        {selected && <Text style={styles.checkmark}>✓</Text>}
-      </View>
-
-      <View style={styles.textBlock}>
-        <Text style={styles.label}>{label}</Text>
-        {hasInfo && (
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          <Text style={[styles.info, tabularNums as any]}>{infoText}</Text>
-        )}
-      </View>
-    </Pressable>
+      role="checkbox"
+      control={
+        <View style={[styles.checkbox, selected && styles.checkboxSelected]}>
+          {selected && <Text style={styles.checkmark}>✓</Text>}
+        </View>
+      }
+    />
   );
 }
 
 const useStyles = createStyles((t) => ({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.spacing.md,
-    paddingVertical: t.spacing.md,
-    paddingHorizontal: t.spacing.xl,
-  },
-  rowPressed: {
-    backgroundColor: t.palette.bgSunken,
-  },
   checkbox: {
     width: 20,
     height: 20,
@@ -77,21 +60,5 @@ const useStyles = createStyles((t) => ({
     lineHeight: 16,
     color: t.palette.btnPrimaryText,
     fontWeight: '700' as const,
-  },
-  textBlock: {
-    flex: 1,
-    gap: t.spacing.xs,
-  },
-  label: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  info: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
   },
 }));

@@ -1,8 +1,7 @@
-import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
-import { NavIcon } from '../atoms/NavIcon';
+import { NavIcon } from '../atoms';
 
 interface WeekNavProps {
   title: string;

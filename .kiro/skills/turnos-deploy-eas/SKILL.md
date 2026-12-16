@@ -32,6 +32,7 @@ Pasar de "sin OTA" a "con OTA" DESPUES del primer release obliga a alinear `runt
 retroactivamente. Decidir si/no antes del primer build.
 
 **Si se habilita OTA (Opcion A):**
+
 1. `npx expo install expo-updates` PRIMERO (antes de tocar `channel`).
 2. `app.json`: `"runtimeVersion": { "policy": "appVersion" }` + `"updates": { "url": "<EAS Update URL>" }`.
    `eas.json` ya tiene `appVersionSource: "remote"`, compatible.

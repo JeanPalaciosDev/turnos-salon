@@ -43,7 +43,7 @@ const databaseMigrations = schemaMigrations({
           name: step.name,
           columns: definition.columns.map((c) => ({
             name: c.name,
-            type: c.type as SchemaColumnType,
+            type: c.type,
             ...((c as { isOptional?: boolean }).isOptional === undefined
               ? {}
               : {isOptional: (c as { isOptional?: boolean }).isOptional}),

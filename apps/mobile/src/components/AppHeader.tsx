@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import { usePathname } from 'expo-router';
 
@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { goHome } from '../navigation/navigate';
 import { createStyles } from '../theme';
 import { SideNav } from './SideNav';
-import { NavIcon } from './atoms/NavIcon';
+import { NavIcon } from './atoms';
 
 /**
  * Header real de la app (§6.1): 🏠 a la izquierda fuera de la pantalla principal

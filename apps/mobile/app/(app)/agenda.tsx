@@ -242,7 +242,7 @@ export default function AgendaScreen() {
                   const client = clientNames.get(appt.clientId) ?? 'Cliente';
                   setStatusTarget({
                     id,
-                    status: appt.status as AppointmentStatus,
+                    status: appt.status,
                     subtitle: `${client} · ${appt.startTime}–${appt.endTime}`,
                   });
                 }
@@ -257,7 +257,7 @@ export default function AgendaScreen() {
           visible={statusTarget !== null}
           subtitle={statusTarget?.subtitle ?? ''}
           current={statusTarget?.status ?? 'created'}
-          onSelect={onSelectStatus}
+          onSelect={(status) => void onSelectStatus(status)}
           onClose={() => setStatusTarget(null)}
           allowCancel={!isWorker}
         />

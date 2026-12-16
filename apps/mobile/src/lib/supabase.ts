@@ -1,11 +1,13 @@
 import 'react-native-url-polyfill/auto';
 
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
 
 import { secureStore } from './secureStore';
 
-const rawSupabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
+// Expo solo inlinea el acceso literal `process.env.EXPO_PUBLIC_*`: se tipa en el lugar, sin
+// copiar process.env a otra variable.
+const rawSupabaseUrl = (process.env.EXPO_PUBLIC_SUPABASE_URL as string | undefined)?.trim();
+const supabaseAnonKey = (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY as string | undefined)?.trim();
 const supabaseUrl = rawSupabaseUrl?.replace(/\/+$/, '');
 
 function isValidSupabaseUrl(value: string | undefined): value is string {
@@ -34,8 +36,8 @@ const secureSessionStorage = {
 };
 
 export const supabase: SupabaseClient | null =
-  supabaseConfigurationError === null
-    ? createClient(supabaseUrl!, supabaseAnonKey!, {
+  isValidSupabaseUrl(supabaseUrl) && supabaseAnonKey
+    ? createClient(supabaseUrl, supabaseAnonKey, {
         auth: {
           storage: secureSessionStorage,
           autoRefreshToken: true,
@@ -53,4 +55,16 @@ export function getSupabaseClient(): SupabaseClient {
   }
 
   return supabase;
+}
+
+/**
+ * Llama una RPC y tipa su resultado. Sin tipos generados de la base, supabase-js devuelve `any`:
+ * aquí se declara la forma esperada en vez de leer campos de un `any`.
+ */
+export async function callRpc<T>(
+  fn: string,
+  args?: Record<string, unknown>
+): Promise<{ data: T | null; error: PostgrestError | null }> {
+  const response = await getSupabaseClient().rpc(fn, args);
+  return { data: response.data as T | null, error: response.error };
 }

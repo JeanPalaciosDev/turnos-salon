@@ -46,5 +46,6 @@ Las reglas de fondo no cambian aunque cambie la herramienta.
 - Montos en enteros (unidad mínima), soft deletes con `is_deleted`, offline-first.
 - PowerShell: separar comandos con `;`, no `&&`. No arrancar `expo start` ni watchers bloqueantes.
 - No marcar E2E como validado sin development build en dispositivo.
+- Antes de cerrar una tarea, `npm run verify` en verde (build, tests, typecheck y lint).
 - No hacer `git commit`/`push`/`reset`/`rebase`/`merge`: los cambios quedan en el working directory.
 - Textos visibles y respuestas en español neutro (tuteo, sin voseo).

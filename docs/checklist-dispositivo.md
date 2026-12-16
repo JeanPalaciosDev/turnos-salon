@@ -5,6 +5,7 @@ Development build en teléfono físico (USB). Las pruebas valen como validación
 Convención: `[X]` = confirmado en el teléfono. `[ ]` = pendiente de verificar (incluye lo corregido que aún no se probó).
 
 ## 1. Arranque y sesión
+
 - [X] La app abre sin error y muestra la primera pantalla.
 - [X] Registro de usuario nuevo funciona (sin *Network Error*).
 - [X] Inicio de sesión con ese usuario funciona.
@@ -13,6 +14,7 @@ Convención: `[X]` = confirmado en el teléfono. `[ ]` = pendiente de verificar 
 - [X] Al reabrir la app sin cerrar sesión, entra directo sin pedir login otra vez.
 
 ## 2. Tema visual (cambios recientes)
+
 - [X] Ajustes muestra el selector de tema en línea (Claro/Oscuro y 7 colores).
 - [X] Al cambiar de color, toda la app cambia al instante.
 - [X] Al cambiar a Oscuro, el fondo y el texto son legibles en todas las pantallas.
@@ -22,11 +24,13 @@ Convención: `[X]` = confirmado en el teléfono. `[ ]` = pendiente de verificar 
 - [X] Los botones y textos tienen suficiente contraste en el modo elegido.
 
 ## 3. Navegación y menús
+
 - [X] El menú lateral (●●●) abre y cierra, y lleva a cada sección.
 - [X] El botón 🏠 regresa a la pantalla principal desde cualquier sección.
 - [X] El botón de atrás de Android funciona sin cerrar la app por accidente.
 
 ## 4. Servicios
+
 - [X] Crear servicio con nombre, precio (entero) y duración. (Probado con `Prueba`, 30 min, 5000 → "$5.000,00 COP"; el guardado tardó ~10 s con "Guardando…")
 - [X] Desactivar `Prueba`: subtítulo "Inactivo" y fila atenuada (S25, 2026-12-09).
 - [X] Activar `Prueba`: vuelve a su estado normal (S25, 2026-12-09).
@@ -45,6 +49,7 @@ Convención: `[X]` = confirmado en el teléfono. `[ ]` = pendiente de verificar 
 - [ ] Si falla eliminar, aparece una alerta y la confirmación queda abierta. Revisado en código (`services/[id]/delete.tsx`): la alerta solo se dispara si `deleteService` lanza error (sin permiso o registro inexistente); los fallos de sync no la disparan. Sin provocar en el teléfono.
 
 ## 5. Trabajadores
+
 - [X] Crear trabajador. (Probado 2026-12-07; también con "Importar desde contactos", que se agregó hoy)
 - [ ] Editar datos y comisión. (Formulario abre con datos; comisión guardada y verificada en S25. Pendiente: "Guardar cambios" del nombre/teléfono)
 - [X] Generar código de vinculación (6 dígitos) y ver la pantalla de invitación. (S25, código 155064 con cuenta regresiva de 57 s; al cerrar vuelve a Editar trabajador)
@@ -64,12 +69,14 @@ Convención: `[X]` = confirmado en el teléfono. `[ ]` = pendiente de verificar 
 - [X] Tras desvincular (RPC), el teléfono del trabajador cierra sesión al sincronizar y vuelve al inicio sin perfil (Xiaomi, SyncA, 2026-12-09). Revinculado con código nuevo desde el S25 y canjeado en el Xiaomi (2026-12-09).
 
 ## 6. Clientes
+
 - [ ] Crear, editar y buscar cliente. (Crear confirmado con importación desde contactos; editar: el formulario abre con los datos, guardar cambios no probado)
 - [X] El buscador encuentra por nombre con y sin tildes. (Corregido: antes no filtraba; "calvo" y "adrian" encuentran a "Adrián Calvo". Verificado en el teléfono)
 - [X] El menú ⋯ de cada cliente muestra Editar y Eliminar (sin activar/desactivar, porque los clientes no tienen estado).
 - [X] Eliminar cliente pide confirmación centrada y, al confirmar, el cliente sale del listado. (Probado con el cliente de prueba `51154139`)
 
 ### 6.1 Contactos y acciones de contacto (probado en development build, Android 2409BRN2CL, 2026-12-04)
+
 - [X] Nuevo cliente: el botón "Importar desde contactos" abre la lista de contactos con búsqueda (permiso ya concedido).
 - [X] Al elegir un contacto, nombre y teléfono se rellenan correctamente; luego se guarda el cliente.
 - [ ] Si se niega el permiso, aparece la alerta de sin acceso a contactos. (no probado: requiere quitar el permiso)
@@ -79,11 +86,13 @@ Convención: `[X]` = confirmado en el teléfono. `[ ]` = pendiente de verificar 
 - [X] Fix: WhatsApp con número sin código de país (p. ej. `51154139`) ya no abre un número equivocado; muestra "Falta el código de país". Verificado en el teléfono; falta confirmar de nuevo que el chat con `+53…` sigue abriendo.
 
 Hallazgos:
+
 - Número sin código de país en la agenda (`51154139`, `58979617`, `54636038`): Mensaje abre SMS con el número local; WhatsApp ahora pide corregirlo a `+código`.
 - Contactos de la agenda duplicados aparecen dos veces en el selector (`58979617`); no se deduplica.
 - Un mensaje reenviado en el chat de WhatsApp de `Adrián Calvo` contiene un token `Bearer` en un `curl`; revisar y revocar si es real.
 
 ## 7. Agenda y turnos
+
 - [ ] La agenda del día muestra los turnos correctos.
 - [X] Crear turno con cliente, servicios, trabajador, fecha y hora. (2026-12-09, S25: cliente "Test 1 Xiaomi X2 X3 X4", SyncA, Corte, hoy 18:00; aparece en la agenda del dueño y en "Turnos de hoy" del Xiaomi como trabajador tras reiniciar la app.)
 - Nota (2026-12-09): el S25 mostró "Sin sincronizar" con UNAUTHORIZED / "Session not found" en el backend. Se resolvió cerrando sesión y entrando de nuevo con la cuenta de dueño.
@@ -93,12 +102,14 @@ Hallazgos:
 - [ ] Eliminar un turno pide confirmación. Nota: en la app esta acción cancela el turno (estado cancelado); no lo borra de la lista.
 
 ## 8. Cobros y comisiones
+
 - [ ] Registrar un cobro en un turno (monto, método).
 - [ ] Los montos se muestran con formato de moneda correcto (sin decimales raros).
 - [ ] La vista de comisiones muestra los totales por trabajador.
 - [ ] El dashboard del dueño muestra cifras que cuadran con los cobros registrados.
 
 ## 9. Ajustes del negocio
+
 - [X] Guardar la moneda base del negocio funciona.
 - [X] Abrir Ajustes ya no se demora al cargar la lista de zonas horarias.
 - [X] Elegir moneda y zona horaria: la primera apertura de cada selector tarda menos de 2 segundos.
@@ -108,6 +119,7 @@ Hallazgos:
 - [ ] Los cambios se guardan y se ven en el resto de la app.
 
 ## 10. Vista del trabajador
+
 - [X] Icono de recarga junto a "Mi agenda ›" en el inicio del trabajador: llama a la sincronización y lanza un `sync` en el backend (2026-12-09, Xiaomi).
 - [X] El turno creado por el dueño (S25) aparece en "Turnos de hoy" del trabajador (Xiaomi) tras reiniciar la app; muestra el nombre del cliente (2026-12-09).
 - [ ] Un trabajador vinculado solo ve su agenda y su perfil.
@@ -115,28 +127,32 @@ Hallazgos:
 - [ ] No ve datos de otros trabajadores ni ajustes del dueño.
 
 ## 11. Sin conexión (offline-first)
+
 - [ ] Activa modo avión y crea un cliente y un turno: la app no se bloquea.
 - [ ] Desactiva modo avión: los datos se sincronizan y aparecen en el backend (revisar en Supabase local).
 - [ ] Al cerrar sesión, la base local se reinicia y no quedan datos del salón anterior.
 - [ ] Un registro eliminado en el teléfono no reaparece después de sincronizar otros cambios (servicios, trabajadores, clientes, turnos, pagos y comisiones; migraciones 00018 y 00019 en la base local).
 
 ## 12. Estabilidad y rendimiento
+
 - [ ] Rotar el teléfono o cambiar el tamaño de letra no rompe los diseños.
 - [ ] Ningún botón queda cortado o fuera de pantalla.
 - [ ] No hay pantallas en blanco al entrar a cada sección.
 - [X] La primera apertura de los selectores de moneda y zona horaria dejó de ser lenta.
 
 ## 13. Infraestructura local (requisitos para probar)
+
 - [X] Docker Desktop corriendo y Supabase local iniciado.
 - [X] `supabase_edge_runtime_turnos-salon` corriendo (si se detiene, `/functions/v1/sync` responde 500 y el guardado muestra "Unexpected Error").
 - [X] Puertos redirigidos por USB tras cada reconexión: `adb reverse tcp:8081 tcp:8113` y `adb reverse tcp:54321 tcp:54321`.
 - [ ] Migraciones 00018 y 00019 aplicadas en el backend de producción (pendiente; hoy solo están en la base local).
 
 ## 14. Sincronización multidispositivo
+
 - [ ] Dos dispositivos conectados a la vez con `adb devices` (2026-12-08: solo apareció el Xiaomi 2409BRN2CL; el Samsung S25 no estaba conectado).
 - [X] Metro (8114) y `supabase_edge_runtime_turnos-salon` levantados de nuevo; `adb reverse` 8114 y 54321 aplicado al Xiaomi.
 - [X] Aislamiento entre salones: el trabajador `SyncA` creado en el S25 (cuenta "Test") no aparece en el Xiaomi (otra cuenta/salón, "Test" también). Ambas cuentas son independientes.
-- [X] Vinculación real owner→trabajador: el S25 (dueño) generó el código 871922 para `SyncA`; el Xiaomi (cuenta trabajador@test.com) lo canjeó y entró a la vista de trabajador ("¡Hola! Tu próximo turno").
+- [X] Vinculación real owner→trabajador: el S25 (dueño) generó el código 871922 para `SyncA`; el Xiaomi (cuenta <trabajador@test.com>) lo canjeó y entró a la vista de trabajador ("¡Hola! Tu próximo turno").
 - [X] Turno creado por el dueño (S25) para `SyncA` aparece en la vista del trabajador (Xiaomi) tras sincronizar. (2026-12-08 11:41: turno de hoy 16:00 y turno del jue 10 11:00 llegaron al backend y el Xiaomi muestra el de hoy como "Próximo turno".) Antes falló por sesión vencida del S25 ("access token is invalid or expired", UNAUTHORIZED); se resolvió tras reconectar el USB y reaplicar adb reverse.
 - [X] Agenda del trabajador (solo consulta): botón "Mi agenda" arriba en su inicio; la agenda muestra solo sus turnos, sin botón de crear ni abrir detalle. El panel ⋯ del trabajador solo muestra Principal (Worker), Agenda semanal y Cerrar sesión (antes mostraba secciones de dueño). Verificado en Xiaomi.
 - [X] Corregido: en la agenda del trabajador ya no aparece "Sin asignar" (se oculta el nombre del trabajador). Verificado en Xiaomi.

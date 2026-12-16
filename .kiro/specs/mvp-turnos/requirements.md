@@ -26,6 +26,7 @@ Este documento define los requisitos del MVP. El estado de avance por tarea vive
 sesión persista, para no tener que reautenticarme en cada uso.
 
 Criterios de aceptación:
+
 1. CUANDO un usuario sin sesión abre la app ENTONCES el sistema DEBE mostrar sign-in/sign-up.
 2. CUANDO un usuario inicia sesión correctamente ENTONCES el sistema DEBE persistir la sesión
    en `expo-secure-store` y restaurarla al reabrir la app.
@@ -37,6 +38,7 @@ Criterios de aceptación:
 **Historia:** Como primer usuario, quiero crear mi negocio al registrarme, para empezar a operar.
 
 Criterios de aceptación:
+
 1. CUANDO un usuario autenticado no tiene `user_profiles` ENTONCES el sistema DEBE dirigirlo al onboarding.
 2. CUANDO el owner completa el onboarding ENTONCES el sistema DEBE crear `business_config` y el
    perfil owner en una transacción vía `bootstrap_owner_business`, tomando email y `auth.uid()` en el servidor.
@@ -47,6 +49,7 @@ Criterios de aceptación:
 **Historia:** Como staff, quiero operar sin conexión y que mis cambios se sincronicen al recuperar red.
 
 Criterios de aceptación:
+
 1. La app NUNCA DEBE bloquear la operación por falta de red.
 2. CUANDO hay cambios locales y red ENTONCES el sistema DEBE hacer push autenticado y luego pull
    incremental por `sync_version`.
@@ -59,6 +62,7 @@ Criterios de aceptación:
 **Historia:** Como dueño, quiero que ningún dato de mi salón quede expuesto a otra cuenta en el mismo dispositivo.
 
 Criterios de aceptación:
+
 1. CUANDO se cierra sesión o cambia el ámbito ENTONCES el sistema DEBE reiniciar la base local.
 2. ANTES de reiniciar por cierre de sesión ENTONCES la UI DEBE pedir confirmación explícita.
 3. Un worker SOLO DEBE recibir su propio perfil, su registro `workers` y sus appointments.
@@ -69,6 +73,7 @@ Criterios de aceptación:
 **Historia:** Como owner, quiero administrar los servicios del salón offline-first.
 
 Criterios de aceptación:
+
 1. CUANDO el owner abre servicios ENTONCES el sistema DEBE listar activos e inactivos de forma reactiva.
 2. CUANDO el owner crea/edita un servicio ENTONCES el sistema DEBE validar nombre, duración y precio,
    asignar `business_id` del perfil y solicitar sync sin bloquear.
@@ -81,6 +86,7 @@ Criterios de aceptación:
 **Historia:** Como owner, quiero dar de alta trabajadores y vincular sus cuentas de forma segura.
 
 Criterios de aceptación:
+
 1. DEBE existir un flujo seguro de invitación/provisión de `auth.users` que NO exponga la service role en el móvil.
 2. CUANDO el owner crea/edita un worker ENTONCES el sistema DEBE validar nombre y comisión (tipo y valor).
 3. La baja DEBE ser lógica (`is_active`/`is_deleted`), preservando historial de comisiones.
@@ -90,6 +96,7 @@ Criterios de aceptación:
 **Historia:** Como owner, quiero registrar y buscar clientes.
 
 Criterios de aceptación:
+
 1. CUANDO el owner busca un cliente ENTONCES el sistema DEBE filtrar localmente por nombre.
 2. CUANDO crea/edita un cliente ENTONCES el sistema DEBE validar nombre y sincronizar.
 
@@ -98,6 +105,7 @@ Criterios de aceptación:
 **Historia:** Como owner, quiero crear/ver/editar/cancelar turnos con validación de solapamiento.
 
 Criterios de aceptación:
+
 1. CUANDO se crea o mueve un turno ENTONCES el sistema DEBE validar que no se solape con otro del mismo worker.
 2. La base DEBE proteger slots activos con exclusión GiST y el sync DEBE validar el intervalo transaccionalmente.
 3. Un worker DEBE ver solo su propia agenda y poder marcar completado vía `complete_own_appointment`.
@@ -107,6 +115,7 @@ Criterios de aceptación:
 **Historia:** Como owner, quiero registrar pagos, calcular comisiones y ver métricas.
 
 Criterios de aceptación:
+
 1. Un appointment DEBE admitir múltiples pagos con método, cada uno en la moneda en que se cobró.
 2. Las comisiones DEBEN calcularse en `@turnos/core` sobre pagos/turnos del período, por moneda
    real. La conversión a `base_currency` es solo visual, con tasas cargadas por el owner
@@ -118,6 +127,7 @@ Criterios de aceptación:
 **Historia:** Como equipo, queremos verificar el MVP antes de publicarlo.
 
 Criterios de aceptación:
+
 1. `packages/core` DEBE tener tests de validadores, solapamientos y permisos.
 2. Los cambios de core/models DEBEN pasar `npm run build` y `npm run test`.
 3. Los cambios de la app DEBEN pasar `npx tsc --noEmit`.

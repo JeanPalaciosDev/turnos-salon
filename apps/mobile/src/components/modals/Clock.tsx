@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { createStyles, useTheme } from '../../theme';
-import { Button, Chip } from '../atoms';
+import { Chip } from '../atoms';
+import { ConfirmCancelRow } from './ConfirmCancelRow';
 
 interface ClockProps {
   hour?: number;
@@ -65,7 +66,7 @@ export function Clock({ hour, minute, onConfirm, onCancel }: ClockProps) {
   const [amPm, setAmPm] = useState<AmPm>(initAmPm);
 
   const styles = useStyles();
-  const { palette, tabularNums } = useTheme();
+  const { tabularNums } = useTheme();
 
   const numbers = getClockNumbers(step);
 
@@ -97,15 +98,13 @@ export function Clock({ hour, minute, onConfirm, onCancel }: ClockProps) {
       {/* Readout */}
       <View style={styles.readout}>
         <Pressable onPress={() => setStep('hour')}>
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          <Text style={[styles.readoutSegment, tabularNums as any, step === 'hour' && styles.readoutActive]}>
+          <Text style={[styles.readoutSegment, tabularNums, step === 'hour' && styles.readoutActive]}>
             {readoutHH}
           </Text>
         </Pressable>
         <Text style={styles.readoutColon}>:</Text>
         <Pressable onPress={() => setStep('minute')}>
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          <Text style={[styles.readoutSegment, tabularNums as any, step === 'minute' && styles.readoutActive]}>
+          <Text style={[styles.readoutSegment, tabularNums, step === 'minute' && styles.readoutActive]}>
             {readoutMM}
           </Text>
         </Pressable>
@@ -169,15 +168,7 @@ export function Clock({ hour, minute, onConfirm, onCancel }: ClockProps) {
         })}
       </View>
 
-      {/* Footer */}
-      <View style={styles.footer}>
-        <View style={styles.footerBtn}>
-          <Button variant="secondary" label="Cancelar" onPress={onCancel} />
-        </View>
-        <View style={styles.footerBtn}>
-          <Button variant="primary" label="Confirmar" onPress={handleConfirm} />
-        </View>
-      </View>
+      <ConfirmCancelRow onCancel={onCancel} onConfirm={handleConfirm} />
     </View>
   );
 }
@@ -277,13 +268,4 @@ const useStyles = createStyles((t) => ({
     color: t.palette.btnPrimaryText,
   },
 
-  // Footer
-  footer: {
-    flexDirection: 'row',
-    gap: t.spacing.sm,
-    alignSelf: 'stretch',
-  },
-  footerBtn: {
-    flex: 1,
-  },
 }));

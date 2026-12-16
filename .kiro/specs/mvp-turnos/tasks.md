@@ -54,7 +54,7 @@
     SECURITY DEFINER, search_path con extensions) y `redeem_worker_invite_code` (worker,
     SECURITY DEFINER, anti-brute-force 5 intentos, anti-enumeración, single-use).
   - **Módulo móvil:** `src/workers/generateInviteCode.ts` (owner, valida `canManageWorkers`)
-    + `src/auth/redeemInviteCode.ts` (worker, valida formato 6 dígitos).
+    - `src/auth/redeemInviteCode.ts` (worker, valida formato 6 dígitos).
   - **Pantallas nuevas:** `(auth)/choose-role.tsx` (elección de rol post-registro: dueño vs
     profesional), `(auth)/link-worker.tsx` (input 6 dígitos + vincular), `(app)/workers/[id]/invite.tsx`
     (modal: código grande + countdown 60s + regenerar). Botón "Vincular cuenta" en `workers/[id]/edit.tsx`.
@@ -191,7 +191,7 @@
       asignado + recaudado por turno vía `sumCollectedInBaseCurrency` sobre sus cobros + conteo de
       la tabla puente), agrupa por trabajador, aplica `calculateWorkerCommission` y
       `buildDashboardSummary`, y resuelve nombres de trabajadores. Owner-only (`canViewCommissions`
-      + `canViewDashboard`). Lectura puntual (cruza 3 tablas + rango). `getCommissionsEnabled` y
+      - `canViewDashboard`). Lectura puntual (cruza 3 tablas + rango). `getCommissionsEnabled` y
       `setCommissionsEnabled` para el flag.
     - RPC del flag (misma migración `00013`): `set_commissions_enabled(boolean)` owner-only,
       SECURITY DEFINER. `business_config` NO es mutable por el push genérico (`sync_push` solo
@@ -200,7 +200,7 @@
     - UI: `app/(app)/commissions.tsx` (dashboard del owner: recaudado/comisiones/neto/turnos del
       mes + lista por trabajador; redirige si el flag está apagado o si no es owner) y
       `app/(app)/settings.tsx` (interruptor "Usar comisiones", owner-only, vía `setCommissionsEnabled`
-      + `syncNow`). Acceso a Comisiones en `owner.tsx` condicionado por `useCommissionsEnabled`;
+      - `syncNow`). Acceso a Comisiones en `owner.tsx` condicionado por `useCommissionsEnabled`;
       Ajustes siempre. Rutas en `_layout.tsx` y en el nav manifest `src/navigation/routes.ts`.
       Helpers de período en `src/lib/clock.ts` (`startOfMonthIso`/`endOfMonthIso`/`monthLabel`).
   - **Comisión configurable por trabajador y por servicio (2026-11-19):**
@@ -313,7 +313,7 @@
       reaplicación -> precio), ToggleRow "Servicio activo" en edición.
     - (l) Agenda: label "Jueves 24 · hoy" debajo de los day pills.
     Validado con datos reales: login contra Supabase local, bootstrap, 3 servicios
-    + 3 workers + 3 clientes creados por UI, tour en Chrome visible. Reloj analógico
+    - 3 workers + 3 clientes creados por UI, tour en Chrome visible. Reloj analógico
     (Clock.tsx) ya existía y coincide con el diseño.
     _Pendiente de paridad: workers mostrar servicios que hace (requiere relación en BD),
     nombre real del owner (campo no existe en profile), validación con dev build nativo._

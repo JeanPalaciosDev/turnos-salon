@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useAuth } from '../../src/auth/AuthProvider';
-import { AppScreen } from '../../src/components/AppScreen';
+import { AppScreen, BusinessLocaleFields } from '../../src/components';
 import { Button } from '../../src/components/atoms';
 import {
   FormFooter,
@@ -11,14 +11,7 @@ import {
   FormHint,
   FormInput,
   FormLabel,
-  FormSelect,
 } from '../../src/components/forms';
-import { SelectModal } from '../../src/components/modals';
-import { CURRENCY_OPTIONS, currencyDisplay } from '../../src/components/modals/currencyOptions';
-import {
-  getTimezoneOptions,
-  timezoneDisplay,
-} from '../../src/components/modals/timezoneOptions';
 import { BrandBlock } from '../../src/components/detail';
 import { createStyles } from '../../src/theme';
 
@@ -31,13 +24,9 @@ export default function BootstrapScreen() {
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('ARS');
   const [timezone, setTimezone] = useState('America/Argentina/Buenos_Aires');
-  const [currencyOpen, setCurrencyOpen] = useState(false);
-  const [timezoneOpen, setTimezoneOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const styles = useStyles();
-  // Lista de zonas solo al abrir el selector (cacheada tras la primera vez).
-  const timezoneOptions = timezoneOpen ? getTimezoneOptions() : [];
 
   const onSubmit = async () => {
     setBusy(true);
@@ -62,23 +51,12 @@ export default function BootstrapScreen() {
           <FormInput value={name} onChangeText={setName} placeholder="Mi Salón" />
         </FormGroup>
 
-        <FormGroup>
-          <FormLabel label="Moneda base" />
-          <FormSelect
-            value={currencyDisplay(currency)}
-            placeholder="Elegir moneda"
-            onPress={() => setCurrencyOpen(true)}
-          />
-        </FormGroup>
-
-        <FormGroup>
-          <FormLabel label="Zona horaria" />
-          <FormSelect
-            value={timezoneDisplay(timezone)}
-            placeholder="Elegir zona horaria"
-            onPress={() => setTimezoneOpen(true)}
-          />
-        </FormGroup>
+        <BusinessLocaleFields
+          currency={currency}
+          onCurrencyChange={setCurrency}
+          timezone={timezone}
+          onTimezoneChange={setTimezone}
+        />
 
         {error ? <FormHint text={error} variant="error" /> : null}
       </ScrollView>
@@ -93,27 +71,6 @@ export default function BootstrapScreen() {
           />
         </FormFooter>
       </View>
-
-      <SelectModal
-        visible={currencyOpen}
-        title="Moneda base"
-        options={CURRENCY_OPTIONS}
-        searchable
-        searchPlaceholder="Buscar moneda..."
-        selected={currency}
-        onSelect={setCurrency}
-        onClose={() => setCurrencyOpen(false)}
-      />
-      <SelectModal
-        visible={timezoneOpen}
-        title="Zona horaria"
-        options={timezoneOptions}
-        searchable
-        searchPlaceholder="Buscar país o ciudad..."
-        selected={timezone}
-        onSelect={setTimezone}
-        onClose={() => setTimezoneOpen(false)}
-      />
     </AppScreen>
   );
 }

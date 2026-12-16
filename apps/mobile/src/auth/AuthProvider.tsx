@@ -234,6 +234,28 @@ export function AuthProvider({ children }: PropsWithChildren) {
     };
   }, []);
 
+  const signOut = useCallback(async (): Promise<void> => {
+    const userId = authState.session?.user.id;
+
+    try {
+      // Sin red, auth.signOut() ya borró la sesión local pero devuelve un error de red.
+      // Ese error no debe impedir limpiar el dispositivo: los datos del salón y el perfil
+      // guardado no pueden quedar en el teléfono con la sesión cerrada.
+      const { error } = await getSupabaseClient().auth.signOut();
+      if (error) {
+        console.warn('auth.signOut devolvió un error; se limpia el dispositivo igual', error.message);
+      }
+    } finally {
+      if (userId) {
+        await clearCachedProfile(userId);
+      }
+
+      await clearLocalDatabaseForSignOut();
+      setSyncStatus('idle');
+      setSyncErrorMessage(null);
+    }
+  }, [authState.session]);
+
   const syncNow = useCallback(async (): Promise<void> => {
     const session = authState.session;
     const profile = authState.profile;
@@ -292,7 +314,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setSyncStatus('error');
       setSyncErrorMessage(getErrorMessage(error, 'No se pudo sincronizar la base local.'));
     }
-  }, [authState.profile, authState.session]);
+  }, [authState.profile, authState.session, signOut]);
 
   useEffect(() => {
     if (authState.status === 'ready') {
@@ -344,28 +366,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
     return { requiresEmailConfirmation: data.session === null };
   }, []);
-
-  const signOut = useCallback(async (): Promise<void> => {
-    const userId = authState.session?.user.id;
-
-    try {
-      // Sin red, auth.signOut() ya borró la sesión local pero devuelve un error de red.
-      // Ese error no debe impedir limpiar el dispositivo: los datos del salón y el perfil
-      // guardado no pueden quedar en el teléfono con la sesión cerrada.
-      const { error } = await getSupabaseClient().auth.signOut();
-      if (error) {
-        console.warn('auth.signOut devolvió un error; se limpia el dispositivo igual', error.message);
-      }
-    } finally {
-      if (userId) {
-        await clearCachedProfile(userId);
-      }
-
-      await clearLocalDatabaseForSignOut();
-      setSyncStatus('idle');
-      setSyncErrorMessage(null);
-    }
-  }, [authState.session]);
 
   const completeOwnerBootstrap = useCallback(
     async (input: OwnerBootstrapInput): Promise<void> => {

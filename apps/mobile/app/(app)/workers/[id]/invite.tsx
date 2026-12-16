@@ -88,8 +88,7 @@ export default function WorkerInviteScreen() {
               Comparte este código con el profesional. Válido por {seconds} segundo{seconds !== 1 ? 's' : ''}.
             </Text>
 
-            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-            <Text style={[styles.code, tabularNums as any]}>{result.code}</Text>
+            <Text style={[styles.code, tabularNums]}>{result.code}</Text>
 
             <View style={styles.progressBarTrack}>
               <View

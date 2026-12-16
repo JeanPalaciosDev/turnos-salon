@@ -12,6 +12,7 @@ import { TABLES } from '@turnos/models';
 import { database, type BusinessConfigModel } from '../database';
 import { findTimezone } from '../lib/timezones';
 import { getSupabaseClient } from '../lib/supabase';
+import { ValidationError } from '../lib/errors';
 
 /** Ajustes editables del negocio (business_config). */
 export type BusinessSettings = {
@@ -22,13 +23,10 @@ export type BusinessSettings = {
   exchangeRates?: ExchangeRates | null;
 };
 
-export class BusinessSettingsValidationError extends Error {
-  readonly messages: string[];
-
+export class BusinessSettingsValidationError extends ValidationError {
   constructor(messages: string[]) {
-    super(messages.join('. '));
+    super(messages, '. ');
     this.name = 'BusinessSettingsValidationError';
-    this.messages = messages;
   }
 }
 
@@ -177,7 +175,7 @@ export function useBusinessSettings(profile: UserProfile | null): BusinessSettin
       active = false;
       subscription.unsubscribe();
     };
-  }, [profile?.business_id]);
+  }, [profile]);
 
   return settings;
 }

@@ -4,6 +4,8 @@
  * viven en palettes.generated.ts.
  */
 
+import type { TextStyle } from 'react-native';
+
 /** Espaciado base 4. */
 export const spacing = {
   xs: 4,
@@ -50,7 +52,7 @@ export const typeScale = {
 } as const;
 
 /** Números tabulares para alinear horas, duraciones y precios en vertical. */
-export const tabularNums = { fontVariant: ['tabular-nums'] as const };
+export const tabularNums: Pick<TextStyle, 'fontVariant'> = { fontVariant: ['tabular-nums'] };
 
 /**
  * Colores de persona (puntos en las filas de la agenda). No tienen variante
@@ -70,6 +72,3 @@ export const elevation = {
   modal: { offsetY: -4, blur: 12, opacity: 0.15 },
 } as const;
 
-export type SpacingKey = keyof typeof spacing;
-export type RadiusKey = keyof typeof radius;
-export type TypeScaleKey = keyof typeof typeScale;

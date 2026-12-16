@@ -1,8 +1,7 @@
-import React from 'react';
 import { TextInput, View } from 'react-native';
 
 import { createStyles } from '../../theme';
-import { NavIcon } from '../atoms/NavIcon';
+import { NavIcon } from '../atoms';
 
 interface SearchInputBarProps {
   placeholder?: string;
@@ -19,12 +18,12 @@ export function SearchInputBar({
 
   return (
     <View style={styles.container}>
-      <NavIcon name="search-outline" size={18} color={styles.icon.color as string} />
+      <NavIcon name="search-outline" size={18} color={styles.icon.color} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={styles.placeholder.color as string}
+        placeholderTextColor={styles.placeholder.color}
         style={styles.input}
       />
     </View>

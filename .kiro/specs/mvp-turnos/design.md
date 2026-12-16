@@ -97,6 +97,7 @@ Entidades: `BusinessConfig`, `UserProfile`, `Service`, `Worker`, `Client`, `Appo
 Todas las sincronizadas incluyen `updated_at` y `sync_version`; las operativas usan `is_deleted` cuando aplica.
 
 Decisiones vigentes:
+
 - Montos como enteros en unidad mínima. El formulario muestra ejemplo `5000 = $50,00`.
 - `Payment` admite múltiples líneas por appointment, cada una en su moneda real. Las columnas
   de tipo de cambio quedan solo con el histórico anterior a F9 (2026-12-15).

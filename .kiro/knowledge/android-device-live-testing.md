@@ -93,6 +93,7 @@ En el launcher de la app: **Enter URL manually** y `http://localhost:8114`. Hay 
 ```
 
   Debe contener `localhost`, no una IP LAN. El `Content` llega como bytes; para leerlo hay que decodificarlo con UTF8.
+
 - **Dos Metro a la vez** (el de `expo run:android` en 8113 y el de `expo start` en 8114) confunden. Cerrar uno antes de empezar.
 - **La lista automática de servidores del launcher** solo descubre servidores en la misma red; con VPN, WSL y varias interfaces no los encuentra. Usar la URL manual.
 - El teléfono usa su propio Wi-Fi o datos, no la VPN de la PC. Un Supabase alojado accesible solo por VPN no se vería desde el teléfono; con el Supabase local más `adb reverse tcp:54321` no hay ese problema.
@@ -128,5 +129,6 @@ Arreglo: config plugin local `apps/mobile/plugins/withWatermelonDBJSI.js`, regis
 Verificado en el dispositivo (2026-11-27): APK reconstruido con `gradlew app:assembleDebug -PreactNativeArchitectures=arm64-v8a` (48 s, incremental) e instalado con `adb install -r -d`. Logcat: `WMDatabaseJSIBridge: Successfully installed Watermelon DB JSI Bindings!` y `watermelondb.jsi: Opened database at /data/user/0/com.turnossalon.app/turnos-salon.db`.
 
 Gotchas:
+
 - Recargar con `r` en Metro NO basta tras un cambio nativo. Comprobar que el APK es nuevo: debe contener `lib/arm64-v8a/libwatermelondb-jsi.so` (listar el zip) y su fecha debe ser posterior al cambio.
 - El modo JSI abre la base en otra ruta (`/data/user/0/<pkg>/turnos-salon.db`) que el modo asíncrono (`.../databases/turnos-salon.db`). Al pasar a JSI la app arranca con base local vacía y vuelve a bajar todo del servidor; los cambios locales no sincronizados del modo viejo quedan en el archivo viejo. Sin impacto en desarrollo; relevante si algún usuario real ya tuviera un build sin JSI. El camino viejo de `JSIModulePackage` no existe en New Architecture/Bridgeless; aquí el módulo se expone como un `ReactPackage` normal vía interop.

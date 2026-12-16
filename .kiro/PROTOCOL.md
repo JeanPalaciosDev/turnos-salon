@@ -11,7 +11,8 @@
 ## Escribir (al terminar una tarea con algo reutilizable)
 
 1. Crea la nota en `.kiro/knowledge/` (`kebab-case.md`) con este frontmatter:
-   ```
+
+   ```yaml
    ---
    area: <una de las áreas del índice>
    tipo: Canónico | Bug | Feature | Diseño | Operativo | Pendiente | Observación | Decisión | Verificación | Índice
@@ -19,6 +20,7 @@
    actualizado: AAAA-MM-DD
    ---
    ```
+
 2. Agrega una fila en el MOC de su área, con `[[nombre]]`, tipo y resumen.
 3. Si es un gotcha, escríbelo en la nota del tema y agrega una línea en `knowledge/gotchas.md`
    apuntando a su sección. No crees una nota solo para un gotcha.

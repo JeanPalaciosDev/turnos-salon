@@ -1,10 +1,9 @@
-import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { AppointmentStatus } from '@turnos/core';
 
 import { APPOINTMENT_STATUS_ORDER, statusColors, statusIcon, statusLabel } from '../../appointments/status';
 import { createStyles, useTheme } from '../../theme';
-import { ModalPanel } from '../modals';
+import { ModalPanel, PickerModalHeader } from '../modals';
 
 /** Estados elegibles; Cancelado va aparte, separado del resto. */
 const OPTIONS = APPOINTMENT_STATUS_ORDER.filter((s) => s !== 'cancelled');
@@ -59,17 +58,7 @@ export function StatusPopover({ visible, subtitle, current, onSelect, onClose, a
 
   return (
     <ModalPanel visible={visible} onClose={onClose} placement="center">
-      <View style={styles.header}>
-        <View style={styles.headerText}>
-          <Text style={styles.title}>Cambiar estado</Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        </View>
-        <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cerrar">
-          <Text style={styles.close}>×</Text>
-        </Pressable>
-      </View>
+      <PickerModalHeader title="Cambiar estado" subtitle={subtitle} onClose={onClose} compact />
       {OPTIONS.map(renderRow)}
       {allowCancel ? (
         <>
@@ -82,28 +71,6 @@ export function StatusPopover({ visible, subtitle, current, onSelect, onClose, a
 }
 
 const useStyles = createStyles((t) => ({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingBottom: t.spacing.md,
-    marginBottom: t.spacing.xs,
-    borderBottomWidth: 1,
-    borderBottomColor: t.palette.borderSubtle,
-  },
-  headerText: { flex: 1, gap: t.spacing.xs },
-  title: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  subtitle: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textMuted,
-  },
-  close: { fontSize: 20, lineHeight: 24, color: t.palette.textMuted, paddingHorizontal: t.spacing.xs },
   // Padding horizontal + margen negativo: el fondo del seleccionado tiene aire
   // alrededor del círculo, sin desplazar el ícono respecto al encabezado.
   row: {

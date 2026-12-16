@@ -1,8 +1,7 @@
-import React from 'react';
 import { Text, View } from 'react-native';
 
 import { createStyles, useTheme } from '../../theme';
-import { NavIcon } from '../atoms/NavIcon';
+import { NavIcon } from '../atoms';
 
 export function WeekEmptyState() {
   const styles = useStyles();

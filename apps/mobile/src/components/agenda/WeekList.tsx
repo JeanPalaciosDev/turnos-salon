@@ -1,4 +1,3 @@
-import React from 'react';
 import { FlatList, View } from 'react-native';
 
 import { createStyles } from '../../theme';
@@ -41,7 +40,7 @@ export function WeekList({ items, onItemPress, onStatusPress, nowIndex }: WeekLi
       data={items}
       keyExtractor={(item) => item.id}
       contentContainerStyle={styles.content}
-      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      ItemSeparatorComponent={ItemSeparator}
       ListFooterComponent={
         nowIndex === items.length && items.length > 0 ? (
           <View style={styles.nowWrap}>
@@ -71,6 +70,11 @@ export function WeekList({ items, onItemPress, onStatusPress, nowIndex }: WeekLi
       )}
     />
   );
+}
+
+function ItemSeparator() {
+  const styles = useStyles();
+  return <View style={styles.separator} />;
 }
 
 const useStyles = createStyles((t) => ({

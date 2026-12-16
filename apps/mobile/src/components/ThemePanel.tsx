@@ -1,4 +1,3 @@
-import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { COLOR_FAMILIES, createStyles, useTheme } from '../theme';

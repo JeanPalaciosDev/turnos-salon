@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList } from 'react-native';
 
+import { normalizeSearch } from '../../lib/search';
 import { createStyles } from '../../theme';
-import { SearchInputBar } from '../forms/SearchInputBar';
+import { SearchInputBar } from '../forms';
 import { ModalPanel } from './ModalPanel';
 import { PickerModalHeader } from './PickerModalHeader';
 import { PickerOptionRow } from './PickerOptionRow';
@@ -27,12 +28,6 @@ interface SelectModalProps {
   searchPlaceholder?: string;
 }
 
-function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
 
 /**
  * Modal de selección única a partir de una lista de opciones. Reutiliza
@@ -61,7 +56,7 @@ export function SelectModal({
       searchable
         ? options.map((opt) => ({
             opt,
-            haystack: normalize(
+            haystack: normalizeSearch(
               [opt.label, opt.subtitle, opt.value, opt.keywords].filter(Boolean).join(' '),
             ),
           }))
@@ -70,7 +65,7 @@ export function SelectModal({
   );
 
   const visibleOptions = useMemo(() => {
-    const needle = normalize(query.trim());
+    const needle = normalizeSearch(query.trim());
     if (!searchable || needle === '') return options;
     return indexed.filter((entry) => entry.haystack.includes(needle)).map((entry) => entry.opt);
   }, [indexed, options, query, searchable]);

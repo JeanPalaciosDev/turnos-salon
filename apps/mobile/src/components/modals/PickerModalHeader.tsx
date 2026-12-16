@@ -1,4 +1,3 @@
-import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
@@ -7,21 +6,25 @@ interface PickerModalHeaderProps {
   title: string;
   subtitle?: string;
   onClose: () => void;
+  /** Menos aire bajo el encabezado, para popovers con filas compactas. */
+  compact?: boolean;
 }
 
 /**
- * Encabezado estándar de los modales picker (buscadores, calendar, clock).
+ * Encabezado estándar de los modales picker (buscadores, calendar, clock) y del popover de estado.
  * Título + subtítulo opcional a la izquierda, botón × a la derecha.
  */
-export function PickerModalHeader({ title, subtitle, onClose }: PickerModalHeaderProps) {
+export function PickerModalHeader({ title, subtitle, onClose, compact = false }: PickerModalHeaderProps) {
   const styles = useStyles();
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, compact && styles.compact]}>
       <View style={styles.textBlock}>
         <Text style={styles.title}>{title}</Text>
         {subtitle !== undefined && (
-          <Text style={styles.subtitle}>{subtitle}</Text>
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {subtitle}
+          </Text>
         )}
       </View>
       <Pressable
@@ -45,6 +48,10 @@ const useStyles = createStyles((t) => ({
     borderBottomWidth: 1,
     borderBottomColor: t.palette.borderSubtle,
     marginBottom: t.spacing.md,
+  },
+  compact: {
+    paddingBottom: t.spacing.md,
+    marginBottom: t.spacing.xs,
   },
   textBlock: {
     flex: 1,

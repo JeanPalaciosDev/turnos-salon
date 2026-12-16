@@ -12,9 +12,10 @@ import {
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
-import { database, AppointmentModel, ServiceModel } from '../database';
+import { database, type AppointmentModel, type ServiceModel } from '../database';
 import { getSupabaseClient } from '../lib/supabase';
 import { setAppointmentServices } from './appointmentServiceRepository';
+import { ValidationError } from '../lib/errors';
 
 /**
  * Borrador de turno del rediseño: varios servicios y trabajador OPCIONAL
@@ -33,9 +34,9 @@ export type AppointmentFullDraft = {
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-export class AppointmentValidationError extends Error {
-  constructor(readonly messages: string[]) {
-    super(messages.join('\n'));
+export class AppointmentValidationError extends ValidationError {
+  constructor(messages: string[]) {
+    super(messages);
     this.name = 'AppointmentValidationError';
   }
 }
@@ -309,7 +310,7 @@ export async function createAppointmentWithServices(
   const errors: string[] = [];
   if (!DATE_PATTERN.test(date)) errors.push('La fecha debe tener el formato AAAA-MM-DD.');
   if (!TIME_PATTERN.test(startTime))
-    errors.push('La hora de inicio debe tener el formato HH:mm.');
+    {errors.push('La hora de inicio debe tener el formato HH:mm.');}
   if (!draft.clientId) errors.push('Elige un cliente.');
   if (draft.serviceIds.length === 0) errors.push('Elige al menos un servicio.');
   if (errors.length > 0) throw new AppointmentValidationError([...new Set(errors)]);

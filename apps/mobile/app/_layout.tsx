@@ -28,11 +28,11 @@ function ThemedRoot() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    'Fraunces-SemiBold': require('../assets/fonts/Fraunces-SemiBold.ttf'),
-    'Fraunces-Regular': require('../assets/fonts/Fraunces-Regular.ttf'),
-    'PublicSans-Regular': require('../assets/fonts/PublicSans-Regular.ttf'),
-    'PublicSans-Medium': require('../assets/fonts/PublicSans-Medium.ttf'),
-    'PublicSans-SemiBold': require('../assets/fonts/PublicSans-SemiBold.ttf'),
+    'Fraunces-SemiBold': require('../assets/fonts/Fraunces-SemiBold.ttf') as number,
+    'Fraunces-Regular': require('../assets/fonts/Fraunces-Regular.ttf') as number,
+    'PublicSans-Regular': require('../assets/fonts/PublicSans-Regular.ttf') as number,
+    'PublicSans-Medium': require('../assets/fonts/PublicSans-Medium.ttf') as number,
+    'PublicSans-SemiBold': require('../assets/fonts/PublicSans-SemiBold.ttf') as number,
   });
 
   // Esperar a que las fuentes carguen para evitar el salto de tipografía.

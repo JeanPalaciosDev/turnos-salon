@@ -82,6 +82,7 @@ las decisiones de Jean del 2026-12-15 (abajo).
 
 **F6 — Ausente y Finalizado liberan el horario.** Solo `created`, `pending` e `in_progress`
 ocupan la agenda del trabajador. Impacto:
+
 - **Hecho en la Etapa 3 (3.7).** Migración `00027` (`00025` y `00026` se usaron en las Etapas 2 y 3): recrear `appointments_no_overlapping_active_slots` con
   `WHERE is_deleted = FALSE AND status IN ('created', 'pending', 'in_progress')`. Relaja la
   restricción, así que no puede fallar sobre los datos existentes.
@@ -97,6 +98,7 @@ ocupan la agenda del trabajador. Impacto:
 base no se impide. Cada cobro guarda el monto y la moneda en que se cobró, y nunca se reescribe.
 El sistema tiene tasas de cambio para mostrar los montos convertidos a la moneda base, solo en
 pantalla. Impacto:
+
 - `sumCollectedInBaseCurrency` deja de depender de `exchange_rate` del cobro: recibe las tasas
   del sistema y convierte para mostrar. Los totales se presentan como "≈ convertido" y, cuando
   haga falta, desglosados por moneda real.
@@ -129,6 +131,7 @@ actual del trabajador (`worker.tsx`) se reemplaza por la agenda en modo trabajad
 principal. En todos los selectores de fecha (pastillas de día de la agenda, calendario modal y
 demás filtros), para dueño y trabajador, el día de hoy se distingue siempre: seleccionado o no.
 Impacto:
+
 - Ruteo: `app/index.tsx` y el panel (`routes.ts`, entrada "Inicio" del worker) apuntan a la
   agenda; `worker.tsx` se retira cuando la agenda cubra lo que hoy hace (recarga, cambio de
   estado desde la tarjeta, "marcar completado").
@@ -380,8 +383,16 @@ Detalle en `specs/deploy-y-mejoras/tasks.md` y skill `turnos-deploy-eas`.
 - [ ] 7.1 Pruebas SQL de regresión del sync (snippets con `ROLLBACK` o pgTAP) para los casos de
   `00018`–`00024` y F1/F2: lo que ni `tsc` ni Vitest detectan.
 - [ ] 7.2 Tests de los repositorios críticos (turnos, cobros) con un adaptador en memoria.
-- [ ] 7.3 Un comando de verificación único (build + test + tsc) y, si se quiere, CI.
-  Incluir un lint real: hoy `npm run lint` no revisa nada (ningún paquete define `lint`) y tsc no
-  marca imports ni variables sin uso. Opciones: ESLint con flat config en `apps/mobile` o
-  `noUnusedLocals` en tsconfig. Contexto en `.kiro/knowledge/code-hygiene.md`.
+- [x] 7.3 Un comando de verificación único: `npm run verify` (build, tests, typecheck y lint).
+  Lint real desde el 2026-12-15: ESLint con tipos, knip, jscpd y markdownlint, todos en verde.
+  Al configurarlo se corrigieron unos 140 hallazgos y se borró código sin uso (la capa de
+  compatibilidad del tema, `getWorkerCommissionConfig` y 8 funciones más). Sin CI todavía.
+  Contexto en `.kiro/knowledge/code-hygiene.md`.
+  - Los 35 bloques duplicados que encontró jscpd (3,99 %) se extrajeron a piezas compartidas
+    (lista en `code-hygiene.md`); jscpd ahora falla con un solo bloque. Las pantallas tocadas
+    (formularios, borrados, listados, buscadores, ajustes y alta del salón) no se probaron en
+    el teléfono.
+  - `expo-build-properties` y `@turnos/core` en `packages/models` (sin uso) se desinstalaron.
+    Si vuelve a hacer falta HTTP sin TLS en Android (`usesCleartextTraffic`), reinstalar
+    `expo-build-properties` y agregarlo a los plugins de `app.json`.
 - [ ] 7.4 Mantener índices y catálogo de migraciones al día (`PROTOCOL.md`).

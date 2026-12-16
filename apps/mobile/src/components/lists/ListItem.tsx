@@ -1,8 +1,7 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Avatar } from '../atoms/Avatar';
-import { NavIcon, type NavIconName } from '../atoms/NavIcon';
+import { Avatar, NavIcon, type NavIconName } from '../atoms';
 import { createStyles, useTheme } from '../../theme';
 import type { RowAnchor } from './RowActionMenu';
 

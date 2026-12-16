@@ -56,7 +56,7 @@ export default function LinkWorkerScreen() {
               styles.codeInput,
               code.length === 6 && styles.codeInputFull,
             ]}
-            placeholderTextColor={styles.placeholder.color as string}
+            placeholderTextColor={styles.placeholder.color}
             accessibilityLabel="Código de 6 dígitos"
           />
           <FormHint text="El código tiene 60 segundos de validez."/>

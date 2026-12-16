@@ -108,13 +108,13 @@ export async function fetchOwnProfile(userId: string): Promise<UserProfile | nul
     throw new Error('Sin conexión y sin datos guardados. Conéctate a internet para iniciar.');
   }
 
-  const { data, error } = result as Exclude<typeof result, 'timeout'>;
+  const { data, error } = result;
 
   if (error) {
     throw new Error(`No se pudo cargar el perfil: ${error.message}`);
   }
 
-  const profile = data ? toUserProfile(data as ProfileRow) : null;
+  const profile = data ? toUserProfile(data) : null;
   await writeCachedProfile(userId, profile);
   return profile;
 }

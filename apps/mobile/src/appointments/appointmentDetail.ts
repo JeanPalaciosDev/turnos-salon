@@ -1,6 +1,6 @@
 import type { UserProfile } from '@turnos/core';
 
-import type { AppointmentModel } from '../database/models';
+import type { AppointmentModel } from '../database';
 import { getClient } from '../clients/clientRepository';
 import { getService } from '../services/serviceRepository';
 import { getWorker } from '../workers/workerRepository';

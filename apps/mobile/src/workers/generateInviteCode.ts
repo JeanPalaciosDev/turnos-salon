@@ -1,6 +1,6 @@
 import { canManageWorkers, type UserProfile } from '@turnos/core';
 
-import { getSupabaseClient } from '../lib/supabase';
+import { callRpc } from '../lib/supabase';
 
 export type InviteCodeResult = {
   code: string;
@@ -21,7 +21,7 @@ export async function generateInviteCode(
     throw new Error('Solo la cuenta owner puede generar códigos de invitación');
   }
 
-  const { data, error } = await getSupabaseClient().rpc(
+  const { data, error } = await callRpc<{ code: string; expires_at: string; worker_id: string }>(
     'generate_worker_invite_code',
     { p_worker_id: workerId }
   );

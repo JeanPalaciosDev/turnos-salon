@@ -3,13 +3,13 @@ import { Alert, ScrollView, Text, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import {
-  BusinessSettingsValidationError,
   updateBusinessSettings,
   useBusinessSettings,
 } from '../../src/business/businessSettingsRepository';
 import { setCommissionsEnabled } from '../../src/commissions/commissionRepository';
 import { useCommissionsEnabled } from '../../src/lib/businessConfig';
-import { AppScreen, ThemePanel } from '../../src/components';
+import { errorMessages } from '../../src/lib/errors';
+import { AppScreen, BusinessLocaleFields, ThemePanel } from '../../src/components';
 import { ExchangeRatesPanel } from '../../src/components/ExchangeRatesPanel';
 import { Button } from '../../src/components/atoms';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
@@ -18,15 +18,8 @@ import {
   FormHint,
   FormInput,
   FormLabel,
-  FormSelect,
   ToggleRow,
 } from '../../src/components/forms';
-import { SelectModal, type SelectOption } from '../../src/components/modals';
-import { CURRENCY_OPTIONS, currencyDisplay } from '../../src/components/modals/currencyOptions';
-import {
-  getTimezoneOptions,
-  timezoneDisplay,
-} from '../../src/components/modals/timezoneOptions';
 import { createStyles } from '../../src/theme';
 
 /**
@@ -47,10 +40,6 @@ export default function SettingsScreen() {
   const [businessSaving, setBusinessSaving] = useState(false);
   const [businessErrors, setBusinessErrors] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
-  const [currencyOpen, setCurrencyOpen] = useState(false);
-  const [timezoneOpen, setTimezoneOpen] = useState(false);
-  // La lista de zonas se calcula solo al abrir el selector (ver onPress más abajo).
-  const [timezoneOptions, setTimezoneOptions] = useState<SelectOption[]>([]);
 
   const savedSettings = useBusinessSettings(profile);
 
@@ -74,14 +63,16 @@ export default function SettingsScreen() {
       setDirty(false);
       setSaved(true);
     } catch (error) {
-      if (error instanceof BusinessSettingsValidationError) setBusinessErrors(error.messages);
-      else
-        setBusinessErrors([
-          error instanceof Error ? error.message : 'No se pudo guardar. Intenta de nuevo.',
-        ]);
+      setBusinessErrors(errorMessages(error, 'No se pudo guardar. Intenta de nuevo.'));
     } finally {
       setBusinessSaving(false);
     }
+  };
+
+  /** Un cambio sin guardar: deja de seguir la configuración sincronizada. */
+  const markDirty = () => {
+    setDirty(true);
+    setSaved(false);
   };
 
   const isOwner = profile?.role === 'owner';
@@ -126,32 +117,24 @@ export default function SettingsScreen() {
               value={name}
               onChangeText={(v) => {
                 setName(v);
-                setDirty(true);
-                setSaved(false);
+                markDirty();
               }}
               placeholder="Mi Salón"
             />
           </FormGroup>
-          <FormGroup>
-            <FormLabel label="Moneda base" />
-            <FormSelect
-              value={currencyDisplay(currency)}
-              placeholder="Elegir moneda"
-              onPress={() => setCurrencyOpen(true)}
-            />
-            <FormHint text="Los servicios y cobros ya registrados conservan su moneda." />
-          </FormGroup>
-          <FormGroup>
-            <FormLabel label="Zona horaria" />
-            <FormSelect
-              value={timezoneDisplay(timezone)}
-              placeholder="Elegir zona horaria"
-              onPress={() => {
-                setTimezoneOptions(getTimezoneOptions());
-                setTimezoneOpen(true);
-              }}
-            />
-          </FormGroup>
+          <BusinessLocaleFields
+            currency={currency}
+            onCurrencyChange={(v) => {
+              setCurrency(v);
+              markDirty();
+            }}
+            currencyHint="Los servicios y cobros ya registrados conservan su moneda."
+            timezone={timezone}
+            onTimezoneChange={(v) => {
+              setTimezone(v);
+              markDirty();
+            }}
+          />
           {businessErrors.map((msg) => (
             <FormHint key={msg} text={msg} variant="error" />
           ))}
@@ -192,7 +175,7 @@ export default function SettingsScreen() {
           <ToggleRow
             label="Usar comisiones"
             value={commissionsEnabled}
-            onValueChange={onToggleCommissions}
+            onValueChange={(value) => void onToggleCommissions(value)}
           />
           <Text style={styles.hint}>
             Activa el cálculo de comisiones por trabajador y el panel de ingresos
@@ -202,35 +185,6 @@ export default function SettingsScreen() {
         </>
         ) : null}
       </ScrollView>
-
-      <SelectModal
-        visible={currencyOpen}
-        title="Moneda base"
-        options={CURRENCY_OPTIONS}
-        searchable
-        searchPlaceholder="Buscar moneda..."
-        selected={currency}
-        onSelect={(v) => {
-          setCurrency(v);
-          setDirty(true);
-          setSaved(false);
-        }}
-        onClose={() => setCurrencyOpen(false)}
-      />
-      <SelectModal
-        visible={timezoneOpen}
-        title="Zona horaria"
-        options={timezoneOptions}
-        searchable
-        searchPlaceholder="Buscar país o ciudad..."
-        selected={timezone}
-        onSelect={(v) => {
-          setTimezone(v);
-          setDirty(true);
-          setSaved(false);
-        }}
-        onClose={() => setTimezoneOpen(false)}
-      />
     </AppScreen>
   );
 }

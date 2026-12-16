@@ -1,0 +1,33 @@
+// markdownlint: Markdown que se ve distinto de lo que se escribió (hallazgos Markdown* del IDE).
+// Corre dentro de `npm run lint`; `npm run lint:fix` corrige casi todo solo. Contexto en
+// .kiro/knowledge/code-hygiene.md.
+{
+  "globs": ["**/*.md"],
+  "ignores": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.expo/**",
+    "apps/mobile/android/**",
+    "backend/supabase/.temp/**",
+    "backend/supabase/.branches/**",
+    // Enlaces de directorio a .kiro/skills: se revisan en su origen.
+    ".claude/**"
+  ],
+  "config": {
+    "default": true,
+    // Las notas se cortan cerca de 100 columnas, pero tablas y URLs no pueden.
+    "MD013": false,
+    // Alinear columnas de tablas con espacios: cosmético e infla los diffs.
+    "MD060": false,
+    // Las notas nombran componentes JSX (<Modal>) en el texto.
+    "MD033": false,
+    // Las notas empiezan con frontmatter, no con un título.
+    "MD041": false,
+    // Una lista puede empezar en otro número (hallazgos 7–10 que siguen a 1–6). Lo que rompe el
+    // render es pegarla a un párrafo, y eso lo cubre MD032.
+    "MD029": false,
+    // Títulos repetidos solo entre hermanos (cada tarea tiene su "Verificación").
+    "MD024": { "siblings_only": true },
+    "MD004": { "style": "dash" }
+  }
+}

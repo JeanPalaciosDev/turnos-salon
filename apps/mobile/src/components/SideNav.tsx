@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React from 'react';
+import { type ReactElement } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,7 +22,7 @@ export function SideNav({ visible, onClose }: { visible: boolean; onClose: () =>
 
   if (!visible) return null;
 
-  const wrap = (content: React.ReactElement) =>
+  const wrap = (content: ReactElement) =>
     Platform.OS === 'web' ? (
       content
     ) : (

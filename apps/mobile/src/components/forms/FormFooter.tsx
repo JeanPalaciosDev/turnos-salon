@@ -1,10 +1,10 @@
-import React from 'react';
+import { type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { createStyles } from '../../theme';
 
 interface FormFooterProps {
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 export function FormFooter({ children }: FormFooterProps) {

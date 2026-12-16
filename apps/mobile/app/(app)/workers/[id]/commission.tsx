@@ -13,13 +13,9 @@ import {
   setWorkerDefaultCommission,
   setWorkerServiceCommission,
 } from '../../../../src/commissions/workerCommissionRepository';
-import { observeServices } from '../../../../src/services/serviceRepository';
+import { observeServices, BASE_CURRENCY_UNAVAILABLE_MESSAGE, getBusinessBaseCurrency } from '../../../../src/services/serviceRepository';
 import type { ServiceModel, WorkerServiceCommissionModel } from '../../../../src/database';
 import { useObservable } from '../../../../src/lib/useObservable';
-import {
-  BASE_CURRENCY_UNAVAILABLE_MESSAGE,
-  getBusinessBaseCurrency,
-} from '../../../../src/services/serviceRepository';
 import { formatMoney } from '../../../../src/lib/money';
 import { AppScreen } from '../../../../src/components';
 import { Button, Chip } from '../../../../src/components/atoms';
@@ -106,7 +102,7 @@ export default function WorkerCommissionScreen() {
     return <Redirect href="/(app)/agenda" />;
   }
 
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (action: (owner: NonNullable<typeof profile>) => Promise<unknown>) => {
     if (!profile || !id || busy) return;
     if (!baseCurrency) {
       setErrors([BASE_CURRENCY_UNAVAILABLE_MESSAGE]);
@@ -115,7 +111,7 @@ export default function WorkerCommissionScreen() {
     setBusy(true);
     setErrors([]);
     try {
-      await action();
+      await action(profile);
       void syncNow();
     } catch (e) {
       if (e instanceof CommissionValidationError) setErrors(e.messages);
@@ -132,17 +128,17 @@ export default function WorkerCommissionScreen() {
   });
 
   const saveDefault = () =>
-    run(() => setWorkerDefaultCommission(profile!, id!, draftFor(defaultType, defaultValue)));
+    run((owner) => setWorkerDefaultCommission(owner, id, draftFor(defaultType, defaultValue)));
 
   const saveOverride = (serviceId: string) =>
-    run(async () => {
-      await setWorkerServiceCommission(profile!, id!, serviceId, draftFor(draftType, draftValue));
+    run(async (owner) => {
+      await setWorkerServiceCommission(owner, id, serviceId, draftFor(draftType, draftValue));
       setOpenServiceId(null);
     });
 
   const clearOverride = (overrideId: string) =>
-    run(async () => {
-      await removeWorkerServiceCommission(profile!, overrideId);
+    run(async (owner) => {
+      await removeWorkerServiceCommission(owner, overrideId);
       setOpenServiceId(null);
     });
 

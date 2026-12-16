@@ -83,6 +83,7 @@ están desaturados ~30–40% respecto a su versión "pura" para convivir sin gri
 20+ citas visibles.
 
 ### 2.4 Accesibilidad de color
+
 - Contraste texto/fondo mínimo 4.5:1 en todo texto de tarjeta (`textPrimary` sobre cada fondo de estado).
 - El estado **nunca** se comunica solo por color: siempre acompañado de un ícono pequeño
   para daltonismo. Un glifo distinto por cada uno de los 6 estados del modelo vigente:
@@ -138,7 +139,6 @@ una tabla densa de spreadsheet. Las fuentes deben cargarse vía `expo-font` ante
 > overlay sobre la pantalla padre atenuada. Ver el mapa de 27 rutas en el `README.md` de la raíz
 > (§7) y `apps/mobile/app/(app)/_layout.tsx`.
 
-
 ┌─────────────────────────────────────────────────────────┐
 │  [Sal Bella]      ‹  Martes 26 Ago  ›      [+ Nueva cita]│
 ├──────┬──────────────┬──────────────┬──────────────┬─────┤
@@ -150,7 +150,8 @@ una tabla densa de spreadsheet. Las fuentes deben cargarse vía `expo-font` ante
 │      │ └──────────┘ │              │ └──────────┘ │     │
 │10:00 │              │ ┌──────────┐ │              │     │
 └──────┴──────────────┴──────────────┴──────────────┴─────┘
-```
+
+```text
 
 - **Columnas = profesionales**, cada una con un identificador de color sutil en el header (no el
   color de estado; es color de *persona*, de una paleta secundaria de 6 tonos pastel cálidos para
@@ -166,11 +167,13 @@ una tabla densa de spreadsheet. Las fuentes deben cargarse vía `expo-font` ante
 
 ### Tarjeta de cita — anatomía
 ```
+
 ┃ [ícono estado] 10:00 – 10:45        <- hora, textSmall, tabular
 ┃ María López                         <- textH3
 ┃ Corte + Color                       <- textBody, textSecondary
 ┃ [avatar cliente]  •  $45            <- opcional en vista expandida
-```
+
+```text
 Borde izquierdo de 3px = color de estado. `borderRadius: 12` (redondeado suave, sensación de ficha
 física, no de bloque de software).
 

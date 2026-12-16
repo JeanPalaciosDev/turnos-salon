@@ -21,6 +21,7 @@ Verificar primero si el proyecto ya tiene un set de iconos; si no, elegir uno y
 documentarlo en el design system.
 
 Archivos identificados:
+
 - `apps/mobile/app/(app)/owner.tsx` (líneas 45–53): inicio del dueño (📅 ✂️ 💇 🧑 💰 ⚙️).
 - `apps/mobile/src/navigation/routes.ts` (líneas 22–30): panel lateral (🏠 👤 📅 ✂️ 💇 🧑 💰 ⚙️ 🚪).
 - `apps/mobile/src/components/AppHeader.tsx` (línea 34): 🏠 del encabezado.
@@ -54,6 +55,7 @@ izquierdo y derecho; el buscador no se corta en ningún borde.
 ## Fase 3: acceso y área de toque (prioridad alta)
 
 **Estado: completada (2026-12-08).**
+
 - Encabezado: el "●●●" pasó a icono de menú (`menu-outline`); el botón ya medía 44 pt y tenía etiqueta.
 - Agenda, 📅 del selector de semana: área mínima 44×44 y `accessibilityRole="button"` (la etiqueta ya existía).
 - Tres puntos de las filas: el botón ya medía 48×48 con etiqueta "Más acciones de …"; no se cambió. Solo el glifo se ve pequeño.
@@ -72,6 +74,7 @@ iconos interactivos tienen etiqueta accesible.
 ## Fase 4: identidad y claridad (prioridad media)
 
 **Estado: completada (2026-12-08).**
+
 - Avatares: sin `colorIndex` explícito, el color sale de un índice estable derivado del nombre (`Avatar.tsx`). Antes todos usaban el color 0. Verificado en Clientes: "Adrián Calvo" y "Test 1" tienen colores distintos.
 - Contadores: "2 clientes", "2 servicios", "3 trabajadores", con singular cuando hay uno (`ListScreenHeader` acepta `countLabel`).
 - Muestrario de colores: las etiquetas accesibles ya existían (`accessibilityLabel` en `ThemePanel.tsx`); el problema real era el sexto + séptimo mal distribuidos. Ahora son 40 px con gap `xs` y los 7 caben en una fila en pantallas de ~400 dp. En pantallas de 360 dp volverían a dividirse.
@@ -93,6 +96,7 @@ Revisar y completar estados de carga, vacío, error y sin conexión en las panta
 lista. Esto puede pasar a un plan aparte si crece.
 
 **Estado: completada (2026-12-08).** Verificada en S25 con el backend caído y con la función de sync caída.
+
 - Carga: nuevo `useObservableLoaded` (`src/lib/useObservable.ts`). Clientes, servicios y trabajadores ya no muestran "No hay …" mientras llega la primera emisión.
 - Vacío: el mensaje distingue "aún no tienes …" (sin datos) de "no hay … activos/inactivos" (filtro) y "ningún cliente coincide con la búsqueda".
 - Verificado en S25 en Trabajadores; `tsc` sin errores. El estado de carga no se pudo capturar en pantalla (la emisión es casi inmediata).
@@ -145,7 +149,6 @@ Prioridad media:
 9. **Texto de ayuda en gris claro** en "Nuevo turno". Contraste no medido.
 10. **Pantalla del trabajador casi vacía** bajo la tarjeta. Sin resumen de la semana ni acceso rápido a la agenda más allá de un enlace pequeño.
 
-
 Limpieza:
 
 - Comentarios obsoletos con emojis en `AppHeader.tsx:14` y `AppScreen.tsx:19`.
@@ -166,6 +169,7 @@ No verificado en esta pasada: modo oscuro, texto grande, detalle de turno y pane
 10. Resumen en inicio del trabajador ("1 turno pendiente hoy" / "Todos tus turnos de hoy están completados") y el botón se oculta cuando no hay turnos pendientes. Verificado.
 
 Hallazgos nuevos durante la corrección:
+
 - **Bug crítico: marcar turno completado fallaba en el servidor.** La RPC `complete_own_appointment` (00003) usaba estados `scheduled` → `completed`, que ya no existen. Corregido en `backend/supabase/migrations/00021_fix_complete_own_appointment_status.sql`. Aplicada en local y en producción (2026-12-08), solo esta migración; verificado que la función en producción usa `created`. Producción sigue en 00016: faltan 00017 a 00020 (ver `supabase migration list`).
 - **Bug: la app dejaba el registro local "sucio".** `completeOwnAppointment` escribía el estado `done` localmente; al subirlo, el servidor rechazaba la versión vieja (`SYNC_CONFLICT`). Se quitó la escritura local: el estado llega por el pull. **Corregido en código, pero el teléfono del trabajador conserva el registro sucio**: el sync sigue fallando ahí hasta limpiar los datos locales de la app (cerrar sesión y volver a entrar, o borrar datos de la app).
 
@@ -195,6 +199,7 @@ Origen: revisión del dueño en S25 después de los cambios de saludo y aviso.
    - Riesgo: el modo `center` usa `animationType='none'` en nativo; hay que comprobar que el overlay cubra la barra de estado y que el cierre por fondo funcione.
 
 **Estado (2026-12-08): ejecutado.**
+
 - 1 Emoji: `WeekEmptyState` usa `NavIcon calendar-outline`. Verificado en S25.
 - 2 Días pasados: `pick-date` con `allowPast` true; se quitó el texto "No se permiten fechas anteriores" y la validación no existía en el repositorio. Pendiente verificar en pantalla que se puede elegir un día pasado y guardar.
 - 3 Precarga: el "+" de la agenda abre con la fecha seleccionada. Verificado: agenda en miércoles 9 abre el formulario con 2026-12-09.
@@ -203,6 +208,7 @@ Origen: revisión del dueño en S25 después de los cambios de saludo y aviso.
 - `tsc` sin errores. Modo oscuro y texto grande siguen sin revisar.
 
 **Verificación de la ronda 3 (2026-12-08, segunda pasada):**
+
 - 1 Emoji: verificado en Xiaomi (worker): la agenda vacía muestra el icono vectorial, sin emoji.
 - 2 Días pasados: verificado en S25 (dueño). El calendario deja elegir días pasados (1 de diciembre). Guardar un turno en el pasado no se probó, para no crear datos.
 - 3 Precarga: verificado en S25. Agenda con miércoles 9 seleccionado y "+" abre "Nuevo turno" con `2026-12-09`.

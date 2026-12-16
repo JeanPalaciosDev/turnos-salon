@@ -3,7 +3,7 @@ import {router} from 'expo-router';
 
 import {AppScreen} from '../../src/components';
 import {BrandBlock} from '../../src/components/detail';
-import {NavIcon} from '../../src/components/atoms/NavIcon';
+import {NavIcon} from '../../src/components/atoms';
 import {createStyles} from '../../src/theme';
 
 /**

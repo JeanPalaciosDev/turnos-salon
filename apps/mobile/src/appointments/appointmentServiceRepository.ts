@@ -3,8 +3,7 @@ import type { UserProfile } from '@turnos/core';
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
-import { database } from '../database';
-import { AppointmentServiceModel, ServiceModel } from '../database/models';
+import { database, type AppointmentServiceModel, type ServiceModel } from '../database';
 
 function getBridgeCollection() {
   return database.get<AppointmentServiceModel>(TABLES.APPOINTMENT_SERVICES);
@@ -12,17 +11,6 @@ function getBridgeCollection() {
 
 function getServicesCollection() {
   return database.get<ServiceModel>(TABLES.SERVICES);
-}
-
-/** Observa los servicios (filas puente activas) de un turno. */
-export function observeAppointmentServices(profile: UserProfile, appointmentId: string) {
-  return getBridgeCollection()
-    .query(
-      Q.where('business_id', profile.business_id),
-      Q.where('appointment_id', appointmentId),
-      Q.where('is_deleted', false)
-    )
-    .observe();
 }
 
 /** Lee las filas puente de un turno (una sola vez). */

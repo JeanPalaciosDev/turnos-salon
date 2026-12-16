@@ -72,7 +72,7 @@ Toda mutacion owner-only revalida el permiso de `@turnos/core` ANTES de tocar la
 - El traductor de la lista declarativa a los helpers reales de WatermelonDB (createTable/
   addColumns) vive en `apps/mobile/src/database/database.ts`.
 - Codigo muerto conocido (obsoleto, no deployar): migracion `00009` + `functions/invite-worker/`
-  + `apps/mobile/src/workers/inviteWorker.ts` (reemplazados por invite codes `00012`).
+  - `apps/mobile/src/workers/inviteWorker.ts` (reemplazados por invite codes `00012`).
 
 ## Verificacion
 

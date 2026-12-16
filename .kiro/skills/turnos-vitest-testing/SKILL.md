@@ -66,6 +66,7 @@ conflictos.
 ## Correr y verificar
 
 Desde la raiz (turbo) o desde `packages/core`:
+
 - `npm run test` -> `vitest run` (una pasada; es lo que corre el pipeline).
 - `npm run test:watch` -> `vitest` (modo watch; NO arrancarlo bloqueante desde el agente,
   pídeselo al usuario).

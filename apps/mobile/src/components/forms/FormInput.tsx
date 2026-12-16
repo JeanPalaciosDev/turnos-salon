@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { TextInput, type KeyboardTypeOptions } from 'react-native';
 
 import { createStyles } from '../../theme';
@@ -42,7 +42,7 @@ export function FormInput({
         focused && styles.inputFocused,
         !editable && styles.inputDisabled,
       ]}
-      placeholderTextColor={styles.placeholder.color as string}
+      placeholderTextColor={styles.placeholder.color}
     />
   );
 }

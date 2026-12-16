@@ -15,7 +15,7 @@ export const PHONE_WITHOUT_COUNTRY_HINT =
  */
 export async function loadContactOptions(): Promise<SelectOption[] | null> {
   const { status } = await Contacts.requestPermissionsAsync();
-  if (status !== 'granted') {
+  if (status !== Contacts.PermissionStatus.GRANTED) {
     Alert.alert('Sin acceso a contactos', 'Activa el permiso de contactos en Ajustes del teléfono.');
     return null;
   }

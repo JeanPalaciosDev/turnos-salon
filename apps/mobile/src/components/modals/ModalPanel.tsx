@@ -1,4 +1,4 @@
-import React from 'react';
+import { type ReactNode } from 'react';
 import { Modal, Platform, Pressable } from 'react-native';
 
 import { createStyles, themedShadow } from '../../theme';
@@ -6,7 +6,7 @@ import { createStyles, themedShadow } from '../../theme';
 interface ModalPanelProps {
   visible: boolean;
   onClose: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
   /** bottom: hoja desde abajo (por defecto). center: popover centrado en la pantalla. */
   placement?: 'bottom' | 'center';
 }

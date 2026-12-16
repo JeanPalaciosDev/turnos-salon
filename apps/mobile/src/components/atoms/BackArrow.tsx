@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import React from 'react';
 import { Pressable, Text } from 'react-native';
 
 import { createStyles } from '../../theme';

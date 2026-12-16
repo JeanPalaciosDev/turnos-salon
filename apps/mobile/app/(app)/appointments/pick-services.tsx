@@ -1,24 +1,15 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeServices } from '../../../src/services/serviceRepository';
-import type { ServiceModel } from '../../../src/database/models';
+import type { ServiceModel } from '../../../src/database';
 import { useObservable } from '../../../src/lib/useObservable';
 import { formatMoney } from '../../../src/lib/money';
 import {
   getAppointmentDraft,
   patchAppointmentDraft,
 } from '../../../src/appointments/appointmentDraft';
-import { Button } from '../../../src/components/atoms';
-import {
-  ModalPanel,
-  PickerCreateRow,
-  PickerModalHeader,
-  ServiceOptionRow,
-} from '../../../src/components/modals';
-import { createStyles } from '../../../src/theme';
+import { PickerScreen, ServiceOptionRow } from '../../../src/components/modals';
 
 /** Concuerda el sustantivo con la cantidad: 1 servicio, 0 o 2+ servicios. */
 function pluralize(count: number, singular: string, plural: string): string {
@@ -29,7 +20,6 @@ function pluralize(count: number, singular: string, plural: string): string {
 export default function PickServicesModal() {
   const { profile } = useAuth();
   const [selected, setSelected] = useState<string[]>(() => getAppointmentDraft().serviceIds);
-  const styles = useStyles();
 
   const services = useObservable(
     () => (profile ? observeServices(profile) : undefined),
@@ -46,44 +36,27 @@ export default function PickServicesModal() {
       serviceIds: chosen.map((s) => s.id),
       serviceNames: chosen.map((s) => s.name),
     });
-    router.back();
   };
 
   return (
-    <ModalPanel visible onClose={() => router.back()}>
-      <PickerModalHeader
-        title="Servicios"
-        subtitle={pluralize(selected.length, 'elegido', 'elegidos')}
-        onClose={() => router.back()}
-      />
-      <ScrollView style={styles.list}>
-        <PickerCreateRow
-          label="Crear nuevo servicio"
-          onPress={() => router.push('/(app)/services/new')}
+    <PickerScreen
+      title="Servicios"
+      subtitle={pluralize(selected.length, 'elegido', 'elegidos')}
+      createLabel="Crear nuevo servicio"
+      createHref="/(app)/services/new"
+      confirmLabel={`Agregar ${pluralize(selected.length, 'servicio', 'servicios')}`}
+      onConfirm={confirm}
+    >
+      {services.map((s) => (
+        <ServiceOptionRow
+          key={s.id}
+          label={s.name}
+          price={formatMoney(s.defaultPriceAmount, s.defaultPriceCurrency)}
+          duration={`${s.durationMinutes} min`}
+          selected={selected.includes(s.id)}
+          onPress={() => toggle(s.id)}
         />
-        {services.map((s) => (
-          <ServiceOptionRow
-            key={s.id}
-            label={s.name}
-            price={formatMoney(s.defaultPriceAmount, s.defaultPriceCurrency)}
-            duration={`${s.durationMinutes} min`}
-            selected={selected.includes(s.id)}
-            onPress={() => toggle(s.id)}
-          />
-        ))}
-      </ScrollView>
-      <View style={styles.footer}>
-        <Button
-          variant="primary"
-          label={`Agregar ${pluralize(selected.length, 'servicio', 'servicios')}`}
-          onPress={confirm}
-        />
-      </View>
-    </ModalPanel>
+      ))}
+    </PickerScreen>
   );
 }
-
-const useStyles = createStyles((t) => ({
-  list: { marginHorizontal: -t.spacing.xl },
-  footer: { paddingTop: t.spacing.md },
-}));

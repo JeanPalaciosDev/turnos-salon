@@ -21,7 +21,50 @@ nota dice qué apareció, por qué pasó y cómo evitarlo. Al final está la lis
 - **Borrar deja huérfanos.** Al borrar un formulario o una pantalla quedan sin llamadas las
   funciones del repositorio que solo usaba ella, y tsc no lo detecta porque siguen exportadas.
 
-Hasta que exista un lint real (tarea 7.3 del plan), la revisión de abajo se hace a mano.
+Desde el 2026-12-15 todo esto lo revisa `npm run lint` (sección siguiente).
+
+## Lint del proyecto (desde el 2026-12-15)
+
+`npm run lint` corre cuatro herramientas. Todas fallan ante cualquier hallazgo (ESLint con
+`--max-warnings 0`; jscpd con `--threshold 0`).
+
+| Script | Herramienta y config | Qué detecta |
+|---|---|---|
+| `lint:code` | ESLint 9 + typescript-eslint con tipos (`eslint.config.mjs`) | Imports y variables sin uso, promesas sin `void`, asignaciones que no se leen, imports duplicados, `React` por defecto o como global, rutas largas a un archivo que su carpeta reexporta, dependencias de hooks, componentes definidos dentro del render, `!`, `any` sin tipar, `switch` incompleto. Además, reglas del proyecto: `@turnos/core` sin React/Expo/Supabase/WatermelonDB, sin Zustand/React Query/Tamagui y ningún texto `service_role` en la app. |
+| `lint:unused` | knip (`knip.jsonc`) | Archivos, exports y dependencias sin uso entre archivos: lo que queda huérfano al borrar una pantalla. |
+| `lint:dupes` | jscpd (argumentos en `package.json`) | Bloques repetidos de 8 líneas o más. Falla con un solo bloque. Al crearlo había 35 (3,99 %); se extrajeron todos el 2026-12-15 (ver "Piezas compartidas"). |
+| `lint:md` | markdownlint (`.markdownlint-cli2.jsonc`) | Listas pegadas a un párrafo, bloques de código sin lenguaje, títulos sin línea en blanco. |
+
+- `npm run lint:fix` corrige solo lo automático (ESLint y markdown).
+- `npm run typecheck` es `tsc --noEmit` en `apps/mobile`.
+- `npm run verify` es todo junto: build, tests, typecheck y lint. Es lo que se corre antes de
+  cerrar una tarea.
+- Fuera del lint: `backend/` (Edge Functions en Deno) y los `*.generated.ts` (los regeneran los
+  scripts del tema; el build reescribe `palettes.tinted.generated.ts`).
+
+### Excepciones decididas
+
+- `||` con textos no se marca: una cadena vacía cuenta como "sin valor" a propósito.
+- `require()` solo para assets (fuentes, imágenes), tipado con `as number`.
+- Un export que solo se usa en su propio archivo no es un error (`ignoreExportsUsedInFile`).
+- En `knip.jsonc` hay dependencias que Expo usa sin import (`react-dom`, `react-native-web`,
+  `lokijs`, `rxjs`…). `expo-build-properties` (sin uso desde que salió de los plugins de `app.json`)
+  y `@turnos/core` en `packages/models` se desinstalaron el 2026-12-15.
+
+### Trampas al corregir
+
+- **`--fix` sobre valores `any`.** ESLint borra un `!` "innecesario" si el valor es `any`. Al tipar
+  ese valor después, tsc falla. Tipa primero y corre `--fix` después.
+- **Variables de entorno de Expo.** Expo solo reemplaza el acceso literal
+  `process.env.EXPO_PUBLIC_*`. Para tiparlo, usa `(process.env.EXPO_PUBLIC_X as string | undefined)`;
+  copiar `process.env` a otra variable rompe el reemplazo.
+- **RPC de Supabase.** Sin tipos generados de la base, `rpc()` devuelve `any`. Usa
+  `callRpc<T>()` de `src/lib/supabase.ts` con la forma esperada.
+- **Promesa en una prop que espera `void`** (`onPress`, `onSelect`): `(x) => void accion(x)`.
+- **Dependencias de hooks.** Usa `profile` entero, no `profile?.id`: su identidad solo cambia con
+  el ámbito, que es cuando hay que recargar.
+- **Borrar en cadena.** Al borrar un export sin uso, knip puede descubrir otro detrás (así cayó la
+  capa de compatibilidad del tema). Corre knip hasta que quede limpio.
 
 ## Errores reales y cómo evitarlos
 
@@ -33,6 +76,7 @@ Qué pasó: al borrar `AppointmentForm` quedaron sin llamadas `createAppointment
 `preflightSlot` y `completeOwnAppointment` (reemplazadas por otras vías).
 
 Cómo evitarlo:
+
 - Al borrar un archivo, busca cada símbolo que importaba y que solo él usaba
   (`grep -rn "\bNombre\b" apps/mobile/app apps/mobile/src`). Si queda solo la definición, bórralo
   en el mismo cambio, junto con sus tipos y helpers.
@@ -52,6 +96,7 @@ lo marca (ver arriba).
 ### Código duplicado entre pantallas o funciones
 
 Qué pasó:
+
 - El detalle y la edición del turno repetían la carga del turno con los nombres de servicios,
   cliente y profesional. Ahora usan `loadAppointmentDetail` (`src/appointments/appointmentDetail.ts`).
 - Las altas de cliente y trabajador repetían el estado y los handlers de importar contactos.
@@ -99,6 +144,7 @@ de origen: un ciclo de imports en Metro deja valores `undefined` al arrancar.
 ### Markdown que se ve distinto de lo que se escribió
 
 Qué pasó:
+
 - Un comando de terminal (`node -e …`) estaba en un bloque marcado `javascript`.
 - Una lista que empezaba en 7 justo debajo de una línea de texto se mostraba como párrafo: una
   lista numerada solo interrumpe un párrafo si empieza en 1.
@@ -107,6 +153,24 @@ Qué pasó:
 Cómo evitarlo: marca cada bloque con el lenguaje real (`powershell`, `sql`, `ts`); deja una
 línea en blanco antes de cada lista; escribe las enumeraciones largas como lista, un ítem por
 línea.
+
+## Piezas compartidas (contra duplicados)
+
+Antes de copiar una pantalla parecida, revisa si ya existe la pieza:
+
+| Necesitas | Usa |
+|---|---|
+| Formulario de alta o edición (encabezado, cuerpo con scroll, errores, Cancelar y Guardar) | `FormScreen` + `useFormSubmit` (`src/lib/useFormSubmit.ts`) |
+| Nombre y teléfono de una persona | `ContactFields`, `PhoneField` (`components/forms`); clientes: `ClientFormFields` |
+| Campos de servicio o de turno | `ServiceFormFields` + `useServiceFormState`; `AppointmentDraftFields` |
+| Error de validación de un repositorio | Extender `ValidationError`; mostrarlo con `errorMessages()` (`src/lib/errors.ts`) |
+| Modal de borrado lógico `[id]/delete` | `DeleteRecordModal` |
+| Buscador modal (crear nuevo, opciones, confirmar) | `PickerScreen`; filas `PickerOptionRow` / `ServiceOptionRow` sobre `OptionRow` |
+| Encabezado de modal con título y × | `PickerModalHeader` (`compact` en popovers) |
+| Pie Cancelar/Confirmar de calendario y reloj | `ConfirmCancelRow` |
+| Listado vacío o búsqueda sin resultados | `ListEmptyState`; filtro sin tildes: `matchesSearch` (`src/lib/search.ts`) |
+| Moneda base y zona horaria del negocio | `BusinessLocaleFields` |
+| Columnas comunes de un modelo sincronizado | Heredar de `SyncedModel` (o `CommissionRuleModel`) en `database/models.ts` |
 
 ## Falsos positivos (no se corrigen)
 
@@ -124,10 +188,9 @@ línea.
 
 ## Antes de cerrar una tarea
 
-1. `npm run build` y `npm run test` si tocaste `packages/*`; `npx tsc --noEmit` en `apps/mobile`.
-2. Si borraste o reemplazaste algo: busca sus símbolos y borra los que quedaron sin uso.
-3. Revisa los imports de cada archivo que tocaste.
-4. Si copiaste un bloque de otro archivo, extráelo a una función o hook compartido.
-5. Promesas que no esperas: `void`.
-6. Si cambiaste una función que citan las notas, actualiza `.kiro` y `docs`.
-7. Los reportes exportados del IDE (`*.xml`) no se commitean: se borran o se guardan fuera del repo.
+1. `npm run verify` en verde (build, tests, typecheck y lint).
+2. Si knip marca algo sin uso, bórralo; no lo agregues a `knip.jsonc` sin un motivo escrito.
+3. Si jscpd falla, extrae el duplicado a una pieza compartida (ver "Piezas compartidas"); no subas
+   el umbral.
+4. Si cambiaste una función que citan las notas, actualiza `.kiro` y `docs` (eso no lo ve el lint).
+5. Los reportes exportados del IDE (`*.xml`) no se commitean: se borran o se guardan fuera del repo.

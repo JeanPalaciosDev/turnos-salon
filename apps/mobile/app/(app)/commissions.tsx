@@ -58,7 +58,7 @@ export default function CommissionsScreen() {
       return () => {
         active = false;
       };
-    }, [profile?.id, commissionsEnabled, startIso, endIso]),
+    }, [profile, commissionsEnabled, startIso, endIso]),
   );
 
   if (profile && profile.role !== 'owner') {

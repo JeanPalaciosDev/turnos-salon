@@ -3,7 +3,7 @@ import type { UserProfile } from '@turnos/core';
 import { TABLES } from '@turnos/models';
 
 import { database } from '../database';
-import type { BusinessConfigModel } from '../database/models';
+import type { BusinessConfigModel } from '../database';
 
 function readTimezone(record: BusinessConfigModel): string | undefined {
   const timezone = record._getRaw('timezone');
@@ -14,24 +14,6 @@ function readTimezone(record: BusinessConfigModel): string | undefined {
 
 function readCommissionsEnabled(record: BusinessConfigModel): boolean {
   return record._getRaw('commissions_enabled') === true;
-}
-
-/**
- * Lee una vez la zona horaria IANA del negocio (business_config.timezone).
- * Devuelve undefined si el primer pull aún no trajo la fila: quien la consume
- * cae a la zona del dispositivo, que es el comportamiento previo.
- */
-export async function getBusinessTimezone(
-  profile: UserProfile
-): Promise<string | undefined> {
-  try {
-    const record = await database
-      .get<BusinessConfigModel>(TABLES.BUSINESS_CONFIG)
-      .find(profile.business_id);
-    return readTimezone(record);
-  } catch {
-    return undefined;
-  }
 }
 
 /**
@@ -71,43 +53,6 @@ export function useBusinessTimezone(profile: UserProfile | null): string | undef
   }, [profile?.business_id, profile]);
 
   return timezone;
-}
-
-/** Observa de forma reactiva el nombre del salón (business_config.name). */
-export function useBusinessName(profile: UserProfile | null): string | undefined {
-  const [name, setName] = useState<string | undefined>(undefined);
-
-  useEffect(() => {
-    if (!profile) {
-      setName(undefined);
-      return;
-    }
-
-    let active = true;
-    const subscription = database
-      .get<BusinessConfigModel>(TABLES.BUSINESS_CONFIG)
-      .findAndObserve(profile.business_id)
-      .subscribe({
-        next: (record) => {
-          const value = record ? record._getRaw('name') : undefined;
-          if (active) {
-            setName(typeof value === 'string' && value.trim() ? value.trim() : undefined);
-          }
-        },
-        error: () => {
-          if (active) {
-            setName(undefined);
-          }
-        },
-      });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, [profile?.business_id, profile]);
-
-  return name;
 }
 
 /**

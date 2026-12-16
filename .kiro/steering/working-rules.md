@@ -31,6 +31,8 @@
 
 - Después de tocar `packages/core` o `packages/models`, correr `npm run build` y `npm run test`.
 - Después de tocar la app, correr `npx tsc --noEmit` en `apps/mobile`.
+- Antes de dar una tarea por cerrada, `npm run verify` en verde (incluye el lint). No desactivar
+  una regla ni agregar excepciones en `knip.jsonc` sin escribir el motivo junto a la excepción.
 - No declarar tareas E2E como completadas sin un development build en dispositivo: WatermelonDB
   usa SQLite/JSI y Expo Go no es representativo.
 - No agregar tests automáticamente salvo que se pidan; sí crear/actualizar los explícitamente

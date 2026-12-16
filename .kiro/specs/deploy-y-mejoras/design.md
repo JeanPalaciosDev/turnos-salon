@@ -13,6 +13,7 @@ Estado verificado: NO hay OTA. `app.json` no tiene `expo-updates`, `runtimeVersi
 reinstalación en cada dispositivo.
 
 **Opción A — habilitar OTA (recomendada si habrá iteración post-lanzamiento):**
+
 1. `npx expo install expo-updates`.
 2. En `app.json`: `"runtimeVersion": { "policy": "appVersion" }` (lo liga a `expo.version`) y
    `"updates": { "url": "<EAS Update URL>" }`. `eas.json` ya tiene `appVersionSource: "remote"`,

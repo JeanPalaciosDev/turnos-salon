@@ -1,28 +1,28 @@
 import { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeClients } from '../../../src/clients/clientRepository';
-import type { ClientModel } from '../../../src/database/models';
+import type { ClientModel } from '../../../src/database';
 import { useObservableLoaded } from '../../../src/lib/useObservable';
-import { SyncNotice } from '../../../src/components/lists';
-import { AppScreen } from '../../../src/components/AppScreen';
-import { FabButton } from '../../../src/components/atoms';
-import { SearchInputBar } from '../../../src/components/forms';
 import {
+  ListEmptyState,
   ListItem,
   ListScreenHeader,
   RowActionMenu,
+  SyncNotice,
   type RowAnchor,
 } from '../../../src/components/lists';
+import { matchesSearch } from '../../../src/lib/search';
+import { AppScreen } from '../../../src/components';
+import { FabButton } from '../../../src/components/atoms';
+import { SearchInputBar } from '../../../src/components/forms';
 import { openCall, openSms, openWhatsApp } from '../../../src/lib/contactLinks';
-import { createStyles } from '../../../src/theme';
 
 /** Pantalla 10 — Clientes, Lista (§8.5). Conectada a datos reales. */
 export default function ClientsListScreen() {
   const { profile, requestSync } = useAuth();
-  const styles = useStyles();
   const [menu, setMenu] = useState<{ client: ClientModel; anchor: RowAnchor } | null>(null);
   const [query, setQuery] = useState('');
 
@@ -39,8 +39,7 @@ export default function ClientsListScreen() {
     [] as ClientModel[],
   );
   // Búsqueda sin tildes ni mayúsculas.
-  const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const shown = clients.filter((c) => normalize(c.name).includes(normalize(query.trim())));
+  const shown = clients.filter((c) => matchesSearch(c.name, query));
 
   return (
     <AppScreen fab={<FabButton onPress={() => router.push('/(app)/clients/new')} />}>
@@ -53,13 +52,9 @@ export default function ClientsListScreen() {
         />
         <SearchInputBar placeholder="Buscar clientes..." value={query} onChangeText={setQuery} />
         {!clientsLoaded ? null : clients.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>Aún no tienes clientes. Crea el primero con +.</Text>
-          </View>
+          <ListEmptyState text="Aún no tienes clientes. Crea el primero con +." />
         ) : shown.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>Ningún cliente coincide con la búsqueda.</Text>
-          </View>
+          <ListEmptyState text="Ningún cliente coincide con la búsqueda." />
         ) : (
           shown.map((c) => (
             <ListItem
@@ -98,14 +93,3 @@ export default function ClientsListScreen() {
     </AppScreen>
   );
 }
-
-const useStyles = createStyles((t) => ({
-  empty: { padding: t.spacing.xxl, alignItems: 'center' },
-  emptyText: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textMuted,
-    textAlign: 'center',
-  },
-}));

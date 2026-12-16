@@ -3,7 +3,8 @@ import { canManageServices, type UserProfile, validateService } from '@turnos/co
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
-import { database, ServiceModel } from '../database';
+import { database, type ServiceModel } from '../database';
+import { ValidationError } from '../lib/errors';
 
 export type ServiceDraft = {
   name: string;
@@ -14,9 +15,9 @@ export type ServiceDraft = {
   reapplicationDays?: number;
 };
 
-export class ServiceValidationError extends Error {
-  constructor(readonly messages: string[]) {
-    super(messages.join('\n'));
+export class ServiceValidationError extends ValidationError {
+  constructor(messages: string[]) {
+    super(messages);
     this.name = 'ServiceValidationError';
   }
 }

@@ -17,8 +17,3 @@ export const CURRENCIES: CurrencyOption[] = CURRENCY_ENTRIES.map(([code, name]) 
   name,
 }));
 
-/** Devuelve la moneda si su código está en la lista. */
-export function findCurrency(code: string): CurrencyOption | undefined {
-  const normalized = code.trim().toUpperCase();
-  return CURRENCIES.find((currency) => currency.code === normalized);
-}

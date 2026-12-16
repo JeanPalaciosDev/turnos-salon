@@ -33,6 +33,7 @@ Si se usa Playwright: `input` a secas tambien matchea los campos de la pantalla 
 Expo Router deja montada y oculta en el DOM; hay que usar `input:visible`.
 
 Camino alternativo (tunel), si el origen local no esta permitido:
+
 1. El usuario levanta `npx expo start --tunnel` en `apps/mobile` (NO lo arranca el agente).
 2. La URL web usable es la parte des-escapada del deep-link: `https://<slug>.exp.direct`
    (el deep-link completo `exp+turnos-salon://expo-development-client/?url=...` es para dev

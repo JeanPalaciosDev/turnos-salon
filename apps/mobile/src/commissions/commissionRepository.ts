@@ -18,12 +18,12 @@ import { TABLES } from '@turnos/models';
 
 import {
   database,
-  AppointmentModel,
-  AppointmentServiceModel,
-  BusinessConfigModel,
-  PaymentModel,
-  WorkerModel,
-  WorkerServiceCommissionModel,
+  type AppointmentModel,
+  type AppointmentServiceModel,
+  type BusinessConfigModel,
+  type PaymentModel,
+  type WorkerModel,
+  type WorkerServiceCommissionModel,
 } from '../database';
 import { requireBusinessBaseCurrency } from '../services/serviceRepository';
 import { getSupabaseClient } from '../lib/supabase';

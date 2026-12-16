@@ -14,10 +14,12 @@ export type AppointmentStatusRaw =
   | 'no_show'
   | 'cancelled';
 
+type CommissionTypeRaw = 'percentage' | 'fixed_per_service';
+
 /**
- * Las clases registran cada colección en WatermelonDB. Los campos de servicio
- * exponen getters/setters sobre los datos raw para conservar la trazabilidad de
- * cambios de Watermelon sin introducir una configuración de decoradores.
+ * Las clases registran cada colección en WatermelonDB. Los campos exponen getters/setters sobre
+ * los datos raw para conservar la trazabilidad de cambios de Watermelon sin introducir una
+ * configuración de decoradores.
  */
 export class BusinessConfigModel extends Model {
   static table = TABLES.BUSINESS_CONFIG;
@@ -27,19 +29,88 @@ export class UserProfileModel extends Model {
   static table = TABLES.USER_PROFILES;
 }
 
-export class ServiceModel extends Model {
-  static table = TABLES.SERVICES;
+/**
+ * Base de las tablas sincronizadas: columnas comunes (business_id, updated_at, sync_version,
+ * is_deleted) y lectura/escritura tipada del raw. Una columna opcional se guarda como null.
+ */
+abstract class SyncedModel extends Model {
+  protected read<T extends string | number | boolean>(column: string): T {
+    return this._getRaw(column) as T;
+  }
+
+  protected readOptional<T extends string | number>(column: string): T | undefined {
+    return (this._getRaw(column) as T | null) ?? undefined;
+  }
+
+  protected writeOptional(column: string, value: string | number | undefined): void {
+    this._setRaw(column, value ?? null);
+  }
 
   get businessId(): string {
-    return this._getRaw('business_id') as string;
+    return this.read('business_id');
   }
 
   set businessId(value: string) {
     this._setRaw('business_id', value);
   }
 
+  get updatedAt(): number {
+    return this.read('updated_at');
+  }
+
+  set updatedAt(value: number) {
+    this._setRaw('updated_at', value);
+  }
+
+  get syncVersion(): number {
+    return this.read('sync_version');
+  }
+
+  set syncVersion(value: number) {
+    this._setRaw('sync_version', value);
+  }
+
+  get isDeleted(): boolean {
+    return this.read('is_deleted');
+  }
+
+  set isDeleted(value: boolean) {
+    this._setRaw('is_deleted', value);
+  }
+}
+
+/** Regla de comisión (tipo, valor y moneda): la del trabajador y la de sus excepciones. */
+abstract class CommissionRuleModel extends SyncedModel {
+  get commissionType(): CommissionTypeRaw {
+    return this.read('commission_type');
+  }
+
+  set commissionType(value: CommissionTypeRaw) {
+    this._setRaw('commission_type', value);
+  }
+
+  get commissionValue(): number {
+    return this.read('commission_value');
+  }
+
+  set commissionValue(value: number) {
+    this._setRaw('commission_value', value);
+  }
+
+  get commissionCurrency(): string | undefined {
+    return this.readOptional('commission_currency');
+  }
+
+  set commissionCurrency(value: string | undefined) {
+    this.writeOptional('commission_currency', value);
+  }
+}
+
+export class ServiceModel extends SyncedModel {
+  static table = TABLES.SERVICES;
+
   get name(): string {
-    return this._getRaw('name') as string;
+    return this.read('name');
   }
 
   set name(value: string) {
@@ -47,7 +118,7 @@ export class ServiceModel extends Model {
   }
 
   get durationMinutes(): number {
-    return this._getRaw('duration_minutes') as number;
+    return this.read('duration_minutes');
   }
 
   set durationMinutes(value: number) {
@@ -55,7 +126,7 @@ export class ServiceModel extends Model {
   }
 
   get defaultPriceAmount(): number {
-    return this._getRaw('default_price_amount') as number;
+    return this.read('default_price_amount');
   }
 
   set defaultPriceAmount(value: number) {
@@ -63,7 +134,7 @@ export class ServiceModel extends Model {
   }
 
   get defaultPriceCurrency(): string {
-    return this._getRaw('default_price_currency') as string;
+    return this.read('default_price_currency');
   }
 
   set defaultPriceCurrency(value: string) {
@@ -71,7 +142,7 @@ export class ServiceModel extends Model {
   }
 
   get isActive(): boolean {
-    return this._getRaw('is_active') as boolean;
+    return this.read('is_active');
   }
 
   set isActive(value: boolean) {
@@ -80,136 +151,48 @@ export class ServiceModel extends Model {
 
   /** Plazo de reaplicación en días (diseño). Opcional. */
   get reapplicationDays(): number | undefined {
-    return (this._getRaw('reapplication_days') as number | null) ?? undefined;
+    return this.readOptional('reapplication_days');
   }
 
   set reapplicationDays(value: number | undefined) {
-    this._setRaw('reapplication_days', value ?? null);
-  }
-
-  get updatedAt(): number {
-    return this._getRaw('updated_at') as number;
-  }
-
-  set updatedAt(value: number) {
-    this._setRaw('updated_at', value);
-  }
-
-  get syncVersion(): number {
-    return this._getRaw('sync_version') as number;
-  }
-
-  set syncVersion(value: number) {
-    this._setRaw('sync_version', value);
-  }
-
-  get isDeleted(): boolean {
-    return this._getRaw('is_deleted') as boolean;
-  }
-
-  set isDeleted(value: boolean) {
-    this._setRaw('is_deleted', value);
+    this.writeOptional('reapplication_days', value);
   }
 }
 
-export class WorkerModel extends Model {
+export class WorkerModel extends CommissionRuleModel {
   static table = TABLES.WORKERS;
 
-  get businessId(): string {
-    return this._getRaw('business_id') as string;
-  }
-
-  set businessId(value: string) {
-    this._setRaw('business_id', value);
-  }
-
   get name(): string {
-    return this._getRaw('name') as string;
+    return this.read('name');
   }
 
   set name(value: string) {
     this._setRaw('name', value);
   }
 
-  get commissionType(): 'percentage' | 'fixed_per_service' {
-    return this._getRaw('commission_type') as 'percentage' | 'fixed_per_service';
-  }
-
-  set commissionType(value: 'percentage' | 'fixed_per_service') {
-    this._setRaw('commission_type', value);
-  }
-
-  get commissionValue(): number {
-    return this._getRaw('commission_value') as number;
-  }
-
-  set commissionValue(value: number) {
-    this._setRaw('commission_value', value);
-  }
-
-  get commissionCurrency(): string | undefined {
-    return (this._getRaw('commission_currency') as string | null) ?? undefined;
-  }
-
-  set commissionCurrency(value: string | undefined) {
-    this._setRaw('commission_currency', value ?? null);
-  }
-
   /** Teléfono del trabajador (diseño). Opcional. */
   get phone(): string | undefined {
-    return (this._getRaw('phone') as string | null) ?? undefined;
+    return this.readOptional('phone');
   }
 
   set phone(value: string | undefined) {
-    this._setRaw('phone', value ?? null);
+    this.writeOptional('phone', value);
   }
 
   get isActive(): boolean {
-    return this._getRaw('is_active') as boolean;
+    return this.read('is_active');
   }
 
   set isActive(value: boolean) {
     this._setRaw('is_active', value);
   }
-
-  get updatedAt(): number {
-    return this._getRaw('updated_at') as number;
-  }
-
-  set updatedAt(value: number) {
-    this._setRaw('updated_at', value);
-  }
-
-  get syncVersion(): number {
-    return this._getRaw('sync_version') as number;
-  }
-
-  set syncVersion(value: number) {
-    this._setRaw('sync_version', value);
-  }
-
-  get isDeleted(): boolean {
-    return this._getRaw('is_deleted') as boolean;
-  }
-
-  set isDeleted(value: boolean) {
-    this._setRaw('is_deleted', value);
-  }
 }
 
-export class ClientModel extends Model {
+export class ClientModel extends SyncedModel {
   static table = TABLES.CLIENTS;
 
-  get businessId(): string {
-    return this._getRaw('business_id') as string;
-  }
-
-  set businessId(value: string) {
-    this._setRaw('business_id', value);
-  }
-
   get name(): string {
-    return this._getRaw('name') as string;
+    return this.read('name');
   }
 
   set name(value: string) {
@@ -217,69 +200,37 @@ export class ClientModel extends Model {
   }
 
   get phone(): string | undefined {
-    return (this._getRaw('phone') as string | null) ?? undefined;
+    return this.readOptional('phone');
   }
 
   set phone(value: string | undefined) {
-    this._setRaw('phone', value ?? null);
+    this.writeOptional('phone', value);
   }
 
   get notes(): string | undefined {
-    return (this._getRaw('notes') as string | null) ?? undefined;
+    return this.readOptional('notes');
   }
 
   set notes(value: string | undefined) {
-    this._setRaw('notes', value ?? null);
+    this.writeOptional('notes', value);
   }
 
   /** Última visita del cliente (diseño), ISO "YYYY-MM-DD". Opcional. */
   get lastVisit(): string | undefined {
-    return (this._getRaw('last_visit') as string | null) ?? undefined;
+    return this.readOptional('last_visit');
   }
 
   set lastVisit(value: string | undefined) {
-    this._setRaw('last_visit', value ?? null);
-  }
-
-  get updatedAt(): number {
-    return this._getRaw('updated_at') as number;
-  }
-
-  set updatedAt(value: number) {
-    this._setRaw('updated_at', value);
-  }
-
-  get syncVersion(): number {
-    return this._getRaw('sync_version') as number;
-  }
-
-  set syncVersion(value: number) {
-    this._setRaw('sync_version', value);
-  }
-
-  get isDeleted(): boolean {
-    return this._getRaw('is_deleted') as boolean;
-  }
-
-  set isDeleted(value: boolean) {
-    this._setRaw('is_deleted', value);
+    this.writeOptional('last_visit', value);
   }
 }
 
-export class AppointmentModel extends Model {
+export class AppointmentModel extends SyncedModel {
   static table = TABLES.APPOINTMENTS;
-
-  get businessId(): string {
-    return this._getRaw('business_id') as string;
-  }
-
-  set businessId(value: string) {
-    this._setRaw('business_id', value);
-  }
 
   /** Fecha del turno en ISO 8601 "YYYY-MM-DD". */
   get date(): string {
-    return this._getRaw('date') as string;
+    return this.read('date');
   }
 
   set date(value: string) {
@@ -288,7 +239,7 @@ export class AppointmentModel extends Model {
 
   /** Hora de inicio "HH:mm". */
   get startTime(): string {
-    return this._getRaw('start_time') as string;
+    return this.read('start_time');
   }
 
   set startTime(value: string) {
@@ -297,7 +248,7 @@ export class AppointmentModel extends Model {
 
   /** Hora de fin "HH:mm". */
   get endTime(): string {
-    return this._getRaw('end_time') as string;
+    return this.read('end_time');
   }
 
   set endTime(value: string) {
@@ -305,7 +256,7 @@ export class AppointmentModel extends Model {
   }
 
   get status(): AppointmentStatusRaw {
-    return this._getRaw('status') as AppointmentStatusRaw;
+    return this.read('status');
   }
 
   set status(value: AppointmentStatusRaw) {
@@ -317,24 +268,24 @@ export class AppointmentModel extends Model {
    * tabla puente appointment_services (varios servicios por turno).
    */
   get serviceId(): string | undefined {
-    return (this._getRaw('service_id') as string | null) ?? undefined;
+    return this.readOptional('service_id');
   }
 
   set serviceId(value: string | undefined) {
-    this._setRaw('service_id', value ?? null);
+    this.writeOptional('service_id', value);
   }
 
   /** worker_id opcional: turnos "Sin asignar". */
   get workerId(): string | undefined {
-    return (this._getRaw('worker_id') as string | null) ?? undefined;
+    return this.readOptional('worker_id');
   }
 
   set workerId(value: string | undefined) {
-    this._setRaw('worker_id', value ?? null);
+    this.writeOptional('worker_id', value);
   }
 
   get clientId(): string {
-    return this._getRaw('client_id') as string;
+    return this.read('client_id');
   }
 
   set clientId(value: string) {
@@ -342,51 +293,19 @@ export class AppointmentModel extends Model {
   }
 
   get notes(): string | undefined {
-    return (this._getRaw('notes') as string | null) ?? undefined;
+    return this.readOptional('notes');
   }
 
   set notes(value: string | undefined) {
-    this._setRaw('notes', value ?? null);
-  }
-
-  get updatedAt(): number {
-    return this._getRaw('updated_at') as number;
-  }
-
-  set updatedAt(value: number) {
-    this._setRaw('updated_at', value);
-  }
-
-  get syncVersion(): number {
-    return this._getRaw('sync_version') as number;
-  }
-
-  set syncVersion(value: number) {
-    this._setRaw('sync_version', value);
-  }
-
-  get isDeleted(): boolean {
-    return this._getRaw('is_deleted') as boolean;
-  }
-
-  set isDeleted(value: boolean) {
-    this._setRaw('is_deleted', value);
+    this.writeOptional('notes', value);
   }
 }
 
-export class PaymentModel extends Model {
+export class PaymentModel extends SyncedModel {
   static table = TABLES.PAYMENTS;
 
-  get businessId(): string {
-    return this._getRaw('business_id') as string;
-  }
-
-  set businessId(value: string) {
-    this._setRaw('business_id', value);
-  }
-
   get appointmentId(): string {
-    return this._getRaw('appointment_id') as string;
+    return this.read('appointment_id');
   }
 
   set appointmentId(value: string) {
@@ -395,7 +314,7 @@ export class PaymentModel extends Model {
 
   /** Monto entero en la unidad mínima (4500 = $45,00). */
   get amount(): number {
-    return this._getRaw('amount') as number;
+    return this.read('amount');
   }
 
   set amount(value: number) {
@@ -403,7 +322,7 @@ export class PaymentModel extends Model {
   }
 
   get currency(): string {
-    return this._getRaw('currency') as string;
+    return this.read('currency');
   }
 
   set currency(value: string) {
@@ -412,7 +331,7 @@ export class PaymentModel extends Model {
 
   /** Medio de pago: cash | card | transfer | other. */
   get method(): string {
-    return this._getRaw('method') as string;
+    return this.read('method');
   }
 
   set method(value: string) {
@@ -421,52 +340,28 @@ export class PaymentModel extends Model {
 
   /** Tipo de cambio congelado cuando la moneda del pago difiere de la base. */
   get exchangeRate(): number | undefined {
-    return (this._getRaw('exchange_rate') as number | null) ?? undefined;
+    return this.readOptional('exchange_rate');
   }
 
   set exchangeRate(value: number | undefined) {
-    this._setRaw('exchange_rate', value ?? null);
+    this.writeOptional('exchange_rate', value);
   }
 
   get exchangeBaseCurrency(): string | undefined {
-    return (this._getRaw('exchange_base_currency') as string | null) ?? undefined;
+    return this.readOptional('exchange_base_currency');
   }
 
   set exchangeBaseCurrency(value: string | undefined) {
-    this._setRaw('exchange_base_currency', value ?? null);
+    this.writeOptional('exchange_base_currency', value);
   }
 
   /** Momento del cobro (timestamp en ms). */
   get paidAt(): number {
-    return this._getRaw('paid_at') as number;
+    return this.read('paid_at');
   }
 
   set paidAt(value: number) {
     this._setRaw('paid_at', value);
-  }
-
-  get updatedAt(): number {
-    return this._getRaw('updated_at') as number;
-  }
-
-  set updatedAt(value: number) {
-    this._setRaw('updated_at', value);
-  }
-
-  get syncVersion(): number {
-    return this._getRaw('sync_version') as number;
-  }
-
-  set syncVersion(value: number) {
-    this._setRaw('sync_version', value);
-  }
-
-  get isDeleted(): boolean {
-    return this._getRaw('is_deleted') as boolean;
-  }
-
-  set isDeleted(value: boolean) {
-    this._setRaw('is_deleted', value);
   }
 }
 
@@ -474,19 +369,11 @@ export class PaymentModel extends Model {
  * Tabla puente de servicios múltiples por turno (migración 00010).
  * Guarda un snapshot de duración/precio al momento de agendar.
  */
-export class AppointmentServiceModel extends Model {
+export class AppointmentServiceModel extends SyncedModel {
   static table = TABLES.APPOINTMENT_SERVICES;
 
-  get businessId(): string {
-    return this._getRaw('business_id') as string;
-  }
-
-  set businessId(value: string) {
-    this._setRaw('business_id', value);
-  }
-
   get appointmentId(): string {
-    return this._getRaw('appointment_id') as string;
+    return this.read('appointment_id');
   }
 
   set appointmentId(value: string) {
@@ -494,7 +381,7 @@ export class AppointmentServiceModel extends Model {
   }
 
   get serviceId(): string {
-    return this._getRaw('service_id') as string;
+    return this.read('service_id');
   }
 
   set serviceId(value: string) {
@@ -502,51 +389,27 @@ export class AppointmentServiceModel extends Model {
   }
 
   get durationMinutes(): number | undefined {
-    return (this._getRaw('duration_minutes') as number | null) ?? undefined;
+    return this.readOptional('duration_minutes');
   }
 
   set durationMinutes(value: number | undefined) {
-    this._setRaw('duration_minutes', value ?? null);
+    this.writeOptional('duration_minutes', value);
   }
 
   get priceAmount(): number | undefined {
-    return (this._getRaw('price_amount') as number | null) ?? undefined;
+    return this.readOptional('price_amount');
   }
 
   set priceAmount(value: number | undefined) {
-    this._setRaw('price_amount', value ?? null);
+    this.writeOptional('price_amount', value);
   }
 
   get priceCurrency(): string | undefined {
-    return (this._getRaw('price_currency') as string | null) ?? undefined;
+    return this.readOptional('price_currency');
   }
 
   set priceCurrency(value: string | undefined) {
-    this._setRaw('price_currency', value ?? null);
-  }
-
-  get updatedAt(): number {
-    return this._getRaw('updated_at') as number;
-  }
-
-  set updatedAt(value: number) {
-    this._setRaw('updated_at', value);
-  }
-
-  get syncVersion(): number {
-    return this._getRaw('sync_version') as number;
-  }
-
-  set syncVersion(value: number) {
-    this._setRaw('sync_version', value);
-  }
-
-  get isDeleted(): boolean {
-    return this._getRaw('is_deleted') as boolean;
-  }
-
-  set isDeleted(value: boolean) {
-    this._setRaw('is_deleted', value);
+    this.writeOptional('price_currency', value);
   }
 }
 
@@ -554,19 +417,11 @@ export class AppointmentServiceModel extends Model {
  * Excepción de comisión de un trabajador para un servicio puntual (migración
  * 00016). Sobrescribe la comisión por defecto del trabajador solo en ese servicio.
  */
-export class WorkerServiceCommissionModel extends Model {
+export class WorkerServiceCommissionModel extends CommissionRuleModel {
   static table = TABLES.WORKER_SERVICE_COMMISSIONS;
 
-  get businessId(): string {
-    return this._getRaw('business_id') as string;
-  }
-
-  set businessId(value: string) {
-    this._setRaw('business_id', value);
-  }
-
   get workerId(): string {
-    return this._getRaw('worker_id') as string;
+    return this.read('worker_id');
   }
 
   set workerId(value: string) {
@@ -574,59 +429,11 @@ export class WorkerServiceCommissionModel extends Model {
   }
 
   get serviceId(): string {
-    return this._getRaw('service_id') as string;
+    return this.read('service_id');
   }
 
   set serviceId(value: string) {
     this._setRaw('service_id', value);
-  }
-
-  get commissionType(): 'percentage' | 'fixed_per_service' {
-    return this._getRaw('commission_type') as 'percentage' | 'fixed_per_service';
-  }
-
-  set commissionType(value: 'percentage' | 'fixed_per_service') {
-    this._setRaw('commission_type', value);
-  }
-
-  get commissionValue(): number {
-    return this._getRaw('commission_value') as number;
-  }
-
-  set commissionValue(value: number) {
-    this._setRaw('commission_value', value);
-  }
-
-  get commissionCurrency(): string | undefined {
-    return (this._getRaw('commission_currency') as string | null) ?? undefined;
-  }
-
-  set commissionCurrency(value: string | undefined) {
-    this._setRaw('commission_currency', value ?? null);
-  }
-
-  get updatedAt(): number {
-    return this._getRaw('updated_at') as number;
-  }
-
-  set updatedAt(value: number) {
-    this._setRaw('updated_at', value);
-  }
-
-  get syncVersion(): number {
-    return this._getRaw('sync_version') as number;
-  }
-
-  set syncVersion(value: number) {
-    this._setRaw('sync_version', value);
-  }
-
-  get isDeleted(): boolean {
-    return this._getRaw('is_deleted') as boolean;
-  }
-
-  set isDeleted(value: boolean) {
-    this._setRaw('is_deleted', value);
   }
 }
 

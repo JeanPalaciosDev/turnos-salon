@@ -1,16 +1,14 @@
 import { Q } from '@nozbe/watermelondb';
 import {
   canManageWorkers,
-  type CommissionRule,
   type UserProfile,
   validateCommissionRule,
-  type WorkerCommissionConfig,
 } from '@turnos/core';
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
-import { database } from '../database';
-import { WorkerModel, WorkerServiceCommissionModel } from '../database/models';
+import { database, type WorkerModel, type WorkerServiceCommissionModel } from '../database';
+import { ValidationError } from '../lib/errors';
 
 export type CommissionType = 'percentage' | 'fixed_per_service';
 
@@ -23,9 +21,9 @@ export type CommissionRuleDraft = {
   commissionCurrency?: string;
 };
 
-export class CommissionValidationError extends Error {
-  constructor(readonly messages: string[]) {
-    super(messages.join('\n'));
+export class CommissionValidationError extends ValidationError {
+  constructor(messages: string[]) {
+    super(messages);
     this.name = 'CommissionValidationError';
   }
 }
@@ -192,39 +190,3 @@ export async function removeWorkerServiceCommission(
   );
 }
 
-/** Arma la configuración de comisión de dominio de un trabajador (regla + excepciones). */
-export async function getWorkerCommissionConfig(
-  profile: UserProfile,
-  worker: Pick<WorkerModel, 'id' | 'commissionType' | 'commissionValue' | 'commissionCurrency'>,
-  overrides: WorkerServiceCommissionModel[]
-): Promise<WorkerCommissionConfig> {
-  const byService: Record<string, CommissionRule> = {};
-
-  for (const row of overrides) {
-    if (row.workerId !== worker.id) continue;
-    byService[row.serviceId] = {
-      commission_type: row.commissionType,
-      commission_value: row.commissionValue,
-      commission_currency: row.commissionCurrency,
-    };
-  }
-
-  return {
-    worker_id: worker.id,
-    default_rule: {
-      commission_type: worker.commissionType,
-      commission_value: worker.commissionValue,
-      commission_currency: worker.commissionCurrency,
-    },
-    overrides: byService,
-  };
-}
-
-/** Lee todas las excepciones activas del negocio (para el cálculo del período). */
-export async function getAllOverrides(
-  profile: UserProfile
-): Promise<WorkerServiceCommissionModel[]> {
-  return getOverridesCollection()
-    .query(Q.where('business_id', profile.business_id), Q.where('is_deleted', false))
-    .fetch();
-}
