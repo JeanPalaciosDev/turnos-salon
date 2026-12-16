@@ -21,6 +21,8 @@ export type WorkerDraft = {
   phone?: string;
   /** Servicios que hace. undefined = no cambiarlos; vacío = todos. */
   serviceIds?: string[];
+  /** Salario de referencia por día (cierre del día). undefined = no cambiarlo; null = sin salario. */
+  salary?: { amount: number; currency: string } | null;
 };
 
 export class WorkerValidationError extends ValidationError {
@@ -71,6 +73,14 @@ function normalizeDraft(draft: WorkerDraft): WorkerDraft {
     }
   }
 
+  const salaryCurrency = draft.salary?.currency.trim().toUpperCase();
+  if (draft.salary && (!Number.isSafeInteger(draft.salary.amount) || draft.salary.amount < 0)) {
+    errors.push('El salario por día debe ser un monto de 0 o mayor.');
+  }
+  if (draft.salary && !/^[A-Z]{3}$/.test(salaryCurrency ?? '')) {
+    errors.push('El salario por día necesita una moneda.');
+  }
+
   if (errors.length > 0) {
     throw new WorkerValidationError([...new Set(errors)]);
   }
@@ -82,6 +92,7 @@ function normalizeDraft(draft: WorkerDraft): WorkerDraft {
     commissionCurrency,
     phone: draft.phone?.trim() ? draft.phone.trim() : undefined,
     serviceIds: draft.serviceIds ? [...new Set(draft.serviceIds)] : undefined,
+    salary: draft.salary && salaryCurrency ? { amount: draft.salary.amount, currency: salaryCurrency } : draft.salary,
   };
 }
 
@@ -91,6 +102,11 @@ function assertWorkerBelongsToProfile(worker: WorkerModel, profile: UserProfile)
   }
 }
 
+function assignSalary(worker: WorkerModel, salary: WorkerDraft['salary']): void {
+  worker.dailySalary = salary?.amount;
+  worker.salaryCurrency = salary?.currency;
+}
+
 function assignEditableFields(worker: WorkerModel, draft: WorkerDraft): void {
   worker.name = draft.name;
   worker.commissionType = draft.commissionType;
@@ -98,6 +114,7 @@ function assignEditableFields(worker: WorkerModel, draft: WorkerDraft): void {
   worker.commissionCurrency = draft.commissionCurrency;
   worker.phone = draft.phone;
   if (draft.serviceIds !== undefined) worker.serviceIds = draft.serviceIds;
+  if (draft.salary !== undefined) assignSalary(worker, draft.salary);
   worker.updatedAt = Date.now();
 }
 
@@ -145,6 +162,7 @@ export async function createWorker(
       worker.commissionCurrency = normalized.commissionCurrency;
       worker.phone = normalized.phone;
       worker.serviceIds = normalized.serviceIds ?? [];
+      assignSalary(worker, normalized.salary ?? null);
       worker.isActive = true;
       worker.isDeleted = false;
       worker.updatedAt = Date.now();

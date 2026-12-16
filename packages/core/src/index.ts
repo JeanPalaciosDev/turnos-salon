@@ -5,3 +5,5 @@ export * from './payments';
 export * from './currency';
 export * from './commissions';
 export * from './contacts';
+export * from './dayClosing';
+export * from './stats';

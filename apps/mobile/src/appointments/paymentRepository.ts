@@ -74,6 +74,19 @@ export function observePaymentsForAppointment(profile: UserProfile, appointmentI
     .observe();
 }
 
+/** Si el turno tiene al menos un cobro activo. Solo owner (canViewPayments). */
+export async function hasActivePayments(profile: UserProfile, appointmentId: string): Promise<boolean> {
+  assertCanView(profile);
+  const count = await getPaymentsCollection()
+    .query(
+      Q.where('business_id', profile.business_id),
+      Q.where('appointment_id', appointmentId),
+      Q.where('is_deleted', false)
+    )
+    .fetchCount();
+  return count > 0;
+}
+
 /**
  * Registra un cobro en un turno. Un turno admite varios cobros (multi-método) y
  * puede no tener ninguno; los cobros no cuadran contra ningún total. La validación

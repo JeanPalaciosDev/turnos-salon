@@ -198,6 +198,24 @@ export class WorkerModel extends CommissionRuleModel {
     this.writeOptional('service_ids', value.length > 0 ? JSON.stringify(value) : undefined);
   }
 
+  /** Salario de referencia por día (v7), entero en unidad mínima. Sin valor = sin salario. */
+  get dailySalary(): number | undefined {
+    return this.readOptional('daily_salary');
+  }
+
+  set dailySalary(value: number | undefined) {
+    this.writeOptional('daily_salary', value);
+  }
+
+  /** Moneda del salario de referencia. Sin valor = la moneda base del negocio. */
+  get salaryCurrency(): string | undefined {
+    return this.readOptional('salary_currency');
+  }
+
+  set salaryCurrency(value: string | undefined) {
+    this.writeOptional('salary_currency', value);
+  }
+
   get isActive(): boolean {
     return this.read('is_active');
   }
@@ -456,6 +474,195 @@ export class WorkerServiceCommissionModel extends CommissionRuleModel {
   }
 }
 
+/** Lee un JSON guardado como texto; un valor ilegible o ausente devuelve `fallback`. */
+function parseJsonObject<T extends object>(raw: string | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Cierre del día (migración 00030, spec cierre-del-dia). Que exista significa que el día está
+ * cerrado. Congela lo cobrado y las tasas de cambio de ese día. Solo lo recibe el dueño.
+ */
+export class DayClosingModel extends SyncedModel {
+  static table = TABLES.DAY_CLOSINGS;
+
+  /** Día en la zona del negocio, `YYYY-MM-DD`. */
+  get closingDate(): string {
+    return this.read('closing_date');
+  }
+
+  set closingDate(value: string) {
+    this._setRaw('closing_date', value);
+  }
+
+  get baseCurrency(): string {
+    return this.read('base_currency');
+  }
+
+  set baseCurrency(value: string) {
+    this._setRaw('base_currency', value);
+  }
+
+  /** Texto de las tasas congeladas, mismo formato que business_config.exchange_rates. */
+  get exchangeRatesRaw(): string {
+    return this.read('exchange_rates');
+  }
+
+  set exchangeRatesRaw(value: string) {
+    this._setRaw('exchange_rates', value);
+  }
+
+  /** Lo cobrado del día por moneda (CurrencyAmounts). */
+  get collected(): Record<string, number> {
+    return parseJsonObject(this.read<string>('collected'), {});
+  }
+
+  set collected(value: Record<string, number>) {
+    this._setRaw('collected', JSON.stringify(value));
+  }
+
+  /** Lo cobrado por método de pago y moneda: `{ cash: { CUP: 200 } }`. */
+  get collectedByMethod(): Record<string, Record<string, number>> {
+    return parseJsonObject(this.read<string>('collected_by_method'), {});
+  }
+
+  set collectedByMethod(value: Record<string, Record<string, number>>) {
+    this._setRaw('collected_by_method', JSON.stringify(value));
+  }
+
+  /** Perfil del dueño que cerró el día. */
+  get closedBy(): string {
+    return this.read('closed_by');
+  }
+
+  set closedBy(value: string) {
+    this._setRaw('closed_by', value);
+  }
+
+  get closedAt(): number {
+    return this.read('closed_at');
+  }
+
+  set closedAt(value: number) {
+    this._setRaw('closed_at', value);
+  }
+}
+
+/**
+ * Línea de un trabajador en un cierre (migración 00030). `closingId` y `workerId` no cambian
+ * después del alta. El trabajador recibe solo las suyas y sin `collected`.
+ */
+export class DayClosingLineModel extends SyncedModel {
+  static table = TABLES.DAY_CLOSING_LINES;
+
+  get closingId(): string {
+    return this.read('closing_id');
+  }
+
+  set closingId(value: string) {
+    this._setRaw('closing_id', value);
+  }
+
+  get workerId(): string {
+    return this.read('worker_id');
+  }
+
+  set workerId(value: string) {
+    this._setRaw('worker_id', value);
+  }
+
+  /** Fecha del cierre (v8), `YYYY-MM-DD`. La copia el servidor; vacía hasta el primer pull. */
+  get closingDate(): string | undefined {
+    return this.readOptional('closing_date');
+  }
+
+  set closingDate(value: string | undefined) {
+    this.writeOptional('closing_date', value);
+  }
+
+  /** "Trabajó hoy": apagado, la línea no cuenta para totales ni promedios. */
+  get worked(): boolean {
+    return this.read('worked');
+  }
+
+  set worked(value: boolean) {
+    this._setRaw('worked', value);
+  }
+
+  get appointmentsDone(): number {
+    return this.read('appointments_done');
+  }
+
+  set appointmentsDone(value: number) {
+    this._setRaw('appointments_done', value);
+  }
+
+  /** Cobrado en sus turnos por moneda. Vacío en el teléfono del trabajador. */
+  get collected(): Record<string, number> {
+    return parseJsonObject(this.readOptional<string>('collected'), {});
+  }
+
+  set collected(value: Record<string, number>) {
+    this._setRaw('collected', JSON.stringify(value));
+  }
+
+  /** Comisión de las reglas al cerrar, por moneda. Solo referencia. */
+  get commissionCalculated(): Record<string, number> {
+    return parseJsonObject(this.read<string>('commission_calculated'), {});
+  }
+
+  set commissionCalculated(value: Record<string, number>) {
+    this._setRaw('commission_calculated', JSON.stringify(value));
+  }
+
+  /** Comisión que cuenta, entera en unidad mínima. */
+  get commissionFinal(): number {
+    return this.read('commission_final');
+  }
+
+  set commissionFinal(value: number) {
+    this._setRaw('commission_final', value);
+  }
+
+  get commissionCurrency(): string {
+    return this.read('commission_currency');
+  }
+
+  set commissionCurrency(value: string) {
+    this._setRaw('commission_currency', value);
+  }
+
+  get salary(): number {
+    return this.read('salary');
+  }
+
+  set salary(value: number) {
+    this._setRaw('salary', value);
+  }
+
+  get salaryCurrency(): string {
+    return this.read('salary_currency');
+  }
+
+  set salaryCurrency(value: string) {
+    this._setRaw('salary_currency', value);
+  }
+
+  get note(): string | undefined {
+    return this.readOptional('note');
+  }
+
+  set note(value: string | undefined) {
+    this.writeOptional('note', value?.trim() ? value.trim() : undefined);
+  }
+}
+
 export const modelClasses = [
   BusinessConfigModel,
   UserProfileModel,
@@ -466,4 +673,6 @@ export const modelClasses = [
   AppointmentServiceModel,
   PaymentModel,
   WorkerServiceCommissionModel,
+  DayClosingModel,
+  DayClosingLineModel,
 ];

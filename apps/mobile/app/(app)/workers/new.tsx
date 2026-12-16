@@ -8,6 +8,8 @@ import { SelectModal } from '../../../src/components/modals';
 import { useContactImport } from '../../../src/lib/useContactImport';
 import { useFormSubmit } from '../../../src/lib/useFormSubmit';
 import { createWorker } from '../../../src/workers/workerRepository';
+import { useBusinessCurrencies } from '../../../src/business/businessSettingsRepository';
+import { useWorkerSalaryState, WorkerSalaryField } from '../../../src/workers/WorkerSalaryField';
 
 /**
  * Pantalla 21 — Trabajadores, Nuevo (§8.6). Conectada a createWorker.
@@ -18,6 +20,8 @@ export default function WorkerNewScreen() {
   const { profile, syncNow } = useAuth();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const salary = useWorkerSalaryState();
+  const { baseCurrency, accepted } = useBusinessCurrencies(profile);
   const { busy, errors, submit } = useFormSubmit('No se pudo guardar el trabajador.');
 
   const contacts = useContactImport((pickedName, pickedPhone) => {
@@ -34,6 +38,7 @@ export default function WorkerNewScreen() {
         commissionValue: 0,
         commissionCurrency: undefined,
         phone: phone.trim() || undefined,
+        salary: baseCurrency ? salary.toDraft(baseCurrency) : null,
       });
       void syncNow();
       router.back();
@@ -61,6 +66,7 @@ export default function WorkerNewScreen() {
         phone={phone}
         onPhoneChange={setPhone}
       />
+      <WorkerSalaryField salary={salary} baseCurrency={baseCurrency} accepted={accepted} />
     </FormScreen>
   );
 }

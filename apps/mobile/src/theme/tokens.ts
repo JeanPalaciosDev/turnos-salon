@@ -39,8 +39,9 @@ export const fontFamily = {
 
 /**
  * Escala tipográfica (§5.3). size/weight/lineHeight.
- * display y los números usan Fraunces; el resto Public Sans.
- * Horas/duraciones/precios se renderizan con fontVariant: ['tabular-nums'].
+ * Fraunces solo para títulos y nombres (display, h2). Las cifras (dinero, horas, conteos,
+ * códigos) van en Public Sans SemiBold (figure, figureLarge): Fraunces es decorativa y sus
+ * números se leen peor. Horas/duraciones/precios con fontVariant: ['tabular-nums'].
  */
 export const typeScale = {
   display: { fontSize: 28, lineHeight: 41, fontFamily: fontFamily.displaySemiBold },
@@ -49,6 +50,10 @@ export const typeScale = {
   body: { fontSize: 14, lineHeight: 20, fontFamily: fontFamily.bodyRegular },
   small: { fontSize: 12, lineHeight: 17, fontFamily: fontFamily.bodyMedium },
   micro: { fontSize: 11, lineHeight: 16, fontFamily: fontFamily.bodyMedium },
+  /** Cifra destacada (total, neto, contador): tamaño de h2 con la fuente de UI. */
+  figure: { fontSize: 20, lineHeight: 28, fontFamily: fontFamily.bodySemiBold },
+  /** Cifra grande (hora del reloj): tamaño de display con la fuente de UI. */
+  figureLarge: { fontSize: 28, lineHeight: 36, fontFamily: fontFamily.bodySemiBold },
 } as const;
 
 /** Números tabulares para alinear horas, duraciones y precios en vertical. */

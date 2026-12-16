@@ -5,7 +5,7 @@
  * La escala tipográfica vive en `tokens.ts` (`typeScale`) y se consume con `useTheme()`.
  */
 export const fontFamilies = {
-  /** Fraunces SemiBold — display, h2, h3 y números destacados. */
+  /** Fraunces SemiBold — display y h2 (títulos y nombres). Las cifras usan Public Sans. */
   displaySemiBold: 'Fraunces-SemiBold',
   /** Fraunces Regular — cuerpo serif ocasional. */
   displayRegular: 'Fraunces-Regular',

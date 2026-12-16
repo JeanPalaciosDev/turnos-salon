@@ -146,14 +146,58 @@ Hallazgos:
 - [X] Cambiar cualquier campo del turno borra el aviso de error (2026-12-16, S25: verificado).
 - [X] El reloj de "Hora" abre en la hora ya elegida al editar un turno (2026-12-16, S25: verificado).
 - [X] Detalle de un turno activo (dueño): "Enviar recordatorio por WhatsApp" abre el chat con el mensaje escrito (teléfono con +código) o el menú de compartir (sin código) (2026-12-16, S25: verificado).
-- [ ] Editar trabajador: elegir "Servicios que hace"; la lista de trabajadores los muestra. 2026-12-16, S25: el sync funcionó (SyncA guardó "Corte"), pero al crear el turno la lista se veía igual: solo se reordenaba y "Corte" ya era el primero por orden alfabético. Corregido: con ese trabajador, el selector muestra solo sus servicios ("Los que hace SyncA") y una fila "Ver todos los servicios (N más)". Falta volver a probarlo.
+- [X] Editar trabajador: elegir "Servicios que hace"; la lista de trabajadores los muestra. 2026-12-16, S25: el sync funcionó (SyncA guardó "Corte"), pero al crear el turno la lista se veía igual: solo se reordenaba y "Corte" ya era el primero por orden alfabético. Corregido: con ese trabajador, el selector muestra solo sus servicios ("Los que hace SyncA") y una fila "Ver todos los servicios (N más)". Falta volver a probarlo. Revisado de nuevo: con SyncA el selector muestra solo "Corte" y "Ver todos los servicios (2 más)". Verificado en el S25 el 2026-12-16.
 - [X] Ajustes → "Tu cuenta": guardar el nombre (con conexión). Una cuenta nueva guarda el nombre del registro (2026-12-16, S25: verificado).
 - [X] El trabajador ve "Ajustes" en el menú, solo con "Tu cuenta" y "Apariencia" (2026-12-16, S25: verificado).
 - [X] En la agenda del trabajador (su inicio) no aparece el botón de inicio en el encabezado (2026-12-16, S25: verificado).
 - [ ] Moneda del precio de un servicio (hallazgo del 2026-12-16): al editar un servicio creado con otra moneda base y guardar, se reemplazaba su moneda por la base actual. Ahora la moneda se elige en el propio campo Precio (monto a la izquierda, moneda tocable con › a la derecha): al crear parte de la moneda base, al editar conserva la guardada. El monto del cobro usa el mismo campo. Falta probar: cambiar la moneda base, editar un servicio viejo, guardar y confirmar que mantiene su moneda.
-- [ ] Ajustes → "Monedas aceptadas": muestra la base fija; agregar hasta 3 monedas con su tasa y guardar (con conexión). Con 3, "Agregar moneda" se desactiva y aparece el aviso del límite. Una moneda sin tasa no deja guardar.
-- [ ] La moneda del precio del servicio y del monto del cobro solo ofrece las monedas aceptadas (sin buscador); con una sola, queda fija sin ›. 2026-12-16, S25: el precio del servicio "Prueba" muestra "USD ›" y ofrece CUP, EUR y USD; falta el cobro y el caso de una sola moneda. Con solo la base, la ayuda indica que se agregan en Ajustes. Un servicio guardado en una moneda que se quitó la sigue mostrando.
-- [ ] Cambiar la moneda base: las monedas aceptadas se conservan (más la base anterior), con la tasa vacía y el aviso para cargarla de nuevo.
+- [X] Ajustes → "Monedas aceptadas": muestra la base fija; agregar hasta 3 monedas con su tasa y guardar (con conexión). Con 3, "Agregar moneda" se desactiva y aparece el aviso del límite. Una moneda sin tasa no deja guardar. Verificado en el S25 el 2026-12-16.
+- [ ] La moneda del precio del servicio y del monto del cobro solo ofrece las monedas aceptadas (sin buscador); con una sola, queda fija sin ›. 2026-12-16, S25: el precio del servicio "Prueba" muestra "USD ›" y ofrece CUP, EUR y USD; falta el cobro y el caso de una sola moneda. Con solo la base, la ayuda indica que se agregan en Ajustes. Un servicio guardado en una moneda que se quitó la sigue mostrando. El monto del cobro también se ve bien; queda sin probar el caso de una sola moneda.
+- [X] Cambiar la moneda base: las monedas aceptadas se conservan (más la base anterior), con la tasa vacía y el aviso para cargarla de nuevo. Verificado en el S25 el 2026-12-16.
+- [ ] Detalle del turno con cobros en varias monedas: debajo de los cobros aparece solo "Total cobrado" en la moneda base, en un recuadro resaltado, con la nota "Aproximado, con las tasas de cambio de Ajustes." Si falta una tasa, muestra los montos por moneda y el aviso (cambio del 2026-12-16).
+- [X] Comisiones con cobros en varias monedas: el resumen es un recuadro a todo el ancho (Cobrado, Comisiones y Neto resaltado, una fila debajo de otra) en la moneda base, con una sola nota sobre la conversión; el subtítulo dice el mes y los turnos finalizados. Si falta una tasa, montos por moneda y el aviso. Verificado en el S25 el 2026-12-16: Cobrado 14.900, Comisiones 1.490 (10% de A), Neto 13.410 CUP.
+- [X] Con las comisiones desactivadas, el menú lateral ya no muestra "Comisiones" (antes llevaba al inicio sin explicar). Verificado en el S25 el 2026-12-16; al activarlas reaparece.
+- [ ] Cifras con la fuente de interfaz (2026-12-16): Fraunces queda solo para títulos y nombres. Verificado en el S25: Neto de Comisiones y tarjetas del inicio. Falta mirar la hora grande del reloj al elegir hora y el código de invitación de un trabajador.
+
+## 12c. Cierre del día, fase 1 (2026-12-16)
+
+Spec `.kiro/specs/cierre-del-dia/`. Necesita recargar la app desde Metro: la base local pasa de v6
+a v8 al abrir. Dueño en el S25:
+
+- [ ] Al recargar, el sync sigue funcionando (la base local migró a v8 sin errores).
+- [ ] La ficha del trabajador (alta y edición) guarda "Salario por día" con su moneda; vacío = sin salario.
+- [ ] "Cierre del día" aparece en el inicio y en el menú del dueño; no aparece al trabajador.
+- [ ] Aparecen todos los trabajadores activos, incluso los que no tuvieron turnos.
+- [ ] Con un turno Creado, Pendiente o En curso, "Cerrar día" está bloqueado y el aviso lleva a ese turno.
+- [ ] Finalizar un turno sin cobro desde la agenda pide confirmación; "Cancelar" lo deja como estaba.
+- [ ] Resueltos los turnos, cerrar el día guarda; al volver a la pantalla muestra lo guardado ("Día cerrado").
+- [ ] Comisión final y salario editables, con moneda elegible; la nota es opcional.
+- [ ] Apagar "Trabajó hoy" deja salario y comisión en 0.
+- [ ] El resumen cuadra: Neto = Cobrado − Comisiones − Salarios.
+- [ ] Editar un día cerrado y "Guardar cambios" conserva las tasas del día aunque cambien las de Ajustes.
+- [ ] Anular un cobro de un día cerrado y usar "Actualizar con los datos actuales" ajusta el cobrado sin perder lo editado.
+- [ ] Cerrar sin conexión, reconectar y verificar el cierre en Supabase local.
+- [ ] Compartir por WhatsApp abre el menú de compartir con el resumen.
+- [ ] Con las comisiones desactivadas, la pantalla muestra solo salarios.
+- [ ] Dos teléfonos del dueño cierran el mismo día sin conexión: al sincronizar, el segundo descarta su cierre y muestra el del primero (sin trabar el sync).
+
+Fase 2, "Mis días" (trabajador en el S25):
+
+- [ ] "Mis días" aparece en el menú del trabajador y no en el del dueño.
+- [ ] Muestra solo días cerrados en los que trabajó, con su comisión, salario y total.
+- [ ] No aparece lo cobrado del negocio, el neto ni otros trabajadores.
+- [ ] Si el dueño edita su línea, el cambio llega tras sincronizar.
+- [ ] Totales y promedios del mes cuadran con los días mostrados; las flechas cambian de mes.
+
+Fase 3, Estadísticas (dueño en el S25, con dos o tres días cerrados de prueba):
+
+- [ ] "Estadísticas" aparece en el menú y en el inicio del dueño, y no en el del trabajador.
+- [ ] Cobrado, Comisiones, Salarios y Neto cuadran a mano con los cierres del mes; un día sin cerrar no suma.
+- [ ] Neto promedio, mejor y peor día y costo de personal coinciden con la cuenta a mano; la comparación nombra el mes anterior.
+- [ ] Por trabajador: días, lo que genera, lo que cuesta y los ajustes (comisión final distinta de la calculada).
+- [ ] Clientes que más aportan y servicios coinciden con los turnos Finalizados del mes.
+- [ ] "No vuelven" cambia al elegir 30/45/60/90 días; un cliente con turno agendado no aparece; el enlace abre WhatsApp.
+- [ ] Horas pico y porcentajes de Ausentes y Cancelados por día tienen sentido con la agenda del mes.
 
 ## 13. Infraestructura local (requisitos para probar)
 

@@ -10,6 +10,8 @@ interface ConfirmModalProps {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** "danger" para borrar (por defecto); "primary" para una confirmación que no destruye. */
+  confirmVariant?: 'danger' | 'primary';
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -24,6 +26,7 @@ export function ConfirmModal({
   message,
   confirmLabel = 'Eliminar',
   cancelLabel = 'Cancelar',
+  confirmVariant = 'danger',
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
@@ -35,7 +38,7 @@ export function ConfirmModal({
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.message}>{message}</Text>
         <View style={styles.actions}>
-          <Button variant="danger" label={confirmLabel} onPress={onConfirm} />
+          <Button variant={confirmVariant} label={confirmLabel} onPress={onConfirm} />
           <Button variant="secondary" label={cancelLabel} onPress={onCancel} />
         </View>
       </View>

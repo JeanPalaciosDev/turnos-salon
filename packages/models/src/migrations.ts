@@ -14,7 +14,11 @@ export type Migration = {
 };
 
 export type MigrationStep =
-  | { type: 'create_table'; name: string }
+  /**
+   * Crea la tabla con las columnas del schema actual. `omitColumns`: las que agrega una migración
+   * posterior; sin omitirlas, un dispositivo que salta varias versiones las crearía dos veces.
+   */
+  | { type: 'create_table'; name: string; omitColumns?: string[] }
   | { type: 'add_columns'; table: string; columns: { name: string; type: string; isOptional?: boolean }[] }
   | { type: 'destroy_table'; name: string };
 
@@ -84,6 +88,34 @@ export const migrations: Migration[] = [
         type: 'add_columns',
         table: 'workers',
         columns: [{ name: 'service_ids', type: 'string', isOptional: true }],
+      },
+    ],
+  },
+  {
+    // v7 (2026-12): cierre del día (SQL: migración 00030).
+    toVersion: 7,
+    steps: [
+      {
+        type: 'add_columns',
+        table: 'workers',
+        columns: [
+          { name: 'daily_salary', type: 'number', isOptional: true },
+          { name: 'salary_currency', type: 'string', isOptional: true },
+        ],
+      },
+      { type: 'create_table', name: 'day_closings' },
+      // closing_date llega en v8.
+      { type: 'create_table', name: 'day_closing_lines', omitColumns: ['closing_date'] },
+    ],
+  },
+  {
+    // v8 (2026-12): fecha del cierre en cada línea, para "Mis días" del trabajador (SQL: 00031).
+    toVersion: 8,
+    steps: [
+      {
+        type: 'add_columns',
+        table: 'day_closing_lines',
+        columns: [{ name: 'closing_date', type: 'string', isOptional: true }],
       },
     ],
   },

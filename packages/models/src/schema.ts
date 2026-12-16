@@ -16,6 +16,8 @@ export const TABLES = {
   APPOINTMENT_SERVICES: 'appointment_services',
   PAYMENTS: 'payments',
   WORKER_SERVICE_COMMISSIONS: 'worker_service_commissions',
+  DAY_CLOSINGS: 'day_closings',
+  DAY_CLOSING_LINES: 'day_closing_lines',
 } as const;
 
 export type TableName = (typeof TABLES)[keyof typeof TABLES];
@@ -29,8 +31,11 @@ export type TableName = (typeof TABLES)[keyof typeof TABLES];
  * tabla worker_service_commissions.
  * v5 (2026-12): business_config.exchange_rates (migración 00028).
  * v6 (2026-12): workers.service_ids, servicios que hace cada trabajador (migración 00029).
+ * v7 (2026-12): cierre del día (migración 00030) — tablas day_closings y day_closing_lines,
+ * salario de referencia en workers.
+ * v8 (2026-12): day_closing_lines.closing_date, copia de la fecha del cierre (migración 00031).
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 8;
 
 /**
  * Definición del schema para WatermelonDB.
@@ -88,6 +93,9 @@ export const schemaDefinition = {
         { name: 'phone', type: 'string' as const, isOptional: true },
         // v6 (00029): ids de los servicios que hace, JSON en texto. Vacío = todos.
         { name: 'service_ids', type: 'string' as const, isOptional: true },
+        // v7 (00030): salario de referencia por día, entero en unidad mínima. Vacío = sin salario.
+        { name: 'daily_salary', type: 'number' as const, isOptional: true },
+        { name: 'salary_currency', type: 'string' as const, isOptional: true },
         { name: 'is_active', type: 'boolean' as const },
         { name: 'updated_at', type: 'number' as const },
         { name: 'sync_version', type: 'number' as const },
@@ -164,6 +172,45 @@ export const schemaDefinition = {
         { name: 'commission_value', type: 'number' as const },
         // Solo para fixed_per_service; el porcentaje no lleva moneda.
         { name: 'commission_currency', type: 'string' as const, isOptional: true },
+        { name: 'updated_at', type: 'number' as const },
+        { name: 'sync_version', type: 'number' as const },
+        { name: 'is_deleted', type: 'boolean' as const },
+      ],
+    },
+    // v7 (00030): cierre del día. Solo lo recibe el dueño. Los JSON van como texto.
+    [TABLES.DAY_CLOSINGS]: {
+      columns: [
+        { name: 'business_id', type: 'string' as const },
+        { name: 'closing_date', type: 'string' as const },
+        { name: 'base_currency', type: 'string' as const },
+        { name: 'exchange_rates', type: 'string' as const },
+        { name: 'collected', type: 'string' as const },
+        { name: 'collected_by_method', type: 'string' as const },
+        { name: 'closed_by', type: 'string' as const },
+        { name: 'closed_at', type: 'number' as const },
+        { name: 'updated_at', type: 'number' as const },
+        { name: 'sync_version', type: 'number' as const },
+        { name: 'is_deleted', type: 'boolean' as const },
+      ],
+    },
+    // v7 (00030): una línea por trabajador. El trabajador recibe solo las suyas y sin
+    // `collected` (por eso es opcional).
+    [TABLES.DAY_CLOSING_LINES]: {
+      columns: [
+        { name: 'business_id', type: 'string' as const },
+        { name: 'closing_id', type: 'string' as const },
+        // v8 (00031): fecha del cierre, que el servidor copia. El trabajador no recibe el cierre.
+        { name: 'closing_date', type: 'string' as const, isOptional: true },
+        { name: 'worker_id', type: 'string' as const },
+        { name: 'worked', type: 'boolean' as const },
+        { name: 'appointments_done', type: 'number' as const },
+        { name: 'collected', type: 'string' as const, isOptional: true },
+        { name: 'commission_calculated', type: 'string' as const },
+        { name: 'commission_final', type: 'number' as const },
+        { name: 'commission_currency', type: 'string' as const },
+        { name: 'salary', type: 'number' as const },
+        { name: 'salary_currency', type: 'string' as const },
+        { name: 'note', type: 'string' as const, isOptional: true },
         { name: 'updated_at', type: 'number' as const },
         { name: 'sync_version', type: 'number' as const },
         { name: 'is_deleted', type: 'boolean' as const },

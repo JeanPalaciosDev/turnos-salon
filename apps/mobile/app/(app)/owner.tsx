@@ -51,6 +51,8 @@ function buildQuickLinks(commissionsEnabled: boolean): QuickLink[] {
   if (commissionsEnabled) {
     links.push({ label: 'Comisiones', icon: 'cash-outline', href: '/(app)/commissions' });
   }
+  links.push({ label: 'Cierre del día', icon: 'checkmark-done-outline', href: '/(app)/day-closing' });
+  links.push({ label: 'Estadísticas', icon: 'stats-chart-outline', href: '/(app)/stats' });
   links.push({ label: 'Ajustes', icon: 'settings-outline', href: '/(app)/settings' });
   return links;
 }

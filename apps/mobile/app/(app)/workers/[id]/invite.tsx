@@ -156,7 +156,8 @@ const useStyles = createStyles((t) => ({
   code: {
     fontSize: 48,
     lineHeight: 60,
-    fontFamily: t.typeScale.display.fontFamily,
+    // El trabajador lo transcribe: fuente de UI, no la decorativa de títulos.
+    fontFamily: t.typeScale.figure.fontFamily,
     color: t.palette.brandPrimary,
     letterSpacing: 8,
     textAlign: 'center',

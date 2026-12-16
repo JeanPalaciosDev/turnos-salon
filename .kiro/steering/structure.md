@@ -20,9 +20,9 @@ apps/
     eas.json     Perfiles EAS: development, preview, production.
 backend/
   supabase/
-    migrations/  00001–00029: schema, RLS, RPCs, sync, privacidad de workers, modelo del rediseño,
-                 invite codes, comisiones, ajustes, soft delete en sync, RPCs del worker y
-                 endurecimiento de permisos.
+    migrations/  00001–00031: schema, RLS, RPCs, sync, privacidad de workers, modelo del rediseño,
+                 invite codes, comisiones, ajustes, soft delete en sync, RPCs del worker,
+                 endurecimiento de permisos y cierre del día.
                  Una línea por migración en .kiro/knowledge/migrations-catalog.md.
     functions/   sync (pull/push autenticado) y validate-slot.
 ```

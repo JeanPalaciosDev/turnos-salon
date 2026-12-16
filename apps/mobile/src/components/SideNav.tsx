@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '../auth/AuthProvider';
 import { goToSection } from '../navigation/navigate';
+import { useCommissionsEnabled } from '../lib/businessConfig';
 import { navRoutesFor } from '../navigation/routes';
 import { createStyles } from '../theme';
 import { NavIcon } from './atoms';
@@ -17,6 +18,7 @@ import { NavIcon } from './atoms';
 export function SideNav({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const router = useRouter();
   const { profile } = useAuth();
+  const commissionsEnabled = useCommissionsEnabled(profile);
   const styles = useStyles();
   const insets = useSafeAreaInsets();
 
@@ -56,7 +58,7 @@ export function SideNav({ visible, onClose }: { visible: boolean; onClose: () =>
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.list}>
-          {navRoutesFor(profile?.role).map((route) => (
+          {navRoutesFor(profile?.role, commissionsEnabled ? ['commissions'] : []).map((route) => (
             <Pressable key={route.href} style={styles.link} onPress={() => go(route.href)}>
               <View style={styles.linkIcon}>
                 <NavIcon name={route.icon} size={22} />

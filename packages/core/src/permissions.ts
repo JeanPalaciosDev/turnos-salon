@@ -60,3 +60,13 @@ export function canViewDashboard(user: UserProfile): boolean {
 export function canManageBusinessSettings(user: UserProfile): boolean {
   return user.role === 'owner';
 }
+
+/** Cierre del día: cerrar, editar y ver el resumen (spec cierre-del-dia). Solo el dueño. */
+export function canManageDayClosings(user: UserProfile): boolean {
+  return user.role === 'owner';
+}
+
+/** "Mis días": el trabajador ve sus propias líneas de los días cerrados (fase 2 del cierre). */
+export function canViewOwnDayClosings(user: UserProfile): boolean {
+  return user.role === 'worker' && Boolean(user.worker_id);
+}

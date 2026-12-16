@@ -14,6 +14,8 @@ import { useObservable } from '../../../../src/lib/useObservable';
 import type { ServiceModel } from '../../../../src/database';
 import { observeServices } from '../../../../src/services/serviceRepository';
 import { WorkerServicesField } from '../../../../src/workers/WorkerServicesField';
+import { useBusinessCurrencies } from '../../../../src/business/businessSettingsRepository';
+import { useWorkerSalaryState, WorkerSalaryField } from '../../../../src/workers/WorkerSalaryField';
 
 /**
  * Trabajadores, Editar. Precarga con getWorker; edita Nombre + Teléfono y
@@ -26,6 +28,9 @@ export default function WorkerEditScreen() {
   const [phone, setPhone] = useState('');
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const salary = useWorkerSalaryState();
+  const { fill: fillSalary } = salary;
+  const { baseCurrency, accepted } = useBusinessCurrencies(profile);
   const services = useObservable(
     () => (profile ? observeServices(profile) : undefined),
     [profile?.id],
@@ -49,6 +54,7 @@ export default function WorkerEditScreen() {
         setName(w.name);
         setPhone(w.phone ?? '');
         setServiceIds(w.serviceIds);
+        fillSalary(w);
         commission.current = {
           type: w.commissionType,
           value: w.commissionValue,
@@ -60,7 +66,7 @@ export default function WorkerEditScreen() {
     return () => {
       alive = false;
     };
-  }, [profile, id, setErrors]);
+  }, [profile, id, setErrors, fillSalary]);
 
   const onSave = () =>
     submit(async () => {
@@ -73,6 +79,8 @@ export default function WorkerEditScreen() {
         phone: phone.trim() || undefined,
         // Solo los que siguen activos: un servicio desactivado no se ofrece.
         serviceIds: serviceIds.filter((sid) => activeServices.some((s) => s.id === sid)),
+        // Sin conocer la base no se toca el salario guardado.
+        salary: baseCurrency ? salary.toDraft(baseCurrency) : undefined,
       });
       void syncNow();
       router.back();
@@ -116,6 +124,7 @@ export default function WorkerEditScreen() {
         onPhoneChange={setPhone}
       />
       <WorkerServicesField services={activeServices} selected={serviceIds} onChange={setServiceIds} />
+      <WorkerSalaryField salary={salary} baseCurrency={baseCurrency} accepted={accepted} />
     </FormScreen>
   );
 }

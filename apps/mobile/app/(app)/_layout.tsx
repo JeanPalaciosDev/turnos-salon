@@ -12,6 +12,9 @@ export default function AppLayout() {
       <Stack.Screen name="owner" />
       <Stack.Screen name="agenda" />
       <Stack.Screen name="commissions" />
+      <Stack.Screen name="day-closing" />
+      <Stack.Screen name="my-days" />
+      <Stack.Screen name="stats" />
       <Stack.Screen name="settings" />
       <Stack.Screen name="sign-out" options={{ presentation: 'transparentModal', animation: 'fade' }} />
 

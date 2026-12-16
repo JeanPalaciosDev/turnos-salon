@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import type { AppointmentStatus } from '@turnos/core';
+import { type AppointmentStatus, canViewPayments } from '@turnos/core';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import {
@@ -10,6 +10,7 @@ import {
   setOwnAppointmentStatus,
 } from '../../src/appointments/appointmentRepository';
 import { resetAppointmentDraft } from '../../src/appointments/appointmentDraft';
+import { hasActivePayments } from '../../src/appointments/paymentRepository';
 import { observeClients } from '../../src/clients/clientRepository';
 import { observeWorkers } from '../../src/workers/workerRepository';
 import { observeServiceCatalog } from '../../src/services/serviceRepository';
@@ -33,6 +34,7 @@ import {
 import { AppScreen } from '../../src/components';
 import { SyncNotice } from '../../src/components/lists';
 import { FabButton } from '../../src/components/atoms';
+import { ConfirmModal } from '../../src/components/modals';
 import {
   DaySelectorRow,
   StatusPopover,
@@ -56,6 +58,8 @@ export default function AgendaScreen() {
     status: AppointmentStatus;
     subtitle: string;
   } | null>(null);
+  // Turno que se va a finalizar sin cobros: espera la confirmación del dueño (R5 del cierre del día).
+  const [unpaidDoneId, setUnpaidDoneId] = useState<string | null>(null);
 
   // Al abrir la agenda se pide un pull; los turnos se actualizan solos al llegar los datos.
   useFocusEffect(
@@ -178,17 +182,29 @@ export default function AgendaScreen() {
     router.push('/(app)/appointments/new');
   };
   // El dueño cambia estados en local (canEditAppointment); el trabajador, por RPC y sin cancelar.
-  const onSelectStatus = async (value: AppointmentStatus) => {
-    const target = statusTarget;
-    if (!profile || !target) return;
+  const applyStatus = async (id: string, value: AppointmentStatus) => {
+    if (!profile) return;
     try {
-      if (isWorker) await setOwnAppointmentStatus(profile, target.id, value);
-      else await setAppointmentStatus(profile, target.id, value);
+      if (isWorker) await setOwnAppointmentStatus(profile, id, value);
+      else await setAppointmentStatus(profile, id, value);
       // syncNow (no requestSync): requestSync se omite si hubo sync hace <10 s y el cambio quedaría sin subir.
       void syncNow();
     } catch (e) {
       Alert.alert('No se pudo cambiar el estado', e instanceof Error ? e.message : undefined);
     }
+  };
+  const onSelectStatus = async (value: AppointmentStatus) => {
+    const target = statusTarget;
+    if (!profile || !target) return;
+    // Finalizar sin cobro pide confirmación; solo el dueño ve los cobros.
+    if (value === 'done' && target.status !== 'done' && canViewPayments(profile)) {
+      const paid = await hasActivePayments(profile, target.id).catch(() => true);
+      if (!paid) {
+        setUnpaidDoneId(target.id);
+        return;
+      }
+    }
+    await applyStatus(target.id, value);
   };
   const dayLabel = FULL_DAY_NAMES[selDate.getDay()] + ' ' + selDate.getDate() + (isToday ? ' · hoy' : '');
 
@@ -260,6 +276,19 @@ export default function AgendaScreen() {
           onSelect={(status) => void onSelectStatus(status)}
           onClose={() => setStatusTarget(null)}
           allowCancel={!isWorker}
+        />
+        <ConfirmModal
+          visible={unpaidDoneId !== null}
+          title="¿Finalizar sin cobro?"
+          message="Este turno no tiene cobros registrados. Puedes finalizarlo igual y registrar el cobro después."
+          confirmLabel="Aceptar"
+          confirmVariant="primary"
+          onConfirm={() => {
+            const id = unpaidDoneId;
+            setUnpaidDoneId(null);
+            if (id) void applyStatus(id, 'done');
+          }}
+          onCancel={() => setUnpaidDoneId(null)}
         />
       </View>
     </AppScreen>

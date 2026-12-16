@@ -103,7 +103,7 @@ están desaturados ~30–40% respecto a su versión "pura" para convivir sin gri
 |---|---|---|
 | Display / títulos | **Fraunces** (serif con carácter, variable) | Nombre del salón, título de sección ("Agenda de hoy"), nombre de cliente en tarjeta expandida |
 | UI / cuerpo | **Public Sans** o **Inter** | Botones, formularios, navegación, labels |
-| Numérica / horarios | **Fraunces** compact o mono con `fontVariant: ['tabular-nums']` | Horas en grilla, duración, precios — deben alinear verticalmente |
+| Numérica / horarios | **Public Sans SemiBold** con `fontVariant: ['tabular-nums']` (tokens `figure`/`figureLarge`) | Dinero, horas, duración, contadores y códigos: deben leerse sin esfuerzo y alinear verticalmente. Fraunces no se usa para cifras (decisión 2026-12-16: sus números son decorativos y se leen peor) |
 
 ### Escala tipográfica
 

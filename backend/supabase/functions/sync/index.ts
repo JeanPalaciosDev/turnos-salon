@@ -16,6 +16,8 @@ const TABLE_NAMES = [
   'appointment_services',
   'payments',
   'worker_service_commissions',
+  'day_closings',
+  'day_closing_lines',
 ] as const;
 
 type TableName = (typeof TABLE_NAMES)[number];

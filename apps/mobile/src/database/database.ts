@@ -41,7 +41,9 @@ const databaseMigrations = schemaMigrations({
           ];
         return createTable({
           name: step.name,
-          columns: definition.columns.map((c) => ({
+          columns: definition.columns
+            .filter((c) => !step.omitColumns?.includes(c.name))
+            .map((c) => ({
             name: c.name,
             type: c.type,
             ...((c as { isOptional?: boolean }).isOptional === undefined

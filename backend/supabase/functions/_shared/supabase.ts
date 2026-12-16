@@ -81,6 +81,12 @@ export function databaseErrorResponse(error: unknown): Response {
   const code = databaseError?.code;
   const message = databaseError?.message ?? 'Database operation failed.';
 
+  // Doble cierre del mismo día (00030): la app descarta su cierre local de esa fecha y reintenta.
+  const closedDay = /^SYNC_CONFLICT: day (\d{4}-\d{2}-\d{2}) is already closed/.exec(message);
+  if (closedDay) {
+    return jsonResponse({ error: 'Day already closed.', code: 'DAY_ALREADY_CLOSED', date: closedDay[1] }, 409);
+  }
+
   if (code === '23P01' || message.startsWith('SYNC_CONFLICT:')) {
     return jsonResponse({ error: 'Sync conflict.', code: 'SYNC_CONFLICT' }, 409);
   }

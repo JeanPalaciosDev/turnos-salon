@@ -186,18 +186,18 @@ const useStyles = createStyles((t) => ({
     gap: t.spacing.xs,
   },
   readoutSegment: {
-    fontSize: t.typeScale.display.fontSize,
-    lineHeight: t.typeScale.display.lineHeight,
-    fontFamily: t.typeScale.display.fontFamily,
+    fontSize: t.typeScale.figureLarge.fontSize,
+    lineHeight: t.typeScale.figureLarge.lineHeight,
+    fontFamily: t.typeScale.figureLarge.fontFamily,
     color: t.palette.textMuted,
   },
   readoutActive: {
     color: t.palette.brandPrimary,
   },
   readoutColon: {
-    fontSize: t.typeScale.display.fontSize,
-    lineHeight: t.typeScale.display.lineHeight,
-    fontFamily: t.typeScale.display.fontFamily,
+    fontSize: t.typeScale.figureLarge.fontSize,
+    lineHeight: t.typeScale.figureLarge.lineHeight,
+    fontFamily: t.typeScale.figureLarge.fontFamily,
     color: t.palette.textMuted,
   },
   readoutAmPm: {

@@ -9,10 +9,15 @@ import { formatMoney } from './money';
 export type AmountsDisplay = {
   /** Montos reales, uno por moneda (la base primero): "$20,00 USD + $50.000 COP". */
   text: string;
-  /** "≈ $130.000 COP" cuando hay más de una moneda y todas se pudieron convertir; si no, null. */
-  approx: string | null;
   /** Aviso cuando falta alguna tasa o las tasas son de otra moneda base; si no, null. */
   note: string | null;
+  /**
+   * Total en la moneda base, sin "≈": el monto mismo si todo está en la base, o la conversión
+   * con las tasas si hay otras monedas. Null si no se puede calcular (falta una tasa).
+   */
+  baseTotal: string | null;
+  /** True si baseTotal sale de convertir otras monedas (es aproximado). */
+  baseTotalIsApprox: boolean;
 };
 
 export function describeAmounts(
@@ -26,27 +31,32 @@ export function describeAmounts(
     a === base ? -1 : b === base ? 1 : a.localeCompare(b)
   );
   if (currencies.length === 0) {
-    return { text: base ? formatMoney(0, base) : '—', approx: null, note: null };
+    const zero = base ? formatMoney(0, base) : '—';
+    return { text: zero, note: null, baseTotal: base ? zero : null, baseTotalIsApprox: false };
   }
 
   const text = currencies.map((c) => formatMoney(amounts[c], c)).join(separator);
   const onlyBase = currencies.length === 1 && currencies[0] === base;
-  if (!base || onlyBase) return { text, approx: null, note: null };
+  if (!base || onlyBase) {
+    return { text, note: null, baseTotal: onlyBase ? text : null, baseTotalIsApprox: false };
+  }
 
   const conversion = convertToBase(amounts, rates ?? null, base);
   if (conversion.staleRates) {
     return {
       text,
-      approx: null,
       note: `Las tasas de cambio eran para otra moneda base. Actualízalas en Ajustes para ver el total en ${base}.`,
+      baseTotal: null,
+      baseTotalIsApprox: false,
     };
   }
   if (conversion.missing.length > 0) {
     return {
       text,
-      approx: null,
       note: `Falta la tasa de ${conversion.missing.join(', ')} en Ajustes para ver el total en ${base}.`,
+      baseTotal: null,
+      baseTotalIsApprox: false,
     };
   }
-  return { text, approx: `≈ ${formatMoney(conversion.total, base)}`, note: null };
+  return { text, note: null, baseTotal: formatMoney(conversion.total, base), baseTotalIsApprox: true };
 }

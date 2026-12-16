@@ -5,29 +5,24 @@ import {
   calculateWorkerCommission,
   canViewCommissions,
   canViewDashboard,
-  comparablePriceWeights,
   type CommissionableAppointment,
-  type CommissionRule,
   type DashboardSummary,
   type ExchangeRates,
-  parseExchangeRates,
   sumCollectedByCurrency,
   type UserProfile,
   type WorkerCommission,
 } from '@turnos/core';
 import { TABLES } from '@turnos/models';
 
-import {
-  database,
-  type AppointmentModel,
-  type AppointmentServiceModel,
-  type BusinessConfigModel,
-  type PaymentModel,
-  type WorkerModel,
-  type WorkerServiceCommissionModel,
-} from '../database';
+import { database, type AppointmentModel, type BusinessConfigModel } from '../database';
 import { requireBusinessBaseCurrency } from '../services/serviceRepository';
 import { getSupabaseClient } from '../lib/supabase';
+import {
+  loadPaymentsAndServices,
+  loadWorkersWithCommission,
+  readExchangeRates,
+  serviceWeights,
+} from './commissionInputs';
 
 /** Comisión de un trabajador del período, con su nombre para la UI. */
 export type WorkerCommissionView = WorkerCommission & {
@@ -41,33 +36,6 @@ export type CommissionPeriodView = Omit<DashboardSummary, 'per_worker'> & {
   exchange_rates: ExchangeRates | null;
   per_worker: WorkerCommissionView[];
 };
-
-/** Tasas del dueño desde la base local (F9). Null si no hay o business_config no llegó. */
-/** Peso de cada servicio del turno en el reparto de lo cobrado (precio snapshot comparable). */
-function serviceWeights(
-  rows: AppointmentServiceModel[],
-  rates: ExchangeRates | null,
-  baseCurrency: string
-): CommissionableAppointment['services'] {
-  const weights = comparablePriceWeights(
-    rows.map((row) => ({ amount: row.priceAmount ?? 0, currency: row.priceCurrency ?? baseCurrency })),
-    rates,
-    baseCurrency
-  );
-  return rows.map((row, i) => ({ service_id: row.serviceId, price_weight: weights[i] ?? 0 }));
-}
-
-async function readExchangeRates(profile: UserProfile): Promise<ExchangeRates | null> {
-  try {
-    const business = await database
-      .get<BusinessConfigModel>(TABLES.BUSINESS_CONFIG)
-      .find(profile.business_id);
-    const raw = business._getRaw('exchange_rates');
-    return parseExchangeRates(typeof raw === 'string' ? raw : null);
-  } catch {
-    return null;
-  }
-}
 
 function assertCanView(profile: UserProfile): void {
   if (!canViewCommissions(profile) || !canViewDashboard(profile)) {
@@ -128,7 +96,7 @@ export async function getCommissionsForPeriod(
   const baseCurrency = await requireBusinessBaseCurrency(profile);
   const exchangeRates = await readExchangeRates(profile);
 
-  const [appointments, workers, overrides] = await Promise.all([
+  const [appointments, { workers, configFor }] = await Promise.all([
     database
       .get<AppointmentModel>(TABLES.APPOINTMENTS)
       .query(
@@ -139,55 +107,14 @@ export async function getCommissionsForPeriod(
         Q.where('date', Q.lte(endIso))
       )
       .fetch(),
-    database
-      .get<WorkerModel>(TABLES.WORKERS)
-      .query(Q.where('business_id', profile.business_id), Q.where('is_deleted', false))
-      .fetch(),
-    database
-      .get<WorkerServiceCommissionModel>(TABLES.WORKER_SERVICE_COMMISSIONS)
-      .query(Q.where('business_id', profile.business_id), Q.where('is_deleted', false))
-      .fetch(),
+    loadWorkersWithCommission(profile),
   ]);
 
   const assigned = appointments.filter((a) => a.workerId);
-  const appointmentIds = assigned.map((a) => a.id);
-
-  const [payments, bridges] = await Promise.all([
-    appointmentIds.length > 0
-      ? database
-          .get<PaymentModel>(TABLES.PAYMENTS)
-          .query(
-            Q.where('business_id', profile.business_id),
-            Q.where('is_deleted', false),
-            Q.where('appointment_id', Q.oneOf(appointmentIds))
-          )
-          .fetch()
-      : Promise.resolve([] as PaymentModel[]),
-    appointmentIds.length > 0
-      ? database
-          .get<AppointmentServiceModel>(TABLES.APPOINTMENT_SERVICES)
-          .query(
-            Q.where('business_id', profile.business_id),
-            Q.where('is_deleted', false),
-            Q.where('appointment_id', Q.oneOf(appointmentIds))
-          )
-          .fetch()
-      : Promise.resolve([] as AppointmentServiceModel[]),
-  ]);
-
-  const paymentsByAppointment = new Map<string, PaymentModel[]>();
-  for (const payment of payments) {
-    const list = paymentsByAppointment.get(payment.appointmentId) ?? [];
-    list.push(payment);
-    paymentsByAppointment.set(payment.appointmentId, list);
-  }
-
-  const servicesByAppointment = new Map<string, AppointmentServiceModel[]>();
-  for (const bridge of bridges) {
-    const list = servicesByAppointment.get(bridge.appointmentId) ?? [];
-    list.push(bridge);
-    servicesByAppointment.set(bridge.appointmentId, list);
-  }
+  const { paymentsByAppointment, servicesByAppointment } = await loadPaymentsAndServices(
+    profile,
+    assigned.map((a) => a.id)
+  );
 
   const commissionablesByWorker = new Map<string, CommissionableAppointment[]>();
   for (const appointment of assigned) {
@@ -215,36 +142,13 @@ export async function getCommissionsForPeriod(
     commissionablesByWorker.set(workerId, list);
   }
 
-  const overridesByWorker = new Map<string, Record<string, CommissionRule>>();
-  for (const row of overrides) {
-    const forWorker = overridesByWorker.get(row.workerId) ?? {};
-    forWorker[row.serviceId] = {
-      commission_type: row.commissionType,
-      commission_value: row.commissionValue,
-      commission_currency: row.commissionCurrency,
-    };
-    overridesByWorker.set(row.workerId, forWorker);
-  }
-
   const perWorker: WorkerCommissionView[] = [];
   for (const worker of workers) {
     const commissionables = commissionablesByWorker.get(worker.id);
     if (!commissionables || commissionables.length === 0) {
       continue;
     }
-    const commission = calculateWorkerCommission(
-      {
-        worker_id: worker.id,
-        default_rule: {
-          commission_type: worker.commissionType,
-          commission_value: worker.commissionValue,
-          commission_currency: worker.commissionCurrency,
-        },
-        overrides: overridesByWorker.get(worker.id) ?? {},
-      },
-      commissionables,
-      baseCurrency
-    );
+    const commission = calculateWorkerCommission(configFor(worker), commissionables, baseCurrency);
     perWorker.push({ ...commission, worker_name: worker.name });
   }
 

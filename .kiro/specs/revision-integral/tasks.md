@@ -364,12 +364,12 @@ Completar los `[ ]` de `docs/checklist-dispositivo.md`, empezando por lo que ya 
 - [x] 5.3 Recordatorio de turno al cliente: botón que abra WhatsApp con mensaje prellenado.
   En código el 2026-12-16 (`reminder.ts`, `sendWhatsAppMessage`): con `+código` abre `wa.me`;
   sin código, el menú de compartir. Probado en el S25 el 2026-12-16.
-- [-] 5.4 Pendientes de paridad del rediseño: servicios que hace cada trabajador, nombre real
+- [x] 5.4 Pendientes de paridad del rediseño: servicios que hace cada trabajador, nombre real
   del dueño (tarea 18). En código el 2026-12-16: `workers.service_ids` (migración `00029`,
   schema local v6, aplicada solo en local) y nombre en los metadatos de Supabase Auth (Ajustes →
   "Tu cuenta"). El saludo del dueño sigue siendo "Hoy" (decisión de `7940a42`). En el S25
   (2026-12-16) el nombre y el sync de `service_ids` funcionan; el selector de servicios del turno
-  se cambió a "solo los del trabajador + ver todos" y falta volver a probarlo. De la prueba salió
+  se cambió a "solo los del trabajador + ver todos" y se verificó en el S25 el mismo día. De la prueba salió
   también la moneda elegible del precio del servicio (checklist §12b).
 - [x] 5.5 Limpieza: comentarios obsoletos con emojis (`AppHeader.tsx`, `AppScreen.tsx`),
   advertencias de `outputs` en `turbo.json`. Hecho el 2026-12-16; de paso, el botón de inicio
@@ -378,8 +378,10 @@ Completar los `[ ]` de `docs/checklist-dispositivo.md`, empezando por lo que ya 
   reemplazaba su moneda por la base. Ahora el negocio define sus monedas aceptadas (la base más
   hasta 3, cada una con su tasa, en Ajustes → "Monedas aceptadas", sin migración) y el precio
   del servicio y el monto del cobro eligen la moneda en el propio campo (`MoneyField`). El
-  reparto de comisiones convierte los pesos a la base. Revisado en el S25 el campo de precio;
-  faltan el cobro, el panel recargado y el cambio de moneda base (checklist §12b).
+  reparto de comisiones convierte los pesos a la base. Verificado en el S25: panel, precio del servicio,
+  monto del cobro y cambio de moneda base. Faltan dos casos menores del checklist §12b: una
+  sola moneda aceptada, y editar un servicio viejo tras cambiar la base y confirmar que conserva
+  su moneda.
 
 **Salida:** tareas 18 y 25 de `mvp-turnos` cerradas o reprogramadas.
 
@@ -389,7 +391,7 @@ Completar los `[ ]` de `docs/checklist-dispositivo.md`, empezando por lo que ya 
 
 Detalle en `specs/deploy-y-mejoras/tasks.md` y skill `turnos-deploy-eas`.
 
-- [ ] 6.1 Verificar el estado del host (`supabase migration list`) y aplicar `00010` en adelante (hoy hasta `00029`)
+- [ ] 6.1 Verificar el estado del host (`supabase migration list`) y aplicar `00010` en adelante (hoy hasta `00031`)
   (B1). Comprobar antes que el proyecto no está pausado.
 - [ ] 6.2 Redeploy de la Edge Function `sync` (B2); no desplegar `invite-worker`.
 - [ ] 6.3 Decidir OTA sí/no (B3) y, si sí, P2-A.

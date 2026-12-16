@@ -42,6 +42,8 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 | La exclusión GiST solo libera el horario con `cancelled`: `no_show` y `done` lo siguen ocupando | [[appointment-statuses#Valores y nombres visibles]] |
 | Cancelar es cambio de estado, no borrado lógico | [[appointment-statuses#Quién cambia el estado]] |
 | `business_config` no se muta por push: flag de comisiones y ajustes van por RPC | [[migrations-catalog]] |
+| Agregar una columna a una tabla que creó un paso local anterior: el `create_table` viejo toma el schema actual y la crearía dos veces al saltar versiones; usar `omitColumns` | skill `turnos-supabase-migrations`, migración `00031` |
+| Una tabla sincronizada nueva rompe el sync de los teléfonos con la versión anterior (rechazan colecciones desconocidas): `sync_pull` debe omitirla para `p_schema_version` viejas | skill `turnos-supabase-migrations`, migración `00030` |
 | El precio de un servicio guarda su propia moneda: al editar, no reemplazarla por la base (pasaba hasta el 2026-12-16). Monto y moneda se eligen juntos con `MoneyField`, solo entre las monedas aceptadas (`acceptedCurrencies`) | `.kiro/specs/mvp-turnos/design.md` |
 | Con precios en monedas distintas, el reparto de un cobro entre servicios usa pesos convertidos a la base (`comparablePriceWeights`); sin tasa, usa los montos tal cual | `packages/core/src/currency.ts` |
 | Dinero por moneda real: los totales son `CurrencyAmounts` (`{ COP: …, USD: … }`), nunca se suman monedas distintas. El total en la base es solo visual (`convertToBase`, `describeAmounts`); una moneda sin tasa se informa, no cuenta como 0 (F9) | `packages/core/src/currency.ts` |

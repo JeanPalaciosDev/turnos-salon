@@ -11,9 +11,20 @@ interface WeekNavProps {
   /** Recarga desde el servidor. Sin esta prop no se muestra el botón. */
   onReload?: () => void;
   reloading?: boolean;
+  /** Unidad que se recorre, para la accesibilidad de las flechas. Por defecto, la semana. */
+  unit?: 'semana' | 'día' | 'mes';
 }
 
-export function WeekNav({ title, onPrev, onNext, onCalendar, onReload, reloading = false }: WeekNavProps) {
+export function WeekNav({
+  title,
+  onPrev,
+  onNext,
+  onCalendar,
+  onReload,
+  reloading = false,
+  unit = 'semana',
+}: WeekNavProps) {
+  const unitLabel = { semana: 'Semana', día: 'Día', mes: 'Mes' }[unit];
   const styles = useStyles();
 
   return (
@@ -21,7 +32,7 @@ export function WeekNav({ title, onPrev, onNext, onCalendar, onReload, reloading
       <Pressable
         onPress={onPrev}
         style={({ pressed }) => [styles.navBtn, pressed && styles.navBtnPressed]}
-        accessibilityLabel="Semana anterior"
+        accessibilityLabel={`${unitLabel} anterior`}
         hitSlop={8}
       >
         <Text style={styles.navArrow}>‹</Text>
@@ -39,7 +50,7 @@ export function WeekNav({ title, onPrev, onNext, onCalendar, onReload, reloading
       <Pressable
         onPress={onNext}
         style={({ pressed }) => [styles.navBtn, pressed && styles.navBtnPressed]}
-        accessibilityLabel="Semana siguiente"
+        accessibilityLabel={`${unitLabel} siguiente`}
         hitSlop={8}
       >
         <Text style={styles.navArrow}>›</Text>

@@ -90,3 +90,6 @@ export function monthLabel(timeZone?: string): string {
   const raw = at(timeZone).setLocale('es').toFormat('LLLL yyyy');
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
+
+/** Nombres de los días por índice de `Date.getDay()` / `weekdayOf` (0 = domingo). */
+export const WEEKDAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];

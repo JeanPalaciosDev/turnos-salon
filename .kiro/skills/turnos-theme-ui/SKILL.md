@@ -70,8 +70,9 @@ siguen el modo/paleta (`app/_layout.tsx`, `ThemedRoot`).
 
 - Estado de cita: SIEMPRE borde lateral de color 3-4px + fondo tenue + ICONO (nunca solo
   color; es regla de accesibilidad/daltonismo). Nunca rojo/verde de semaforo.
-- Tipografia: Fraunces (display/numeros) + Public Sans (UI) via expo-font. Horas, duraciones
-  y precios con `t.tabularNums` para alinear en vertical.
+- Tipografia: Fraunces solo para titulos y nombres + Public Sans (UI y cifras) via expo-font.
+  Dinero, horas, contadores y codigos con `t.typeScale.figure`/`figureLarge`, nunca con `h2` ni
+  `display` (son Fraunces), y con `t.tabularNums` para alinear en vertical.
 - Moneda: formato `$45,00 USD`. Montos son ENTEROS en unidad minima (`4500` = $45,00);
   el `$` es presentacion, se formatea al render, nunca se almacenan flotantes.
 - Elementos de firma: la linea de "ahora" (`NowLine`) y las tarjetas de cita tipo ficha

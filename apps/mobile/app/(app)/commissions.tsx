@@ -9,10 +9,10 @@ import {
 } from '../../src/commissions/commissionRepository';
 import { useBusinessTimezone, useCommissionsEnabled } from '../../src/lib/businessConfig';
 import { endOfMonthIso, monthLabel, startOfMonthIso } from '../../src/lib/clock';
-import { describeAmounts } from '../../src/lib/currencyDisplay';
+import { type AmountsDisplay, describeAmounts } from '../../src/lib/currencyDisplay';
 import { AppScreen } from '../../src/components';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
-import { StatCard } from '../../src/components/lists';
+import { SummaryCard } from '../../src/components/lists';
 import { createStyles } from '../../src/theme';
 
 /**
@@ -70,38 +70,36 @@ export default function CommissionsScreen() {
   }
 
   const base = data?.base_currency ?? '';
-  // F9: cada total se muestra por moneda real, con el total aproximado en la base debajo.
+  // F9: cada total se muestra en la moneda base (convertido con las tasas de Ajustes); si falta
+  // una tasa, por moneda real con el aviso.
   const show = (amounts: Record<string, number> | undefined) =>
     describeAmounts(amounts ?? {}, data?.exchange_rates, base || null, '\n');
   const collected = show(data?.total_collected);
   const commissions = show(data?.total_commissions);
   const net = show(data?.net);
-  const conversionNote = collected.note ?? commissions.note ?? net.note;
+  const workers = (data?.per_worker ?? []).map((w) => ({ ...w, total: show(w.total_commission) }));
+  const totals = [collected, commissions, net, ...workers.map((w) => w.total)];
+  const conversionNote =
+    totals.find((d) => d.note)?.note ??
+    (totals.some((d) => d.baseTotalIsApprox)
+      ? `Los montos en otras monedas se convierten a ${base} con las tasas de Ajustes: los totales son aproximados.`
+      : null);
+  const valueOf = (d: AmountsDisplay) => d.baseTotal ?? d.text;
+  const finished = data?.completed_appointments ?? 0;
+  const subtitle = `${period} · ${finished} ${finished === 1 ? 'turno finalizado' : 'turnos finalizados'}`;
 
   return (
     <AppScreen>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <HomeHeader greeting="Comisiones" subgreeting={period} />
+        <HomeHeader greeting="Comisiones" subgreeting={subtitle} />
 
-        <View style={styles.stats}>
-          <View style={styles.statCol}>
-            <StatCard label="Cobrado" value={collected.text} caption={collected.approx} />
-          </View>
-          <View style={styles.statCol}>
-            <StatCard label="Comisiones" value={commissions.text} caption={commissions.approx} />
-          </View>
-        </View>
-        <View style={styles.stats}>
-          <View style={styles.statCol}>
-            <StatCard label="Neto" value={net.text} caption={net.approx} />
-          </View>
-          <View style={styles.statCol}>
-            <StatCard
-              label="Turnos finalizados"
-              value={String(data?.completed_appointments ?? 0)}
-            />
-          </View>
-        </View>
+        <SummaryCard
+          rows={[
+            { label: 'Cobrado', value: valueOf(collected) },
+            { label: 'Comisiones', value: valueOf(commissions) },
+          ]}
+          total={{ label: 'Neto', value: valueOf(net) }}
+        />
 
         {conversionNote ? <Text style={styles.note}>{conversionNote}</Text> : null}
 
@@ -111,7 +109,7 @@ export default function CommissionsScreen() {
           <View style={styles.empty}>
             <Text style={styles.emptyText}>Cargando comisiones...</Text>
           </View>
-        ) : !data || data.per_worker.length === 0 ? (
+        ) : workers.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>
               No hay comisiones para este período. Aparecen cuando hay turnos
@@ -119,7 +117,7 @@ export default function CommissionsScreen() {
             </Text>
           </View>
         ) : (
-          data.per_worker.map((w) => (
+          workers.map((w) => (
             <View key={w.worker_id} style={styles.workerRow}>
               <View style={styles.workerInfo}>
                 <Text style={styles.workerName}>{w.worker_name}</Text>
@@ -139,10 +137,7 @@ export default function CommissionsScreen() {
                 </Text>
               </View>
               <View style={styles.workerAmounts}>
-                <Text style={styles.workerAmount}>{show(w.total_commission).text}</Text>
-                {show(w.total_commission).approx ? (
-                  <Text style={styles.workerMeta}>{show(w.total_commission).approx}</Text>
-                ) : null}
+                <Text style={styles.workerAmount}>{valueOf(w.total)}</Text>
               </View>
             </View>
           ))
@@ -154,13 +149,6 @@ export default function CommissionsScreen() {
 
 const useStyles = createStyles((t) => ({
   scroll: { paddingBottom: t.spacing.xxl },
-  stats: {
-    flexDirection: 'row',
-    gap: t.spacing.md,
-    paddingHorizontal: t.spacing.xl,
-    paddingTop: t.spacing.sm,
-  },
-  statCol: { flex: 1 },
   empty: { padding: t.spacing.xxl, alignItems: 'center' },
   emptyText: {
     fontSize: t.typeScale.body.fontSize,

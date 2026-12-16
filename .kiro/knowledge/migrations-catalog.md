@@ -1,8 +1,8 @@
 ---
 area: Sync y backend
 tipo: Canónico
-resumen: "Catálogo de las migraciones 00001–00029: qué hace cada una y dónde está aplicada."
-actualizado: 2026-12-15
+resumen: "Catálogo de las migraciones 00001–00031: qué hace cada una y dónde está aplicada."
+actualizado: 2026-12-16
 ---
 
 # Catálogo de migraciones
@@ -11,7 +11,7 @@ Una línea por migración de `backend/supabase/migrations/`. Las migraciones son
 verdad del schema: no se editan las aplicadas, se agrega la siguiente numerada. Antes de
 escribir una, lee la skill `turnos-supabase-migrations` y [[sync-schema-pitfalls]].
 
-**Estado de aplicación (as of 2026-12-16):** la base local tiene hasta `00029`. En el host de
+**Estado de aplicación (as of 2026-12-16):** la base local tiene hasta `00031`. En el host de
 Supabase **no está verificado nada desde `00010`** `[VERIFICAR]` (tarea B1 de
 `specs/deploy-y-mejoras/tasks.md`). Que una migración exista en el repo no significa que esté
 desplegada.
@@ -47,6 +47,8 @@ desplegada.
 | 00027 | GiST de solapamiento, `assert_appointment_slot_available` y `validate_appointment_slot`: Finalizado y Ausente liberan el horario (F6) | — | Debe coincidir con `occupiesSlot` de `@turnos/core` |
 | 00028 | `business_config.exchange_rates` (texto JSON) + RPC owner-only `set_exchange_rates`; `sync_pull` acepta v5 y no envía las tasas al worker (F9) | — | `SCHEMA_VERSION` 5. Tasas enteras en millonésimas (`RATE_SCALE`) y con la base a la que se refieren |
 | 00029 | `workers.service_ids` (texto con array JSON; vacío = hace todos): servicios que hace cada trabajador. `sync_apply_record` la escribe y `sync_pull` acepta v6 | — | `SCHEMA_VERSION` 6. Cubierta por `npm run test:sql` |
+| 00030 | Cierre del día: `workers.daily_salary`/`salary_currency`; tablas `day_closings` (un cierre vivo por negocio y fecha, lo cobrado y las tasas congeladas) y `day_closing_lines` (comisión calculada y final, salario, nota). Solo el dueño escribe; el trabajador recibe solo sus líneas sin `collected`. Doble cierre → `SYNC_CONFLICT`. `sync_pull` acepta v7 y **no envía las tablas nuevas a clientes < v7** | — | `SCHEMA_VERSION` 7. Spec `cierre-del-dia`. Cubierta por `npm run test:sql` |
+| 00031 | `day_closing_lines.closing_date`: copia de la fecha del cierre que pone el trigger `validate_day_closing_relationships()` (el cliente no la elige), para "Mis días" del trabajador, que nunca recibe `day_closings`. Un cierre ya no cambia de fecha. `sync_pull` acepta v8 | — | `SCHEMA_VERSION` 8; en local, `create_table` v7 omite la columna (`omitColumns`). Cubierta por `npm run test:sql` |
 
 ## Al agregar una migración
 

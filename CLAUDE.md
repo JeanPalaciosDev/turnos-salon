@@ -17,6 +17,7 @@ Diseño visual y UX (cargar solo al tocar UI): `.kiro/steering/design.md`.
 - **Avance del trabajo:** `.kiro/specs/mvp-turnos/tasks.md` (fuente de verdad; actualizar estados
   `[ ]`/`[-]`/`[x]`). Requisitos y diseño en `requirements.md` y `design.md` del mismo spec.
 - **Despliegue:** `.kiro/specs/deploy-y-mejoras/`.
+- **Cierre del día** (feature nueva, 2026-12-16): `.kiro/specs/cierre-del-dia/`.
 - **Conocimiento técnico:** punto de entrada único `.kiro/00_Index.md` → MOC del área
   (`.kiro/MOCs/`) → nota. Antes de tocar un área, sus gotchas en `.kiro/knowledge/gotchas.md`.
   No leas todas las notas: elige por el resumen del MOC. Cómo escribir: `.kiro/PROTOCOL.md`.

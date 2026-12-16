@@ -48,6 +48,19 @@ y repositorio offline-first en `apps/mobile/src/**` que revalida permisos de `@t
 Para una COLUMNA nueva sincronizada alcanzan los pasos 4-9 (sin RLS ni trigger nuevos), pero
 el bump de `SCHEMA_VERSION` y el gate siguen siendo obligatorios.
 
+**Tabla nueva y clientes viejos (00030):** `parseChanges` de la app rechaza cualquier colección
+que no esté en su `TABLE_NAMES`, y `sync_pull` arma la respuesta con todas las tablas. Si el
+servidor manda la tabla nueva a un teléfono con la versión anterior, su sync falla en cada
+pull. Al final de `sync_pull`, quitarla para versiones viejas:
+`IF p_schema_version < N THEN v_changes := v_changes - 'tabla_nueva'; END IF;`, y cubrirlo con
+un test SQL que pida el pull con la versión anterior.
+
+**Columna nueva en una tabla creada por un paso anterior (00031, v8):** el paso `create_table`
+local toma las columnas del schema ACTUAL. Si una versión posterior agrega una columna a esa
+tabla con `add_columns`, un teléfono que salta varias versiones la crearía dos veces y la
+migración local falla. Declarar la columna en `omitColumns` del `create_table` viejo
+(`packages/models/src/migrations.ts`).
+
 ## Gate de version: el fallo mas caro
 
 `sync_pull` valida la version de schema que manda el cliente. Si subes `SCHEMA_VERSION` en
@@ -63,7 +76,7 @@ WHERE n.nspname = 'public' AND p.proname = 'sync_pull';
 ```
 
 Busca `p_schema_version NOT IN (...)` y confirma que tu version este incluida. Hoy acepta
-1 a 6 (00029). `npm run doctor` desde la raiz compara ambos lados y falla si divergen.
+1 a 8 (00031). `npm run doctor` desde la raiz compara ambos lados y falla si divergen.
 
 ## Trampa de los triggers y RPCs compartidas
 
@@ -149,7 +162,7 @@ Verificacion final obligatoria, en este orden:
 ## Reglas inamovibles
 
 - Migraciones numeradas INMUTABLES: no editar una aplicada, agregar la siguiente
-  (hoy la ultima es `00029`).
+  (hoy la ultima es `00031`).
 - Que una migracion exista en el repo NO significa que este desplegada. No afirmar deploy sin
   verificarlo contra el destino real (`npx supabase migration list`).
 - Sin service-role en el bundle: la autorizacion la aplican RLS y las RPCs `SECURITY DEFINER`

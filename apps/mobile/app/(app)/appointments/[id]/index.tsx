@@ -18,7 +18,7 @@ import { AppScreen } from '../../../../src/components';
 import { Button, IconButton, ServiceTag } from '../../../../src/components/atoms';
 import { DetailRow, DetailStatusBanner, SectionHeading } from '../../../../src/components/detail';
 import { toAppointmentStatus } from '../../../../src/appointments/status';
-import { createStyles } from '../../../../src/theme';
+import { createStyles, tabularNums } from '../../../../src/theme';
 
 const METHOD_LABEL: Record<string, string> = {
   cash: 'Efectivo',
@@ -146,14 +146,17 @@ export default function AppointmentDetailScreen() {
                     />
                   </View>
                 ))}
-                <DetailRow label="Cobrado" value={collected.text}>
-                  {collected.approx ? (
-                    <Text style={styles.paymentMeta}>{collected.approx}</Text>
+                {/* F9: el total va en la moneda base; si no se puede convertir, por moneda. */}
+                <View style={styles.totalBox}>
+                  <Text style={styles.totalLabel}>Total cobrado</Text>
+                  <Text style={styles.totalValue}>{collected.baseTotal ?? collected.text}</Text>
+                  {collected.baseTotalIsApprox ? (
+                    <Text style={styles.totalNote}>
+                      Aproximado, con las tasas de cambio de Ajustes.
+                    </Text>
                   ) : null}
-                  {collected.note ? (
-                    <Text style={styles.paymentMeta}>{collected.note}</Text>
-                  ) : null}
-                </DetailRow>
+                  {collected.note ? <Text style={styles.totalNote}>{collected.note}</Text> : null}
+                </View>
               </>
             ) : (
               <Text style={styles.paymentsEmpty}>
@@ -222,6 +225,33 @@ const useStyles = createStyles((t) => ({
     fontSize: t.typeScale.small.fontSize,
     lineHeight: t.typeScale.small.lineHeight,
     fontFamily: t.typeScale.small.fontFamily,
+    color: t.palette.textSecondary,
+  },
+  totalBox: {
+    marginHorizontal: t.spacing.xl,
+    marginTop: t.spacing.md,
+    padding: t.spacing.lg,
+    gap: t.spacing.xs,
+    borderRadius: t.radius.card,
+    backgroundColor: t.palette.brandSoft,
+  },
+  totalLabel: {
+    fontSize: t.typeScale.small.fontSize,
+    lineHeight: t.typeScale.small.lineHeight,
+    fontFamily: t.typeScale.small.fontFamily,
+    color: t.palette.textSecondary,
+  },
+  totalValue: {
+    fontSize: t.typeScale.figure.fontSize,
+    lineHeight: t.typeScale.figure.lineHeight,
+    fontFamily: t.typeScale.figure.fontFamily,
+    color: t.palette.textPrimary,
+    ...tabularNums,
+  },
+  totalNote: {
+    fontSize: t.typeScale.micro.fontSize,
+    lineHeight: t.typeScale.micro.lineHeight,
+    fontFamily: t.typeScale.micro.fontFamily,
     color: t.palette.textSecondary,
   },
   paymentsEmpty: {
