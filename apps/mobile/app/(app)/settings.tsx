@@ -10,6 +10,7 @@ import { setCommissionsEnabled } from '../../src/commissions/commissionRepositor
 import { useCommissionsEnabled } from '../../src/lib/businessConfig';
 import { errorMessages } from '../../src/lib/errors';
 import { AppScreen, BusinessLocaleFields, ThemePanel } from '../../src/components';
+import { AccountPanel } from '../../src/components/AccountPanel';
 import { ExchangeRatesPanel } from '../../src/components/ExchangeRatesPanel';
 import { Button } from '../../src/components/atoms';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
@@ -100,6 +101,11 @@ export default function SettingsScreen() {
           greeting="Ajustes"
           subgreeting={isOwner ? 'Configuración del negocio' : 'Preferencias de este dispositivo'}
         />
+
+        <SectionHeading title="Tu cuenta" />
+        <View style={styles.section}>
+          <AccountPanel />
+        </View>
 
         <SectionHeading title="Apariencia" />
         <View style={styles.section}>

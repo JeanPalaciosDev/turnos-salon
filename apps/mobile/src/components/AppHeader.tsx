@@ -4,13 +4,13 @@ import { Pressable, View } from 'react-native';
 import { usePathname } from 'expo-router';
 
 import { useAuth } from '../auth/AuthProvider';
-import { goHome } from '../navigation/navigate';
+import { goHome, isHomePath } from '../navigation/navigate';
 import { createStyles } from '../theme';
 import { SideNav } from './SideNav';
 import { NavIcon } from './atoms';
 
 /**
- * Header real de la app (§6.1): 🏠 a la izquierda fuera de la pantalla principal
+ * Header real de la app (§6.1): botón de inicio a la izquierda fuera de la pantalla principal
  * y el botón de menú a la derecha (abre el side nav). El tema se cambia en Ajustes. Sin barra
  * de estado falsa — va debajo del área segura (AppScreen aplica el inset).
  */
@@ -19,7 +19,7 @@ export function AppHeader() {
   const styles = useStyles();
   const { profile } = useAuth();
   const pathname = usePathname();
-  const isHome = pathname === '/owner' || pathname === '/worker';
+  const isHome = isHomePath(pathname, profile?.role);
 
   return (
     <View style={styles.bar}>

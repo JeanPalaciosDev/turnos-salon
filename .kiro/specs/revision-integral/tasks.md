@@ -35,15 +35,18 @@ código.
   en la nota de vinculación. `CLAUDE.md` apunta al índice.
 - [x] 0.5 Tareas 21–25 agregadas a `specs/mvp-turnos/tasks.md` (trabajo de diciembre que no
   estaba registrado).
-- [ ] 0.6 Nota de Obsidian `Projects/turnos/turnos-salon.md`: describe la versión anterior en
+- [x] 0.6 Nota de Obsidian `Projects/turnos/turnos-salon.md`: describe la versión anterior en
   Flutter + Firebase (`D:\Work\turnos_salon`). Reescribirla para el repo Expo + Supabase, o
-  separar ambas en dos notas, y apuntar a `.kiro/00_Index.md`.
+  separar ambas en dos notas, y apuntar a `.kiro/00_Index.md`. Hecho el 2026-12-16: nota nueva
+  `Projects/turnos/turnos-salon-expo.md` (apunta a `.kiro/00_Index.md`); la anterior quedó como
+  `status: superseded` con un aviso, igual que `Boards/Work-Turnos.md`.
 - [x] 0.7 Memoria de Claude Code: eliminada la nota de RBAC (era del proyecto Flutter/Firebase);
   actualizada la de estado (ya no dice "sin commit").
-- [ ] 0.8 Datos viejos restantes: `specs/mvp-turnos/design.md` §"Estado real por área",
+- [x] 0.8 (2026-12-16) Datos viejos corregidos: `specs/mvp-turnos/design.md` §"Estado real por área",
   `specs/deploy-y-mejoras/requirements.md` (43 tests, "knowledge no versionado"),
-  checklist §13 (`adb reverse tcp:8081 tcp:8113` frente a 8114 del resto de la doc).
-- [ ] 0.9 `description` de las 7 skills: "Usala" sin tilde se lee como voseo; pasar a "Úsala".
+  checklist §13 (`adb reverse tcp:8081 tcp:8113` frente a 8114 del resto de la doc). La tabla
+  "Estado real por área" y el árbol de carpetas se reescribieron con el estado al 2026-12-16.
+- [x] 0.9 `description` de las 7 skills: "Usala" → "Úsala" y el resto de las tildes que faltaban.
 
 **Salida:** ninguna nota del índice contradice el código; Obsidian y memoria alineados.
 
@@ -338,7 +341,7 @@ Completar los `[ ]` de `docs/checklist-dispositivo.md`, empezando por lo que ya 
 - [ ] 4.5 Vista del trabajador: aislamiento de datos y completar turnos (§10).
 - [ ] 4.6 Offline: modo avión, reconexión y fusión; borrados que no reaparecen (§11, §14).
 - [ ] 4.7 Estabilidad: rotación, texto grande, modo oscuro en pantallas no revisadas (§12).
-- [ ] 4.8 Upgrade in-place de la base local v1→v4 sobre datos existentes (B5).
+- [ ] 4.8 Upgrade in-place de la base local hasta v6 sobre datos existentes (B5).
 
 **Salida:** checklist sin `[ ]` en §4–§12, o cada pendiente con decisión explícita.
 
@@ -346,18 +349,29 @@ Completar los `[ ]` de `docs/checklist-dispositivo.md`, empezando por lo que ya 
 
 ## Etapa 5 — Desarrollo pendiente
 
-- [ ] 5.1 Los 10 hallazgos de la "Revisión final crítica" de `docs/plan-correcciones-diseno.md`
+- [x] 5.1 Los 10 hallazgos de la "Revisión final crítica" de `docs/plan-correcciones-diseno.md`
   (texto junto al glifo de estado, servicio y duración en la tarjeta del trabajador,
   confirmación al completar, "Principal (Worker)" → "Inicio", quitar 🏠 en formularios, aviso de
   sync en inicio y agenda, saludo, flechas de semana, contraste del texto de ayuda, inicio del
   trabajador vacío).
-- [ ] 5.2 Revisión de diseño del formulario de turno: error de solapamiento junto al campo Hora
-  con alternativa, limpiar error al cambiar campos, selector de hora.
-- [ ] 5.3 Recordatorio de turno al cliente: botón que abra WhatsApp con mensaje prellenado.
-- [ ] 5.4 Pendientes de paridad del rediseño: servicios que hace cada trabajador, nombre real
-  del dueño (tarea 18).
-- [ ] 5.5 Limpieza: comentarios obsoletos con emojis (`AppHeader.tsx`, `AppScreen.tsx`),
-  advertencias de `outputs` en `turbo.json`.
+  Revisado el 2026-12-16: los 10 ya estaban resueltos en código desde el 2026-12-08. Los puntos
+  de confirmación al completar, saludo e inicio del trabajador quedaron obsoletos con F11 (el
+  inicio del trabajador es su agenda y el estado se cambia con el popover).
+- [-] 5.2 Revisión de diseño del formulario de turno: error de solapamiento junto al campo Hora
+  con alternativa, limpiar error al cambiar campos, selector de hora. En código el 2026-12-16:
+  `findNextFreeStart` (core, con tests), `useAppointmentForm`, aviso bajo Hora con "Usar las
+  HH:MM" y reloj que abre en la hora elegida. Falta probarlo en el teléfono (checklist §12b).
+- [-] 5.3 Recordatorio de turno al cliente: botón que abra WhatsApp con mensaje prellenado.
+  En código el 2026-12-16 (`reminder.ts`, `sendWhatsAppMessage`): con `+código` abre `wa.me`;
+  sin código, el menú de compartir. Falta probarlo en el teléfono.
+- [-] 5.4 Pendientes de paridad del rediseño: servicios que hace cada trabajador, nombre real
+  del dueño (tarea 18). En código el 2026-12-16: `workers.service_ids` (migración `00029`,
+  schema local v6, aplicada solo en local) y nombre en los metadatos de Supabase Auth (Ajustes →
+  "Tu cuenta"). El saludo del dueño sigue siendo "Hoy" (decisión de `7940a42`). Falta el
+  sync real desde la app y probarlo en el teléfono.
+- [x] 5.5 Limpieza: comentarios obsoletos con emojis (`AppHeader.tsx`, `AppScreen.tsx`),
+  advertencias de `outputs` en `turbo.json`. Hecho el 2026-12-16; de paso, el botón de inicio
+  se mostraba en la agenda del trabajador (buscaba `/worker`): ahora usa `isHomePath`.
 
 **Salida:** tareas 18 y 25 de `mvp-turnos` cerradas o reprogramadas.
 
@@ -367,7 +381,7 @@ Completar los `[ ]` de `docs/checklist-dispositivo.md`, empezando por lo que ya 
 
 Detalle en `specs/deploy-y-mejoras/tasks.md` y skill `turnos-deploy-eas`.
 
-- [ ] 6.1 Verificar el estado del host (`supabase migration list`) y aplicar `00010` en adelante (hoy hasta `00028`)
+- [ ] 6.1 Verificar el estado del host (`supabase migration list`) y aplicar `00010` en adelante (hoy hasta `00029`)
   (B1). Comprobar antes que el proyecto no está pausado.
 - [ ] 6.2 Redeploy de la Edge Function `sync` (B2); no desplegar `invite-worker`.
 - [ ] 6.3 Decidir OTA sí/no (B3) y, si sí, P2-A.
@@ -380,9 +394,13 @@ Detalle en `specs/deploy-y-mejoras/tasks.md` y skill `turnos-deploy-eas`.
 
 ## Etapa 7 — Calidad continua
 
-- [ ] 7.1 Pruebas SQL de regresión del sync (snippets con `ROLLBACK` o pgTAP) para los casos de
-  `00018`–`00024` y F1/F2: lo que ni `tsc` ni Vitest detectan.
-- [ ] 7.2 Tests de los repositorios críticos (turnos, cobros) con un adaptador en memoria.
+- [x] 7.1 Pruebas SQL de regresión del sync (snippets con `ROLLBACK` o pgTAP) para los casos de
+  `00018`–`00024` y F1/F2: lo que ni `tsc` ni Vitest detectan. Hecho el 2026-12-16:
+  `backend/supabase/tests/sync_regression.sql` (22 casos, de `00018` a `00029`), con
+  `npm run test:sql`. Necesita Supabase local y no está dentro de `npm run verify`.
+- [x] 7.2 Tests de los repositorios críticos (turnos, cobros) con un adaptador en memoria.
+  Hecho el 2026-12-16: Vitest en `apps/mobile` con LokiJS en memoria (`src/test/`), 15 tests
+  en `appointmentRepository.test.ts` y `paymentRepository.test.ts`, dentro de `npm run test`.
 - [x] 7.3 Un comando de verificación único: `npm run verify` (build, tests, typecheck y lint).
   Lint real desde el 2026-12-15: ESLint con tipos, knip, jscpd y markdownlint, todos en verde.
   Al configurarlo se corrigieron unos 140 hallazgos y se borró código sin uso (la capa de
@@ -395,4 +413,6 @@ Detalle en `specs/deploy-y-mejoras/tasks.md` y skill `turnos-deploy-eas`.
   - `expo-build-properties` y `@turnos/core` en `packages/models` (sin uso) se desinstalaron.
     Si vuelve a hacer falta HTTP sin TLS en Android (`usesCleartextTraffic`), reinstalar
     `expo-build-properties` y agregarlo a los plugins de `app.json`.
-- [ ] 7.4 Mantener índices y catálogo de migraciones al día (`PROTOCOL.md`).
+- [x] 7.4 Mantener índices y catálogo de migraciones al día (`PROTOCOL.md` §6–7). Revisado el
+  2026-12-16: las 14 notas están en su MOC y el catálogo llega a `00029`. Es continua: cada
+  migración o nota nueva agrega su fila.

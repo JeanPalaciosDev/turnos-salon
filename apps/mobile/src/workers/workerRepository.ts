@@ -19,6 +19,8 @@ export type WorkerDraft = {
   commissionCurrency?: string;
   /** Teléfono del trabajador (diseño). Opcional. */
   phone?: string;
+  /** Servicios que hace. undefined = no cambiarlos; vacío = todos. */
+  serviceIds?: string[];
 };
 
 export class WorkerValidationError extends ValidationError {
@@ -79,6 +81,7 @@ function normalizeDraft(draft: WorkerDraft): WorkerDraft {
     commissionValue,
     commissionCurrency,
     phone: draft.phone?.trim() ? draft.phone.trim() : undefined,
+    serviceIds: draft.serviceIds ? [...new Set(draft.serviceIds)] : undefined,
   };
 }
 
@@ -94,6 +97,7 @@ function assignEditableFields(worker: WorkerModel, draft: WorkerDraft): void {
   worker.commissionValue = draft.commissionValue;
   worker.commissionCurrency = draft.commissionCurrency;
   worker.phone = draft.phone;
+  if (draft.serviceIds !== undefined) worker.serviceIds = draft.serviceIds;
   worker.updatedAt = Date.now();
 }
 
@@ -140,6 +144,7 @@ export async function createWorker(
       worker.commissionValue = normalized.commissionValue;
       worker.commissionCurrency = normalized.commissionCurrency;
       worker.phone = normalized.phone;
+      worker.serviceIds = normalized.serviceIds ?? [];
       worker.isActive = true;
       worker.isDeleted = false;
       worker.updatedAt = Date.now();

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeServices } from '../../../src/services/serviceRepository';
+import { getWorker } from '../../../src/workers/workerRepository';
 import type { ServiceModel } from '../../../src/database';
 import { useObservable } from '../../../src/lib/useObservable';
 import { formatMoney } from '../../../src/lib/money';
@@ -27,6 +28,24 @@ export default function PickServicesModal() {
     [] as ServiceModel[],
   );
 
+  // Primero los servicios que hace el trabajador elegido (si tiene una lista); después el resto.
+  const [workerServiceIds, setWorkerServiceIds] = useState<string[]>([]);
+  useEffect(() => {
+    const { workerId } = getAppointmentDraft();
+    if (!profile || !workerId) return;
+    let alive = true;
+    getWorker(profile, workerId)
+      .then((w) => alive && setWorkerServiceIds(w.serviceIds))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [profile]);
+  const ordered = [
+    ...services.filter((s) => workerServiceIds.includes(s.id)),
+    ...services.filter((s) => !workerServiceIds.includes(s.id)),
+  ];
+
   const toggle = (id: string) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
@@ -47,7 +66,7 @@ export default function PickServicesModal() {
       confirmLabel={`Agregar ${pluralize(selected.length, 'servicio', 'servicios')}`}
       onConfirm={confirm}
     >
-      {services.map((s) => (
+      {ordered.map((s) => (
         <ServiceOptionRow
           key={s.id}
           label={s.name}

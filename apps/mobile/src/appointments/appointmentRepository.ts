@@ -7,6 +7,7 @@ import {
   canEditAppointment,
   type UserProfile,
   occupiesSlot,
+  findNextFreeStart,
   validateNoOverlap,
 } from '@turnos/core';
 import { TABLES } from '@turnos/models';
@@ -46,7 +47,11 @@ export class AppointmentValidationError extends ValidationError {
  * localmente antes de escribir; el servidor revalida vía exclusión GiST al push.
  */
 export class AppointmentOverlapError extends Error {
-  constructor(readonly conflicts: Pick<Appointment, 'id' | 'start_time' | 'end_time'>[]) {
+  constructor(
+    readonly conflicts: Pick<Appointment, 'id' | 'start_time' | 'end_time'>[],
+    /** Primer inicio libre del mismo día con la misma duración (findNextFreeStart). */
+    readonly suggestedStart?: string
+  ) {
     super('El horario se superpone con otra cita del mismo profesional.');
     this.name = 'AppointmentOverlapError';
   }
@@ -157,11 +162,9 @@ async function assertNoLocalOverlap(
     )
     .fetch();
 
-  const conflicts = validateNoOverlap(
-    sameWorkerSameDay.map(toOverlapShape),
-    { start_time: normalized.startTime, end_time: normalized.endTime },
-    excludeId
-  );
+  const existing = sameWorkerSameDay.map(toOverlapShape);
+  const incoming = { start_time: normalized.startTime, end_time: normalized.endTime };
+  const conflicts = validateNoOverlap(existing, incoming, excludeId);
 
   if (conflicts.length > 0) {
     throw new AppointmentOverlapError(
@@ -169,7 +172,8 @@ async function assertNoLocalOverlap(
         id: conflict.id,
         start_time: conflict.start_time,
         end_time: conflict.end_time,
-      }))
+      })),
+      findNextFreeStart(existing, incoming, excludeId)
     );
   }
 }

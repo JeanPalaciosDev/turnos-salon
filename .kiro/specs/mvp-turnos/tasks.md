@@ -315,8 +315,9 @@
     Validado con datos reales: login contra Supabase local, bootstrap, 3 servicios
     - 3 workers + 3 clientes creados por UI, tour en Chrome visible. Reloj analógico
     (Clock.tsx) ya existía y coincide con el diseño.
-    _Pendiente de paridad: workers mostrar servicios que hace (requiere relación en BD),
-    nombre real del owner (campo no existe en profile), validación con dev build nativo._
+    _Pendiente de paridad: validación con dev build nativo. Resuelto el 2026-12-16 (sin probar en
+    el teléfono): servicios que hace cada trabajador (`workers.service_ids`, migración 00029) y
+    nombre real del dueño (metadatos de Supabase Auth, Ajustes → "Tu cuenta")._
 
   - **Pendiente para E2E (requiere Supabase + dispositivo, tarea 13):** aplicar `00010`+`00011`
     (`supabase db push`), redeployar la función `sync` (`supabase functions deploy sync`),

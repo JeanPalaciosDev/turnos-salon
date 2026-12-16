@@ -1,5 +1,16 @@
 import type { Appointment, AppointmentStatus } from './types';
 
+const MINUTES_PER_DAY = 24 * 60;
+
+function minutesOf(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function timeOf(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
 /**
  * Verifica que dos turnos no se solapen para el mismo trabajador.
  * Retorna true si hay conflicto (overlap).
@@ -8,16 +19,10 @@ export function hasTimeOverlap(
   existing: Pick<Appointment, 'start_time' | 'end_time'>,
   incoming: Pick<Appointment, 'start_time' | 'end_time'>
 ): boolean {
-  // Convertir "HH:mm" a minutos desde medianoche para comparar
-  const toMinutes = (time: string): number => {
-    const [h, m] = time.split(':').map(Number);
-    return h * 60 + m;
-  };
-
-  const existingStart = toMinutes(existing.start_time);
-  const existingEnd = toMinutes(existing.end_time);
-  const incomingStart = toMinutes(incoming.start_time);
-  const incomingEnd = toMinutes(incoming.end_time);
+  const existingStart = minutesOf(existing.start_time);
+  const existingEnd = minutesOf(existing.end_time);
+  const incomingStart = minutesOf(incoming.start_time);
+  const incomingEnd = minutesOf(incoming.end_time);
 
   // Overlap: incomingStart < existingEnd AND incomingEnd > existingStart
   return incomingStart < existingEnd && incomingEnd > existingStart;
@@ -51,6 +56,28 @@ export function validateNoOverlap(
       occupiesSlot(appt.status) &&
       hasTimeOverlap(appt, incoming)
   );
+}
+
+/**
+ * Primer inicio libre a partir del pedido, con la misma duración y en el mismo día, para
+ * sugerirlo cuando el horario elegido se solapa. Salta al final de los turnos que chocan
+ * hasta encontrar un hueco. undefined si el turno ya no cabe antes de la medianoche.
+ */
+export function findNextFreeStart(
+  workerAppointments: Pick<Appointment, 'id' | 'start_time' | 'end_time' | 'status'>[],
+  incoming: Pick<Appointment, 'start_time' | 'end_time'>,
+  excludeId?: string
+): string | undefined {
+  const duration = minutesOf(incoming.end_time) - minutesOf(incoming.start_time);
+  if (duration <= 0) return undefined;
+  let start = minutesOf(incoming.start_time);
+  while (start + duration <= MINUTES_PER_DAY) {
+    const candidate = { start_time: timeOf(start), end_time: timeOf(start + duration) };
+    const conflicts = validateNoOverlap(workerAppointments, candidate, excludeId);
+    if (conflicts.length === 0) return candidate.start_time;
+    start = Math.max(...conflicts.map((c) => minutesOf(c.end_time)));
+  }
+  return undefined;
 }
 
 /**

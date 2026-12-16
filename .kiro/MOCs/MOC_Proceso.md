@@ -18,7 +18,7 @@ Vuelve al [[00_Index]].
 | `.kiro/skills/README.md` | Índice | Catálogo de las 7 skills del proyecto y cuándo usar cada una. |
 | `.kiro/workflows/impl-test-design-pipeline.md` | Operativo | Pipeline canónico por tipo de tarea. |
 | [[PROTOCOL]] | Canónico | Cómo leer y escribir conocimiento en `.kiro/`. |
-| [[code-hygiene]] | Canónico | Errores de las inspecciones del IDE (2026-12-15), cómo evitarlos, falsos positivos y lista para cerrar una tarea. |
+| [[code-hygiene]] | Canónico | Lint del proyecto (`npm run verify`), errores de las inspecciones del IDE, piezas compartidas contra duplicados, falsos positivos y lista para cerrar una tarea. |
 
 ## Conocimiento fuera del repo
 

@@ -76,4 +76,15 @@ export const migrations: Migration[] = [
       },
     ],
   },
+  {
+    // v6 (2026-12): servicios que hace cada trabajador (SQL: migración 00029).
+    toVersion: 6,
+    steps: [
+      {
+        type: 'add_columns',
+        table: 'workers',
+        columns: [{ name: 'service_ids', type: 'string', isOptional: true }],
+      },
+    ],
+  },
 ];

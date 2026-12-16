@@ -8,8 +8,8 @@ import {
   fetchWorkerLinkStatus,
   type WorkerLinkState,
 } from '../../../src/workers/workerLinkRepository';
-import type { WorkerModel } from '../../../src/database';
-import { useObservableLoaded } from '../../../src/lib/useObservable';
+import type { ServiceModel, WorkerModel } from '../../../src/database';
+import { useObservable, useObservableLoaded } from '../../../src/lib/useObservable';
 import {
   FilterBar,
   ListEmptyState,
@@ -23,6 +23,8 @@ import { AppScreen } from '../../../src/components';
 import { FabButton, NavIcon, type NavIconName } from '../../../src/components/atoms';
 import { SearchInputBar } from '../../../src/components/forms';
 import { matchesSearch } from '../../../src/lib/search';
+import { observeServices } from '../../../src/services/serviceRepository';
+import { workerServicesLabel } from '../../../src/workers/WorkerServicesField';
 import { createStyles, useTheme } from '../../../src/theme';
 
 /** Pantalla 9 — Trabajadores, Lista (§8.5). Conectada a datos reales. */
@@ -33,6 +35,12 @@ export default function WorkersListScreen() {
   const [menu, setMenu] = useState<{ worker: WorkerModel; anchor: RowAnchor } | null>(null);
   const [filter, setFilter] = useState('Todos');
   const [query, setQuery] = useState('');
+  const services = useObservable(
+    () => (profile ? observeServices(profile) : undefined),
+    [profile?.id],
+    [] as ServiceModel[],
+  );
+  const serviceNames = useMemo(() => new Map(services.map((s) => [s.id, s.name])), [services]);
   // Estado de vinculación desde el servidor. Sin conexión conserva el último estado cargado;
   // el cartel de "Sin sincronizar" ya indica que puede no estar al día.
   const [links, setLinks] = useState<Record<string, WorkerLinkState>>({});
@@ -114,7 +122,7 @@ export default function WorkersListScreen() {
                 key={w.id}
                 avatar={{ name: w.name }}
                 title={w.name}
-                subtitle={w.phone ?? 'Sin teléfono'}
+                subtitle={`${w.phone ?? 'Sin teléfono'} · ${workerServicesLabel(w.serviceIds, serviceNames)}`}
                 inactive={!w.isActive}
                 badge={badge}
                 onMenu={(anchor) => setMenu({ worker: w, anchor })}

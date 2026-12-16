@@ -10,6 +10,10 @@ import {
 import { Button } from '../../../../src/components/atoms';
 import { ContactFields, FormScreen } from '../../../../src/components/forms';
 import { useFormSubmit } from '../../../../src/lib/useFormSubmit';
+import { useObservable } from '../../../../src/lib/useObservable';
+import type { ServiceModel } from '../../../../src/database';
+import { observeServices } from '../../../../src/services/serviceRepository';
+import { WorkerServicesField } from '../../../../src/workers/WorkerServicesField';
 
 /**
  * Trabajadores, Editar. Precarga con getWorker; edita Nombre + Teléfono y
@@ -20,7 +24,14 @@ export default function WorkerEditScreen() {
   const { profile, syncNow } = useAuth();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const services = useObservable(
+    () => (profile ? observeServices(profile) : undefined),
+    [profile?.id],
+    [] as ServiceModel[],
+  );
+  const activeServices = services.filter((s) => s.isActive);
   const { busy, errors, setErrors, submit } = useFormSubmit('No se pudo guardar el trabajador.');
   // Comisión preservada del registro cargado.
   const commission = useRef<{ type: CommissionType; value: number; currency?: string }>({
@@ -37,6 +48,7 @@ export default function WorkerEditScreen() {
         if (!alive) return;
         setName(w.name);
         setPhone(w.phone ?? '');
+        setServiceIds(w.serviceIds);
         commission.current = {
           type: w.commissionType,
           value: w.commissionValue,
@@ -59,6 +71,8 @@ export default function WorkerEditScreen() {
         commissionValue: commission.current.value,
         commissionCurrency: commission.current.currency,
         phone: phone.trim() || undefined,
+        // Solo los que siguen activos: un servicio desactivado no se ofrece.
+        serviceIds: serviceIds.filter((sid) => activeServices.some((s) => s.id === sid)),
       });
       void syncNow();
       router.back();
@@ -101,6 +115,7 @@ export default function WorkerEditScreen() {
         phone={phone}
         onPhoneChange={setPhone}
       />
+      <WorkerServicesField services={activeServices} selected={serviceIds} onChange={setServiceIds} />
     </FormScreen>
   );
 }

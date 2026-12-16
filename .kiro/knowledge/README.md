@@ -12,7 +12,7 @@ en `.kiro/MOCs/` y desde ahí la nota. Cómo escribir notas nuevas: `.kiro/PROTO
 | Archivo | Área | Qué contiene |
 |---|---|---|
 | `gotchas.md` | Transversal | Índice de gotchas por tema, con enlace a la sección de cada nota. |
-| `migrations-catalog.md` | Sync y backend | Las migraciones (00001–00028), una línea cada una, y su estado de aplicación. |
+| `migrations-catalog.md` | Sync y backend | Las migraciones (00001–00029), una línea cada una, y su estado de aplicación. |
 | `sync-schema-pitfalls.md` | Sync y backend | Gate de versión de `sync_pull`, trigger compartido, columnas explícitas de `sync_apply_record`, técnica extraer/inyectar. |
 | `sync-refresh-alternativas.md` | Sync y backend | Cuándo se actualizan los listados desde el servidor y alternativas futuras. |
 | `appointment-statuses.md` | Dominio | Los 6 estados de turno, quién los cambia y dónde viven en el código. |

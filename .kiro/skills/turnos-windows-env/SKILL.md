@@ -1,6 +1,6 @@
 ---
 name: "turnos-windows-env"
-description: "Operar el repo turnos-salon en Windows/PowerShell sin corromper archivos ni colgar comandos. Usala al editar TypeScript o SQL por shell, escribir migraciones PL/pgSQL, encadenar comandos, correr la verificacion por paquete, o manipular archivos con acentos. Captura los gotchas de encoding, base64 para SQL y el flujo build/test/tsc."
+description: "Operar el repo turnos-salon en Windows/PowerShell sin corromper archivos ni colgar comandos. Úsala al editar TypeScript o SQL por shell, escribir migraciones PL/pgSQL, encadenar comandos, correr la verificación por paquete, o manipular archivos con acentos. Captura los gotchas de encoding, base64 para SQL y el flujo build/test/tsc."
 ---
 
 # Skill: entorno Windows/PowerShell y verificacion de turnos-salon

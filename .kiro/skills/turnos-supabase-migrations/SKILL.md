@@ -1,6 +1,6 @@
 ---
 name: "turnos-supabase-migrations"
-description: "Escribir y aplicar migraciones de Postgres en turnos-salon sin romper el sync. Usala al agregar una tabla o columna sincronizada, al tocar sync_pull/sync_push/sync_apply_record, al subir SCHEMA_VERSION de WatermelonDB, o al modificar un trigger o una RPC compartida. Captura el gate de version que mata el sync, la trampa de los triggers multi-tabla, la tecnica extract-and-inject y como probar con ROLLBACK."
+description: "Escribir y aplicar migraciones de Postgres en turnos-salon sin romper el sync. Úsala al agregar una tabla o columna sincronizada, al tocar sync_pull/sync_push/sync_apply_record, al subir SCHEMA_VERSION de WatermelonDB, o al modificar un trigger o una RPC compartida. Captura el gate de versión que mata el sync, la trampa de los triggers multi-tabla, la técnica extract-and-inject y cómo probar con ROLLBACK."
 ---
 
 # Skill: migraciones de Supabase y versionado del sync en turnos-salon
@@ -63,7 +63,7 @@ WHERE n.nspname = 'public' AND p.proname = 'sync_pull';
 ```
 
 Busca `p_schema_version NOT IN (...)` y confirma que tu version este incluida. Hoy acepta
-1, 2, 3 y 4. `npm run doctor` desde la raiz compara ambos lados y falla si divergen.
+1 a 6 (00029). `npm run doctor` desde la raiz compara ambos lados y falla si divergen.
 
 ## Trampa de los triggers y RPCs compartidas
 
@@ -132,6 +132,10 @@ SET LOCAL "request.jwt.claims" = '{"sub":"<uuid-del-usuario>","role":"authentica
 ROLLBACK;
 ```
 
+Pruebas de regresion del sync: `npm run test:sql` (raiz) corre
+`backend/supabase/tests/sync_regression.sql` en una transaccion con ROLLBACK. Al cambiar
+`sync_pull`, `sync_push`, `sync_apply_record` o las RPC del trabajador, agrega ahi su caso.
+
 Verificacion final obligatoria, en este orden:
 
 1. `npm run doctor` (raiz) — gate de version, migraciones aplicadas, edge runtime arriba.
@@ -145,7 +149,7 @@ Verificacion final obligatoria, en este orden:
 ## Reglas inamovibles
 
 - Migraciones numeradas INMUTABLES: no editar una aplicada, agregar la siguiente
-  (hoy la ultima es `00016`).
+  (hoy la ultima es `00029`).
 - Que una migracion exista en el repo NO significa que este desplegada. No afirmar deploy sin
   verificarlo contra el destino real (`npx supabase migration list`).
 - Sin service-role en el bundle: la autorizacion la aplican RLS y las RPCs `SECURITY DEFINER`

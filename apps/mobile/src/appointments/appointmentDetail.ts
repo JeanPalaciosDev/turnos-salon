@@ -13,6 +13,8 @@ export type AppointmentDetail = {
   serviceIds: string[];
   serviceNames: string[];
   clientName: string;
+  /** Teléfono del cliente, si se puede leer (el trabajador no lo recibe). */
+  clientPhone?: string;
   workerName: string;
 };
 
@@ -39,8 +41,11 @@ export async function loadAppointmentDetail(
   );
 
   let clientName = appointment.clientId;
+  let clientPhone: string | undefined;
   try {
-    clientName = (await getClient(profile, appointment.clientId)).name;
+    const client = await getClient(profile, appointment.clientId);
+    clientName = client.name;
+    clientPhone = client.phone;
   } catch {
     // Nombre no disponible: se muestra el id.
   }
@@ -59,6 +64,7 @@ export async function loadAppointmentDetail(
     serviceIds: bridge.map((row) => row.serviceId),
     serviceNames,
     clientName,
+    clientPhone,
     workerName,
   };
 }

@@ -179,6 +179,25 @@ export class WorkerModel extends CommissionRuleModel {
     this.writeOptional('phone', value);
   }
 
+  /**
+   * Servicios que hace (v6). Vacío = no se definió: hace todos. Se guarda como JSON en texto;
+   * un valor ilegible cuenta como vacío.
+   */
+  get serviceIds(): string[] {
+    const raw = this.readOptional<string>('service_ids');
+    if (!raw) return [];
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  set serviceIds(value: string[]) {
+    this.writeOptional('service_ids', value.length > 0 ? JSON.stringify(value) : undefined);
+  }
+
   get isActive(): boolean {
     return this.read('is_active');
   }

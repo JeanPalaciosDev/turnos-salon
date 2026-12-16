@@ -1,6 +1,6 @@
 ---
 name: "turnos-vitest-testing"
-description: "Escribir y correr tests unitarios con Vitest en packages/core de turnos-salon (dominio puro: validadores, solapamiento de turnos, permisos owner/worker, montos enteros, comisiones). Usala al agregar o actualizar tests, reproducir un bug con un test que falle antes del fix, o verificar el paquete. Captura la convencion de archivos, el patron de fixtures y el gotcha de fechas fijas."
+description: "Escribir y correr tests unitarios con Vitest en packages/core de turnos-salon (dominio puro: validadores, solapamiento de turnos, permisos owner/worker, montos enteros, comisiones). Úsala al agregar o actualizar tests, reproducir un bug con un test que falle antes del fix, o verificar el paquete. Captura la convención de archivos, el patrón de fixtures y el gotcha de fechas fijas."
 ---
 
 # Skill: testing con Vitest (packages/core) de turnos-salon
@@ -62,6 +62,20 @@ conflictos.
 - **Encoding (Windows)**: editar `.test.ts` con acentos SOLO con las herramientas de edicion;
   nunca `(Get-Content)-replace | Set-Content` (corrompe `multiples`->`mÃºltiples`). Recuperar
   con `git checkout -- <archivo>` y rehacer.
+
+## Repositorios de la app (apps/mobile)
+
+Desde 2026-12-16 la app tambien tiene Vitest para los repositorios offline-first:
+
+- `apps/mobile/vitest.config.ts` carga `src/test/setup.ts`, que reemplaza
+  `src/database/database.ts` por `src/database/__mocks__/database.ts` (WatermelonDB con LokiJS en
+  memoria, mismo schema y modelos) y mockea `lib/supabase` y el polyfill de UUID.
+- Datos: `src/test/fixtures.ts` (`seedBusiness`, perfiles `owner`/`worker`). Cada test empieza
+  con `resetMemoryDatabase()` + `seedBusiness()`.
+- Para leer un observable usa `firstValueFrom` (rxjs): una suscripcion abierta al reiniciar la
+  base dispara "Database subscribers were detected".
+- No prueba SQLite/JSI ni el sync contra el servidor: eso sigue siendo dispositivo y
+  `npm run test:sql`.
 
 ## Correr y verificar
 

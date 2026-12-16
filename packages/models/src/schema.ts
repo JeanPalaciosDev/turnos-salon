@@ -27,8 +27,10 @@ export type TableName = (typeof TABLES)[keyof typeof TABLES];
  * v3 (2026-11): flag opcional de comisiones del negocio (migración 00013).
  * v4 (2026-11): excepciones de comisión por servicio (migración 00016) —
  * tabla worker_service_commissions.
+ * v5 (2026-12): business_config.exchange_rates (migración 00028).
+ * v6 (2026-12): workers.service_ids, servicios que hace cada trabajador (migración 00029).
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /**
  * Definición del schema para WatermelonDB.
@@ -84,6 +86,8 @@ export const schemaDefinition = {
         { name: 'commission_value', type: 'number' as const },
         { name: 'commission_currency', type: 'string' as const, isOptional: true },
         { name: 'phone', type: 'string' as const, isOptional: true },
+        // v6 (00029): ids de los servicios que hace, JSON en texto. Vacío = todos.
+        { name: 'service_ids', type: 'string' as const, isOptional: true },
         { name: 'is_active', type: 'boolean' as const },
         { name: 'updated_at', type: 'number' as const },
         { name: 'sync_version', type: 'number' as const },

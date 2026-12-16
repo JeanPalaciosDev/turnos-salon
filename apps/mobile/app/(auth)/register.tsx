@@ -29,7 +29,7 @@ export default function RegisterScreen() {
     setError(null);
     setNotice(null);
     try {
-      const { requiresEmailConfirmation } = await signUp(email, password);
+      const { requiresEmailConfirmation } = await signUp(email, password, name);
       if (requiresEmailConfirmation) {
         setNotice('Revisa tu correo para confirmar la cuenta y luego inicia sesión.');
       } else {

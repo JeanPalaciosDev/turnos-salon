@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { canViewPayments, sumCollectedByCurrency } from '@turnos/core';
+import { canViewPayments, occupiesSlot, sumCollectedByCurrency } from '@turnos/core';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
 import { loadAppointmentDetail } from '../../../../src/appointments/appointmentDetail';
+import { appointmentReminderMessage } from '../../../../src/appointments/reminder';
+import { sendWhatsAppMessage } from '../../../../src/lib/contactLinks';
 import { observePaymentsForAppointment, voidPayment } from '../../../../src/appointments/paymentRepository';
 import { useBusinessSettings } from '../../../../src/business/businessSettingsRepository';
 import type { PaymentModel } from '../../../../src/database';
@@ -31,6 +33,9 @@ interface DetailData {
   workerName: string;
   serviceNames: string[];
   dateTime: string;
+  /** Para el recordatorio: los servicios reales, sin el texto de reemplazo. */
+  reminder: string;
+  clientPhone?: string;
 }
 
 /** Pantalla 12 — Turno, Detalle (§8.8). Conectada a datos reales. */
@@ -42,6 +47,7 @@ export default function AppointmentDetailScreen() {
   // Null mientras business_config no llegó: no se muestra un total en una moneda inventada (F5).
   const businessSettings = useBusinessSettings(profile);
   const baseCurrency = businessSettings?.baseCurrency || null;
+  const businessName = businessSettings?.name;
   const styles = useStyles();
 
   const canSeePayments = profile ? canViewPayments(profile) : false;
@@ -68,7 +74,7 @@ export default function AppointmentDetailScreen() {
     let alive = true;
     void (async () => {
       try {
-        const { appointment: appt, serviceNames, clientName, workerName } =
+        const { appointment: appt, serviceNames, clientName, clientPhone, workerName } =
           await loadAppointmentDetail(profile, id);
         if (!alive) return;
         setData({
@@ -77,6 +83,14 @@ export default function AppointmentDetailScreen() {
           workerName,
           serviceNames: serviceNames.length > 0 ? serviceNames : ['Sin servicios'],
           dateTime: `${formatIsoDateLong(appt.date)} · ${appt.startTime} – ${appt.endTime}`,
+          reminder: appointmentReminderMessage({
+            clientName,
+            date: appt.date,
+            startTime: appt.startTime,
+            serviceNames,
+            businessName: businessName || undefined,
+          }),
+          clientPhone,
         });
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : 'No se pudo cargar el turno.');
@@ -85,10 +99,12 @@ export default function AppointmentDetailScreen() {
     return () => {
       alive = false;
     };
-    }, [profile, id]),
+    }, [profile, id, businessName]),
   );
 
   const bannerStatus = toAppointmentStatus(data?.statusKey);
+  // Recordatorio solo para turnos que siguen ocupando su horario; el trabajador no ve teléfonos.
+  const canRemind = profile?.role === 'owner' && data !== null && occupiesSlot(bannerStatus);
 
   return (
     <AppScreen>
@@ -148,6 +164,13 @@ export default function AppointmentDetailScreen() {
         ) : null}
 
         <View style={styles.actions}>
+          {canRemind ? (
+            <Button
+              variant="secondary"
+              label="Enviar recordatorio por WhatsApp"
+              onPress={() => sendWhatsAppMessage(data.clientPhone, data.reminder)}
+            />
+          ) : null}
           <Button
             variant="primary"
             label="Editar turno"

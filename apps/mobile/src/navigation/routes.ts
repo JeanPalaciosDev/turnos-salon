@@ -1,9 +1,8 @@
 /**
  * Manifiesto único de rutas del side nav (§6.3).
  *
- * Agregar una pantalla al nav se hace SOLO acá — el componente SideNav no se toca.
- * Cuando llegue el sistema de roles, este es el único punto donde se filtra
- * (agregar un campo `roles?` y filtrar en SideNav).
+ * Agregar una pantalla al nav se hace SOLO aquí: el componente SideNav no se toca.
+ * Cada ruta declara los roles que la ven (`roles`); `navRoutesFor` filtra por rol.
  *
  * Splash, Login, Crear cuenta y todas las pantallas de alta/edición/detalle y
  * los modales NO van en el nav: se llega a ellas navegando desde adentro.
@@ -27,7 +26,8 @@ export const NAV_ROUTES: NavRoute[] = [
   { label: 'Trabajadores', href: '/(app)/workers', icon: 'people-outline', roles: ['owner'] },
   { label: 'Clientes', href: '/(app)/clients', icon: 'person-circle-outline', roles: ['owner'] },
   { label: 'Comisiones', href: '/(app)/commissions', icon: 'cash-outline', roles: ['owner'] },
-  { label: 'Ajustes', href: '/(app)/settings', icon: 'settings-outline', roles: ['owner'] },
+  // El trabajador ve solo "Apariencia" (tema del dispositivo); los datos del negocio son del dueño.
+  { label: 'Ajustes', href: '/(app)/settings', icon: 'settings-outline' },
   { label: 'Cerrar sesión', href: '/(auth)/login', icon: 'log-out-outline' },
 ];
 

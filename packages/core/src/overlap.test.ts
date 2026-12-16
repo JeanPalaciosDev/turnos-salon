@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { hasTimeOverlap, occupiesSlot, validateNoOverlap } from './validators';
+import type { AppointmentStatus } from './types';
+import { findNextFreeStart, hasTimeOverlap, occupiesSlot, validateNoOverlap } from './validators';
 
 describe('hasTimeOverlap', () => {
   it('detecta solapamiento parcial (incoming empieza dentro de existing)', () => {
@@ -111,5 +112,43 @@ describe('occupiesSlot', () => {
     expect(occupiesSlot('done')).toBe(false);
     expect(occupiesSlot('no_show')).toBe(false);
     expect(occupiesSlot('cancelled')).toBe(false);
+  });
+});
+
+describe('findNextFreeStart', () => {
+  const appt = (id: string, start: string, end: string, status: AppointmentStatus = 'created') => ({
+    id,
+    start_time: start,
+    end_time: end,
+    status,
+  });
+
+  it('devuelve el mismo inicio si no hay choque', () => {
+    expect(findNextFreeStart([appt('a', '10:00', '11:00')], { start_time: '11:00', end_time: '11:30' })).toBe(
+      '11:00'
+    );
+  });
+
+  it('sugiere el final del turno que choca', () => {
+    expect(findNextFreeStart([appt('a', '18:00', '18:10')], { start_time: '18:05', end_time: '18:15' })).toBe(
+      '18:10'
+    );
+  });
+
+  it('salta varios turnos seguidos hasta el primer hueco donde cabe la duración', () => {
+    const day = [appt('a', '10:00', '10:30'), appt('b', '10:30', '11:00'), appt('c', '11:20', '12:00')];
+    // 30 min desde las 10:15: 11:00–11:30 choca con c; el primer hueco es 12:00.
+    expect(findNextFreeStart(day, { start_time: '10:15', end_time: '10:45' })).toBe('12:00');
+  });
+
+  it('ignora los turnos que liberan el horario y el propio turno al editar', () => {
+    const day = [appt('a', '10:00', '11:00', 'done'), appt('self', '10:00', '11:00')];
+    expect(findNextFreeStart(day, { start_time: '10:00', end_time: '11:00' }, 'self')).toBe('10:00');
+  });
+
+  it('devuelve undefined si no cabe antes de la medianoche', () => {
+    expect(findNextFreeStart([appt('a', '22:00', '23:50')], { start_time: '22:30', end_time: '23:30' })).toBe(
+      undefined
+    );
   });
 });

@@ -21,7 +21,7 @@
 
 ## Migraciones y backend
 
-- Las migraciones son la fuente de verdad del schema (`00001`–`00028` al 2026-12-15; catálogo en
+- Las migraciones son la fuente de verdad del schema (`00001`–`00029` al 2026-12-16; catálogo en
   `.kiro/knowledge/migrations-catalog.md`). No editar migraciones ya
   aplicadas; agregar la siguiente numerada después de la última existente.
 - Que exista una migración/función en el repo no significa que esté desplegada. No afirmar deploy

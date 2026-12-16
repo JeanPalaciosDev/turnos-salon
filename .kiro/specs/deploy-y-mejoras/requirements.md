@@ -12,7 +12,8 @@
 ## Introducción
 
 El MVP está funcionalmente conectado en `main` (rediseño de UI commiteado, pantallas cableadas a
-repositorios reales, `npm run test` 43 en verde, `npx tsc --noEmit` en `apps/mobile` en verde).
+repositorios reales, `npm run test` 43 en verde, `npx tsc --noEmit` en `apps/mobile` en verde;
+al 2026-12-16 son 101 tests y `npm run verify` incluye el lint).
 Lo que falta para desplegar no es feature nueva sino: aplicar/confirmar el estado del backend
 hospedado, validar en dispositivo real, decidir la estrategia de actualizaciones y resolver el
 bloqueo histórico de upload en EAS. En paralelo, hay mejoras de stack de bajo costo que conviene

@@ -1,8 +1,8 @@
 ---
 area: Proceso y plataforma
 tipo: Canónico
-resumen: "Errores que detectaron las inspecciones del IDE (2026-12-15), cómo se corrigieron, cómo evitarlos y qué avisos son falsos positivos."
-actualizado: 2026-12-15
+resumen: "Lint del proyecto (npm run verify), errores de las inspecciones del IDE, piezas compartidas contra duplicados y qué avisos son falsos positivos."
+actualizado: 2026-12-16
 ---
 
 # Higiene de código: inspecciones del IDE
@@ -56,8 +56,9 @@ Desde el 2026-12-15 todo esto lo revisa `npm run lint` (sección siguiente).
 - **`--fix` sobre valores `any`.** ESLint borra un `!` "innecesario" si el valor es `any`. Al tipar
   ese valor después, tsc falla. Tipa primero y corre `--fix` después.
 - **Variables de entorno de Expo.** Expo solo reemplaza el acceso literal
-  `process.env.EXPO_PUBLIC_*`. Para tiparlo, usa `(process.env.EXPO_PUBLIC_X as string | undefined)`;
-  copiar `process.env` a otra variable rompe el reemplazo.
+  `process.env.EXPO_PUBLIC_*`; copiar `process.env` a otra variable rompe el reemplazo. Desde que
+  la app tiene Vitest (2026-12-16), los tipos de Node tipan `process.env.X` como `string | undefined`:
+  no hace falta cast.
 - **RPC de Supabase.** Sin tipos generados de la base, `rpc()` devuelve `any`. Usa
   `callRpc<T>()` de `src/lib/supabase.ts` con la forma esperada.
 - **Promesa en una prop que espera `void`** (`onPress`, `onSelect`): `(x) => void accion(x)`.
@@ -170,6 +171,7 @@ Antes de copiar una pantalla parecida, revisa si ya existe la pieza:
 | Pie Cancelar/Confirmar de calendario y reloj | `ConfirmCancelRow` |
 | Listado vacío o búsqueda sin resultados | `ListEmptyState`; filtro sin tildes: `matchesSearch` (`src/lib/search.ts`) |
 | Moneda base y zona horaria del negocio | `BusinessLocaleFields` |
+| Formulario de turno con solapamiento junto a Hora | `useAppointmentForm` + `AppointmentDraftFields overlap` |
 | Columnas comunes de un modelo sincronizado | Heredar de `SyncedModel` (o `CommissionRuleModel`) en `database/models.ts` |
 
 ## Falsos positivos (no se corrigen)

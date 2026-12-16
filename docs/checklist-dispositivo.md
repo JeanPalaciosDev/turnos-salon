@@ -140,11 +140,22 @@ Hallazgos:
 - [ ] No hay pantallas en blanco al entrar a cada sección.
 - [X] La primera apertura de los selectores de moneda y zona horaria dejó de ser lenta.
 
+## 12b. Cambios del 2026-12-16 (sin probar en el teléfono)
+
+- [ ] Nuevo turno sobre otro del mismo trabajador: el aviso aparece bajo "Hora", dice con quién choca y ofrece "Usar las HH:MM"; al tocarlo, el aviso desaparece.
+- [ ] Cambiar cualquier campo del turno borra el aviso de error.
+- [ ] El reloj de "Hora" abre en la hora ya elegida al editar un turno.
+- [ ] Detalle de un turno activo (dueño): "Enviar recordatorio por WhatsApp" abre el chat con el mensaje escrito (teléfono con +código) o el menú de compartir (sin código).
+- [ ] Editar trabajador: elegir "Servicios que hace"; la lista de trabajadores los muestra y, al crear un turno con ese trabajador, aparecen primero. Requiere la migración 00029 y el schema local v6.
+- [ ] Ajustes → "Tu cuenta": guardar el nombre (con conexión). Una cuenta nueva guarda el nombre del registro.
+- [ ] El trabajador ve "Ajustes" en el menú, solo con "Tu cuenta" y "Apariencia".
+- [ ] En la agenda del trabajador (su inicio) no aparece el botón de inicio en el encabezado.
+
 ## 13. Infraestructura local (requisitos para probar)
 
 - [X] Docker Desktop corriendo y Supabase local iniciado.
 - [X] `supabase_edge_runtime_turnos-salon` corriendo (si se detiene, `/functions/v1/sync` responde 500 y el guardado muestra "Unexpected Error").
-- [X] Puertos redirigidos por USB tras cada reconexión: `adb reverse tcp:8081 tcp:8113` y `adb reverse tcp:54321 tcp:54321`.
+- [X] Puertos redirigidos por USB tras cada reconexión: `adb reverse tcp:8114 tcp:8114` (Metro en 8114, ver `.kiro/knowledge/android-device-live-testing.md`) y `adb reverse tcp:54321 tcp:54321`.
 - [ ] Migraciones 00018 y 00019 aplicadas en el backend de producción (pendiente; hoy solo están en la base local).
 
 ## 14. Sincronización multidispositivo

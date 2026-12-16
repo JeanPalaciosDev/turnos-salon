@@ -20,7 +20,7 @@ apps/
     eas.json     Perfiles EAS: development, preview, production.
 backend/
   supabase/
-    migrations/  00001–00028: schema, RLS, RPCs, sync, privacidad de workers, modelo del rediseño,
+    migrations/  00001–00029: schema, RLS, RPCs, sync, privacidad de workers, modelo del rediseño,
                  invite codes, comisiones, ajustes, soft delete en sync, RPCs del worker y
                  endurecimiento de permisos.
                  Una línea por migración en .kiro/knowledge/migrations-catalog.md.
@@ -34,7 +34,8 @@ backend/
 - UI: componentes nativos + `StyleSheet`. **Tamagui NO está instalado.**
 - Persistencia de sesión: `expo-secure-store`.
 - IDs offline: **UUID v7 generados en cliente**.
-- Testing: **Vitest** (previsto para `packages/core`).
+- Testing: **Vitest** en `packages/core` (dominio) y en `apps/mobile` (repositorios con WatermelonDB
+  en memoria, `src/test/`). Pruebas SQL del sync: `npm run test:sql` (necesita Supabase local).
 
 Antes de introducir una dependencia nueva, verificar que no exista ya un patrón equivalente
 y confirmarlo. No agregar librerías de estado, UI o data-fetching sin acuerdo previo.
@@ -42,7 +43,7 @@ y confirmarlo. No agregar librerías de estado, UI o data-fetching sin acuerdo p
 ## Comandos (desde la raíz salvo que se indique)
 
 - `npm run build` — turbo build de todos los paquetes (core/models compilan TS real).
-- `npm run test` — turbo test (Vitest en core).
+- `npm run test` — turbo test (Vitest en core y en la app).
 - `npm run lint` — ESLint, knip (sin uso), jscpd (duplicados) y markdownlint; falla con cualquier
   hallazgo. `npm run lint:fix` corrige lo automático. Detalle en `.kiro/knowledge/code-hygiene.md`.
 - `npm run typecheck` — `tsc --noEmit` en `apps/mobile`.

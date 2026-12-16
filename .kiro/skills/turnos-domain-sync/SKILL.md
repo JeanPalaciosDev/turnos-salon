@@ -1,6 +1,6 @@
 ---
 name: "turnos-domain-sync"
-description: "Aplicar las reglas de dominio, sincronizacion offline-first y seguridad de turnos-salon al escribir logica en packages/core, repositorios de apps/mobile/src o migraciones/edge functions de backend/supabase. Usala al crear o editar turnos, servicios, trabajadores, clientes, pagos o comisiones, al tocar el sync, o al revisar permisos owner/worker, RLS, RPCs y manejo de secretos."
+description: "Aplicar las reglas de dominio, sincronización offline-first y seguridad de turnos-salon al escribir lógica en packages/core, repositorios de apps/mobile/src o migraciones/edge functions de backend/supabase. Úsala al crear o editar turnos, servicios, trabajadores, clientes, pagos o comisiones, al tocar el sync, o al revisar permisos owner/worker, RLS, RPCs y manejo de secretos."
 ---
 
 # Skill: dominio, sync y seguridad de turnos-salon

@@ -4,6 +4,14 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    "@turnos/mobile#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["src/theme/palettes.tinted.generated.ts"]
+    },
+    "@turnos/supabase#build": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
     "dev": {
       "cache": false,
       "persistent": true

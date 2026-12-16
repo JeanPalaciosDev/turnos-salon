@@ -6,18 +6,22 @@
 
 ## Estado real por área
 
+> Actualizado el 2026-12-16. "Validado localmente" = probado contra Supabase local; nada del
+> schema nuevo está desplegado en el host todavía.
+
 | Área | Estado | Alcance actual |
 |---|---|---|
-| Monorepo | Parcial | Turborepo + `@turnos/core` + `@turnos/models` + Expo + Supabase. Core y models compilan TS; móvil y Supabase dependen de EAS/CLI. |
-| Dominio compartido | Parcial | Tipos, validadores y permisos owner/worker en `packages/core`, con tests (43 en verde). Faltan cobros, comisiones y dashboard. |
-| Esquema remoto | Validado localmente | Migraciones `00001`–`00012` (incluye modelo del rediseño `00010`–`00011` e invite codes `00012`). Falta deploy y validación contra proyecto alojado. |
-| WatermelonDB/SQLite | En código | Schema, modelos y adapter. Base aislada por `business_id`, rol y `worker_id`. |
-| Sync offline | Validado localmente | Cliente pull/push, Edge Function `sync`, RPCs y cursor global. Falta E2E en dispositivo. |
-| Auth y onboarding | En código | Email/password, SecureStore, perfil/rol, onboarding owner, sync inicial. Falta validar en development build. |
-| ABM servicios | En código | Owner lista/crea/edita/desactiva/reactiva. Falta E2E contra Supabase y offline en dispositivo. |
-| Sistema de diseño | En código | Tema central (`src/theme`) con paleta cálida, escala tipográfica y espaciado según `steering/design.md`. Fuentes Fraunces/Public Sans locales cargadas con `expo-font`. Todas las pantallas actuales consumen tokens. Falta validar carga de fuentes en development build. |
-| UI restante | Parcial | Workers, clientes y agenda diaria en código; la vista worker completa turnos propios vía RPC `complete_own_appointment` (online, no sync genérico). Faltan cobros, comisiones y dashboard. |
-| Release | Parcial | TS, Expo, perfil EAS, assets y migraciones locales verificados; tests de core en verde. Sin E2E ni binario validado. Upload EAS bloqueado por `403` histórico. |
+| Monorepo | En código | Turborepo + `@turnos/core` + `@turnos/models` + Expo + Supabase. `npm run verify` (build, tests, typecheck y lint estricto) en verde. Móvil y Supabase dependen de EAS/CLI. |
+| Dominio compartido | En código | Tipos, validadores, permisos owner/worker, estados de turno, cobros, comisiones por moneda y tasas de cambio en `packages/core`, con 106 tests en verde. La app suma 15 tests de repositorios (turnos y cobros) y `npm run test:sql` 22 pruebas del sync. |
+| Esquema remoto | Validado localmente | Migraciones `00001`–`00029` (catálogo en `knowledge/migrations-catalog.md`). En el host faltan de `00010` en adelante (Etapa 6 de la revisión integral). |
+| WatermelonDB/SQLite | En código | `SCHEMA_VERSION` 6. Base aislada por `business_id`, rol y `worker_id`; se reinicia al cambiar de ámbito. Sin development build nuevo para v5/v6. |
+| Sync offline | Validado localmente | Pull/push, Edge Function `sync`, cursor global, borrados lógicos en el pull y limpieza del alcance del trabajador. Falta E2E en dispositivo y contra el host. |
+| Auth y onboarding | Probado en dispositivo (local) | Email/password, SecureStore, alta del salón y vinculación del trabajador por código de 6 dígitos. |
+| ABM servicios, clientes y trabajadores | Parcial en dispositivo | Alta, edición, borrado lógico, importación de contactos y gestión de vinculación. Falta probar "Guardar cambios" en clientes y trabajadores (checklist §5–§6). Las pantallas se reescribieron el 2026-12-15 sobre piezas compartidas: falta repasarlas en el teléfono. |
+| Agenda y turnos | En código | Agenda diaria y semanal, cambio de estado por popover, solapamiento validado en servidor; el trabajador cambia el estado de sus turnos por RPC. |
+| Cobros, comisiones y dashboard | En código | Cobro por turno en varias monedas, comisiones por regla y por servicio, panel de ingresos. Nunca probado en dispositivo. |
+| Sistema de diseño | En código | Tema conmutable con 14 paletas (`src/theme`), fuentes Fraunces/Public Sans locales. Ver `steering/design.md`. |
+| Release | Bloqueado | Sin binario con el schema v5. Upload EAS bloqueado por `403` histórico; OTA sin decidir. |
 
 ## Stack efectivo
 
@@ -32,13 +36,15 @@
 
 ```text
 packages/
-  core/     dominio: tipos, validadores y permisos puros
+  core/     dominio: tipos, validadores, permisos, estados, cobros y comisiones
   models/   schema y modelos WatermelonDB
 apps/mobile/
-  app/(auth) (onboarding) (app)/services  home
-  src/auth   src/database   src/services   src/lib/supabase.ts
+  app/      (auth) (app) (dev): agenda, turnos, clientes, servicios, trabajadores,
+            comisiones, ajustes
+  src/      auth, database, sync, repositorios por área (appointments, clients,
+            services, workers, commissions, business), components, theme, lib
 backend/supabase/
-  migrations/ 00001–00012   functions/ sync, validate-slot
+  migrations/ 00001–00029   functions/ sync, validate-slot
 ```
 
 ### Flujo de autenticación

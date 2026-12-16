@@ -1,6 +1,6 @@
 ---
 name: "turnos-deploy-eas"
-description: "Preparar el despliegue de turnos-salon: builds EAS, decision y setup de OTA (expo-updates), aplicacion de migraciones en el host Supabase y redeploy de la edge function sync. Usala al tocar app.json/eas.json, decidir actualizaciones OTA, generar un binario o alinear el schema remoto. Captura los gotchas de channel/environment/expo-updates y el bloqueo 403 de upload."
+description: "Preparar el despliegue de turnos-salon: builds EAS, decisión y setup de OTA (expo-updates), aplicación de migraciones en el host Supabase y redeploy de la edge function sync. Úsala al tocar app.json/eas.json, decidir actualizaciones OTA, generar un binario o alinear el schema remoto. Captura los gotchas de channel/environment/expo-updates y el bloqueo 403 de upload."
 ---
 
 # Skill: despliegue, EAS y OTA de turnos-salon

@@ -1,6 +1,6 @@
 ---
 name: "turnos-theme-ui"
-description: "Construir o modificar UI de apps/mobile en turnos-salon (Expo + React Native + StyleSheet) respetando el sistema de tema conmutable en caliente y la identidad visual del salon. Usala siempre que toques una pantalla, un componente o un estilo: evita la trampa de StyleSheet.create de modulo, aplica los tokens de las 14 paletas y los patrones de estado de cita, tipografia e interaccion tactil."
+description: "Construir o modificar UI de apps/mobile en turnos-salon (Expo + React Native + StyleSheet) respetando el sistema de tema conmutable en caliente y la identidad visual del salón. Úsala siempre que toques una pantalla, un componente o un estilo: evita la trampa de StyleSheet.create de módulo, aplica los tokens de las 14 paletas y los patrones de estado de cita, tipografía e interacción táctil."
 ---
 
 # Skill: UI y sistema de tema de turnos-salon

@@ -4,10 +4,10 @@ import { createClient, type PostgrestError, type SupabaseClient } from '@supabas
 
 import { secureStore } from './secureStore';
 
-// Expo solo inlinea el acceso literal `process.env.EXPO_PUBLIC_*`: se tipa en el lugar, sin
-// copiar process.env a otra variable.
-const rawSupabaseUrl = (process.env.EXPO_PUBLIC_SUPABASE_URL as string | undefined)?.trim();
-const supabaseAnonKey = (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY as string | undefined)?.trim();
+// Expo solo inlinea el acceso literal `process.env.EXPO_PUBLIC_*`: se lee en el lugar, sin
+// copiar process.env a otra variable. Los tipos de Node (vienen con Vitest) lo tipan como string.
+const rawSupabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
 const supabaseUrl = rawSupabaseUrl?.replace(/\/+$/, '');
 
 function isValidSupabaseUrl(value: string | undefined): value is string {

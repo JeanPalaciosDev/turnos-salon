@@ -1,6 +1,6 @@
 ---
 name: "turnos-web-review"
-description: "Revisar visualmente la UI de turnos-salon corriendo en Expo web contra Supabase local en esta PC, cuando la herramienta browser o Playwright son problematicos. Usala para abrir la app con el agente, correr un smoke test, o consultar la base local. Captura el camino confiable (tunel exp.direct) y los gotchas de React Native Web, Playwright y edge functions."
+description: "Revisar visualmente la UI de turnos-salon corriendo en Expo web contra Supabase local en esta PC, cuando la herramienta browser o Playwright son problemáticos. Úsala para abrir la app con el agente, correr un smoke test, o consultar la base local. Captura el camino confiable (túnel exp.direct) y los gotchas de React Native Web, Playwright y edge functions."
 ---
 
 # Skill: revision visual web de turnos-salon

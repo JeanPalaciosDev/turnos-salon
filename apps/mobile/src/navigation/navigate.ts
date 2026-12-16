@@ -5,6 +5,14 @@ export function homeFor(role?: string): string {
   return role === 'worker' ? '/(app)/agenda' : '/(app)/owner';
 }
 
+/**
+ * true si `pathname` (de `usePathname`, sin grupos de rutas) es la pantalla principal del rol:
+ * "/owner" para el dueño, "/agenda" para el trabajador.
+ */
+export function isHomePath(pathname: string, role?: string): boolean {
+  return pathname === homeFor(role).replace(/\/\([^)]+\)/g, '');
+}
+
 /** Vuelve a la pantalla principal limpiando la pila de navegación. */
 export function goHome(role?: string): void {
   if (router.canDismiss()) {

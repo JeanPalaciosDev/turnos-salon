@@ -7,20 +7,20 @@ import { loadAppointmentDetail } from '../../../../src/appointments/appointmentD
 import {
   draftToAppointment,
   resetAppointmentDraft,
-  useAppointmentDraft,
 } from '../../../../src/appointments/appointmentDraft';
 import { AppointmentDraftFields } from '../../../../src/appointments/AppointmentDraftFields';
 import { Button } from '../../../../src/components/atoms';
 import { FormScreen } from '../../../../src/components/forms';
-import { useFormSubmit } from '../../../../src/lib/useFormSubmit';
+import { useAppointmentForm } from '../../../../src/appointments/useAppointmentForm';
 
 /** Pantalla 14 — Turno, Editar (§8.8). El estado se cambia desde la agenda. */
 export default function AppointmentEditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, syncNow } = useAuth();
-  const draft = useAppointmentDraft();
   const [loaded, setLoaded] = useState(false);
-  const { busy, errors, setErrors, submit } = useFormSubmit('No se pudo guardar el turno.');
+  const { draft, busy, errors, setErrors, overlap, submit } = useAppointmentForm(
+    'No se pudo guardar el turno.'
+  );
 
   // Precargar el borrador con el turno actual (una sola vez).
   useEffect(() => {
@@ -75,7 +75,7 @@ export default function AppointmentEditScreen() {
         />
       }
     >
-      <AppointmentDraftFields />
+      <AppointmentDraftFields overlap={overlap} />
     </FormScreen>
   );
 }

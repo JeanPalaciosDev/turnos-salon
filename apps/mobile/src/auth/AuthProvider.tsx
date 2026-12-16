@@ -52,7 +52,8 @@ type AuthContextValue = AuthState & {
   syncStatus: SyncStatus;
   syncErrorMessage: string | null;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<SignUpResult>;
+  /** `fullName` se guarda en los metadatos de la cuenta (no hay columna de nombre en el perfil). */
+  signUp: (email: string, password: string, fullName?: string) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
   completeOwnerBootstrap: (input: OwnerBootstrapInput) => Promise<void>;
   syncNow: () => Promise<void>;
@@ -354,10 +355,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string): Promise<SignUpResult> => {
+  const signUp = useCallback(
+    async (email: string, password: string, fullName?: string): Promise<SignUpResult> => {
+    const name = fullName?.trim();
     const { data, error } = await getSupabaseClient().auth.signUp({
       email: email.trim().toLowerCase(),
       password,
+      options: name ? { data: { full_name: name } } : undefined,
     });
 
     if (error) {
@@ -365,7 +369,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
 
     return { requiresEmailConfirmation: data.session === null };
-  }, []);
+    },
+    []
+  );
 
   const completeOwnerBootstrap = useCallback(
     async (input: OwnerBootstrapInput): Promise<void> => {
