@@ -10,7 +10,7 @@ import {
   getAppointmentDraft,
   patchAppointmentDraft,
 } from '../../../src/appointments/appointmentDraft';
-import { PickerScreen, ServiceOptionRow } from '../../../src/components/modals';
+import { PickerCreateRow, PickerScreen, ServiceOptionRow } from '../../../src/components/modals';
 
 /** Concuerda el sustantivo con la cantidad: 1 servicio, 0 o 2+ servicios. */
 function pluralize(count: number, singular: string, plural: string): string {
@@ -28,23 +28,28 @@ export default function PickServicesModal() {
     [] as ServiceModel[],
   );
 
-  // Primero los servicios que hace el trabajador elegido (si tiene una lista); después el resto.
-  const [workerServiceIds, setWorkerServiceIds] = useState<string[]>([]);
+  // Si el trabajador elegido tiene una lista de servicios, se muestran solo esos (y los ya
+  // elegidos); "Ver todos" abre el resto para una excepción.
+  const [worker, setWorker] = useState<{ name: string; serviceIds: string[] } | null>(null);
+  const [showAll, setShowAll] = useState(false);
   useEffect(() => {
     const { workerId } = getAppointmentDraft();
     if (!profile || !workerId) return;
     let alive = true;
     getWorker(profile, workerId)
-      .then((w) => alive && setWorkerServiceIds(w.serviceIds))
+      .then((w) => alive && setWorker({ name: w.name, serviceIds: w.serviceIds }))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
   }, [profile]);
-  const ordered = [
-    ...services.filter((s) => workerServiceIds.includes(s.id)),
-    ...services.filter((s) => !workerServiceIds.includes(s.id)),
-  ];
+  const workerServiceIds = !showAll && worker ? worker.serviceIds : [];
+  const restricted = workerServiceIds.length > 0;
+  const visible = restricted
+    ? services.filter((s) => workerServiceIds.includes(s.id) || selected.includes(s.id))
+    : services;
+  const hiddenCount = services.length - visible.length;
+  const chosenCount = pluralize(selected.length, 'elegido', 'elegidos');
 
   const toggle = (id: string) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -60,13 +65,13 @@ export default function PickServicesModal() {
   return (
     <PickerScreen
       title="Servicios"
-      subtitle={pluralize(selected.length, 'elegido', 'elegidos')}
+      subtitle={restricted && worker ? `Los que hace ${worker.name} · ${chosenCount}` : chosenCount}
       createLabel="Crear nuevo servicio"
       createHref="/(app)/services/new"
       confirmLabel={`Agregar ${pluralize(selected.length, 'servicio', 'servicios')}`}
       onConfirm={confirm}
     >
-      {ordered.map((s) => (
+      {visible.map((s) => (
         <ServiceOptionRow
           key={s.id}
           label={s.name}
@@ -76,6 +81,13 @@ export default function PickServicesModal() {
           onPress={() => toggle(s.id)}
         />
       ))}
+      {hiddenCount > 0 ? (
+        <PickerCreateRow
+          icon="…"
+          label={`Ver todos los servicios (${hiddenCount} más)`}
+          onPress={() => setShowAll(true)}
+        />
+      ) : null}
     </PickerScreen>
   );
 }

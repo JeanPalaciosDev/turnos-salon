@@ -110,6 +110,15 @@ Decisiones vigentes:
 - Comisiones y dashboard se calculan en `core` por moneda real (porcentaje por cobro en su
   moneda). El total en `base_currency` es solo visual, con las tasas manuales de Ajustes
   (`business_config.exchange_rates`, migración 00028).
+- El precio de un servicio tiene su propia moneda (`default_price_currency`), elegible y
+  distinta de la base si hace falta (2026-12-16). Al repartir un cobro entre servicios de
+  monedas distintas, los pesos se llevan a la base con `comparablePriceWeights` (core).
+- Monedas aceptadas (2026-12-16): la base más hasta 3 (`MAX_EXTRA_CURRENCIES`), cada una con su
+  tasa contra la base. Se guardan en el mismo `business_config.exchange_rates`, sin migración: las
+  claves de `rates` son las monedas aceptadas (`acceptedCurrencies`). Los selectores de moneda del
+  servicio y del cobro solo ofrecen esas; lo ya guardado en otra moneda la conserva. El límite se
+  valida en la app, no en la RPC `set_exchange_rates`. Al cambiar la base, las monedas se conservan
+  (más la base anterior) y se piden de nuevo sus tasas.
 - Un usuario pertenece a un único negocio (RPC bootstrap + `user_profiles.id` único).
 
 ## Riesgos conocidos

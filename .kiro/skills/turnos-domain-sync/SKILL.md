@@ -19,6 +19,9 @@ Fuentes: `.kiro/steering/product.md`, `.kiro/steering/working-rules.md`,
 
 - **Montos ENTEROS en unidad minima.** Nunca flotantes. `4500` = $45,00. El `$` es solo
   presentacion; formatear al render.
+- **Cada monto conserva su moneda real.** El negocio acepta su moneda base y hasta 3 mas, cada
+  una con su tasa (`acceptedCurrencies` en `@turnos/core`). Precio de servicio y cobro eligen
+  entre ellas (`MoneyField`); nunca reemplazar la moneda guardada por la base al editar.
 - **Soft deletes con `is_deleted`.** Desactivar un servicio/trabajador es `is_active=false`
   (preserva historial), NO borrado logico. Cancelar un turno es `status='cancelled'` (libera
   el slot en la exclusion GiST), NO `is_deleted`.

@@ -19,6 +19,7 @@ Vuelve al [[00_Index]]. Notas en `.kiro/knowledge/` salvo que la ruta diga otra 
 | `.kiro/specs/mvp-turnos/tasks.md` tarea 15 | Decisión | Comisiones opcionales por negocio, modelos `percentage`/`fixed_per_service`, excepciones por servicio. |
 | [[sync-schema-pitfalls#Modelo de comisiones (tarea 15)]] | Canónico | Reparto de lo recaudado por precio snapshot y redondeo único por turno. |
 | `.kiro/specs/mvp-turnos/tasks.md` tarea 20 | Feature | Ajustes del negocio (nombre, moneda, zona) por RPC. Cambiar la moneda no convierte montos previos. |
+| `.kiro/specs/mvp-turnos/design.md` "Decisiones vigentes" | Decisión | Monedas aceptadas: la base más hasta 3 con su tasa (`exchange_rates`); precio de servicio y cobro eligen entre ellas; reparto de comisiones con pesos en la base. |
 
 Procedimientos: skills `turnos-domain-sync` y `turnos-vitest-testing`.
 

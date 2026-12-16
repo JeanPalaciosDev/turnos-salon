@@ -36,7 +36,7 @@ export function WorkerServicesField({ services, selected, onChange }: WorkerServ
           ))}
         </View>
       )}
-      <FormHint text="Si no eliges ninguno, puede hacer todos. Al crear un turno se muestran primero estos." />
+      <FormHint text="Si no eliges ninguno, puede hacer todos. Al crear un turno con este trabajador solo aparecen estos, con la opción de ver todos." />
     </FormGroup>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import type { UserProfile } from '@turnos/core';
+import { acceptedCurrencies, MAX_EXTRA_CURRENCIES, type UserProfile } from '@turnos/core';
 
 import {
   BusinessSettingsValidationError,
@@ -16,19 +16,27 @@ import { CURRENCY_OPTIONS } from './modals/currencyOptions';
 
 type RateRow = { currency: string; value: string };
 
+/**
+ * Una fila por moneda aceptada (sin la base). Si las tasas eran de otra base, las monedas se
+ * conservan con la tasa vacía para cargarla de nuevo.
+ */
 function rowsFrom(settings: BusinessSettings | null): RateRow[] {
-  if (!settings?.exchangeRates) return [];
-  const saved = settings.exchangeRates;
-  if (saved.base !== settings.baseCurrency) return [];
-  return Object.entries(saved.rates)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([currency, micro]) => ({ currency, value: formatRate(micro) }));
+  if (!settings) return [];
+  const saved = settings.exchangeRates ?? null;
+  const current = saved?.base === settings.baseCurrency ? saved.rates : {};
+  return acceptedCurrencies(settings.baseCurrency, saved)
+    .slice(1)
+    .map((currency) => ({
+      currency,
+      value: current[currency] ? formatRate(current[currency]) : '',
+    }));
 }
 
 /**
- * Tasas de cambio del negocio (F9). Solo sirven para MOSTRAR un total aproximado en la moneda
- * base: los cobros se guardan siempre en la moneda en que se hicieron. Se guardan por RPC y
- * requieren conexión, como el resto de los ajustes del negocio.
+ * Monedas aceptadas por el negocio: la base más hasta MAX_EXTRA_CURRENCIES monedas, cada una con
+ * su tasa contra la base (business_config.exchange_rates). Son las monedas que se ofrecen en el
+ * precio de un servicio y en un cobro. La tasa solo sirve para MOSTRAR totales aproximados en la
+ * base (F9): los cobros se guardan en su moneda. Se guardan por RPC y requieren conexión.
  */
 export function ExchangeRatesPanel({
   profile,
@@ -71,7 +79,7 @@ export function ExchangeRatesPanel({
     const invalid: string[] = [];
     for (const row of rows) {
       const micro = parseRateInput(row.value);
-      if (Number.isNaN(micro)) invalid.push(`La tasa de ${row.currency} debe ser un número mayor a 0`);
+      if (Number.isNaN(micro)) invalid.push(`Escribe la tasa de ${row.currency}: un número mayor a 0`);
       else rates[row.currency] = micro;
     }
     if (invalid.length > 0) {
@@ -95,17 +103,22 @@ export function ExchangeRatesPanel({
 
   const used = new Set([base, ...rows.map((r) => r.currency)]);
   const options = CURRENCY_OPTIONS.filter((o) => !used.has(o.value));
+  const full = rows.length >= MAX_EXTRA_CURRENCIES;
+  const baseLabel = base || 'la moneda base';
 
   return (
     <View style={styles.wrap}>
       <Text style={styles.hint}>
-        Los cobros se guardan en la moneda en que se hicieron. Estas tasas solo sirven para
-        mostrar totales aproximados en {base || 'la moneda base'}.
+        Además de {baseLabel}, puedes aceptar hasta {MAX_EXTRA_CURRENCIES} monedas. Son las que se
+        ofrecen en el precio de los servicios y en los cobros. La tasa solo sirve para mostrar
+        totales aproximados en {baseLabel}: cada cobro se guarda en su moneda.
       </Text>
+
+      <Text style={styles.currency}>{base ? `${base} · moneda base` : 'Moneda base sin definir'}</Text>
 
       {stale ? (
         <FormHint
-          text={`Las tasas guardadas eran para ${settings?.exchangeRates?.base}. Cárgalas de nuevo para ${base}.`}
+          text={`Cambiaste la moneda base a ${base}. Carga de nuevo la tasa de cada moneda contra ${base} y guarda.`}
           variant="error"
         />
       ) : null}
@@ -132,26 +145,29 @@ export function ExchangeRatesPanel({
         </View>
       ))}
 
-      {rows.length === 0 && !stale ? (
-        <Text style={styles.hint}>Todavía no hay tasas cargadas.</Text>
+      {rows.length === 0 ? (
+        <Text style={styles.hint}>Por ahora solo se acepta {baseLabel}.</Text>
       ) : null}
 
       {errors.map((msg) => (
         <FormHint key={msg} text={msg} variant="error" />
       ))}
-      {saved ? <FormHint text="Tasas guardadas." /> : null}
+      {saved ? <FormHint text="Monedas guardadas." /> : null}
+      {full ? (
+        <FormHint text={`Llegaste al límite de ${MAX_EXTRA_CURRENCIES} monedas además de la base.`} />
+      ) : null}
 
       <Button
         variant="secondary"
         label="Agregar moneda"
         onPress={() => setPickerOpen(true)}
-        disabled={!settings || busy}
+        disabled={!settings || busy || full}
       />
       <Button
         variant="primary"
-        label={busy ? 'Guardando…' : 'Guardar tasas'}
+        label={busy ? 'Guardando…' : 'Guardar monedas'}
         onPress={() => void onSave()}
-        disabled={!settings || busy || !dirty}
+        disabled={!settings || busy || !(dirty || stale)}
       />
 
       <SelectModal

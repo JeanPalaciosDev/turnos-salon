@@ -4,22 +4,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
 import { recordPayment, type PaymentMethod } from '../../../../src/appointments/paymentRepository';
-import { useBusinessSettings } from '../../../../src/business/businessSettingsRepository';
+import {
+  ONLY_BASE_CURRENCY_HINT,
+  useBusinessCurrencies,
+} from '../../../../src/business/businessSettingsRepository';
 import { BASE_CURRENCY_UNAVAILABLE_MESSAGE } from '../../../../src/services/serviceRepository';
 import { Chip } from '../../../../src/components/atoms';
-import {
-  FieldWithSuffix,
-  FormGroup,
-  FormHint,
-  FormLabel,
-  FormScreen,
-  FormSelect,
-} from '../../../../src/components/forms';
-import { SelectModal } from '../../../../src/components/modals';
-import {
-  CURRENCY_OPTIONS,
-  currencyDisplay,
-} from '../../../../src/components/modals/currencyOptions';
+import { FormGroup, FormHint, FormLabel, FormScreen } from '../../../../src/components/forms';
+import { MoneyField } from '../../../../src/components/MoneyField';
 import { createStyles } from '../../../../src/theme';
 import { parseMoneyInput } from '../../../../src/lib/money';
 import { useFormSubmit } from '../../../../src/lib/useFormSubmit';
@@ -31,6 +23,16 @@ const METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'other', label: 'Otro' },
 ];
 
+function currencyHint(currency: string, baseCurrency: string | null, accepted: string[]): string {
+  if (!baseCurrency) return BASE_CURRENCY_UNAVAILABLE_MESSAGE;
+  // F9: el cobro se guarda en la moneda en que se hizo; la conversión es solo visual.
+  if (currency !== baseCurrency) {
+    return `Se guarda en ${currency}. El total en ${baseCurrency} se calcula con las tasas de Ajustes.`;
+  }
+  const text = `Moneda base del negocio: ${baseCurrency}`;
+  return accepted.length > 1 ? text : `${text}. ${ONLY_BASE_CURRENCY_HINT}`;
+}
+
 /** Pantalla modal — Registrar cobro de un turno. Solo owner (lo revalida el repositorio). */
 export default function RecordPaymentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -38,15 +40,12 @@ export default function RecordPaymentScreen() {
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('cash');
   // Sin moneda base conocida no se puede registrar el cobro (F5): nunca se asume 'ARS'.
-  const baseCurrency = useBusinessSettings(profile)?.baseCurrency || null;
+  const { baseCurrency: base, accepted } = useBusinessCurrencies(profile);
+  const baseCurrency = base || null;
   const [pickedCurrency, setCurrency] = useState<string | null>(null);
   const currency = pickedCurrency ?? baseCurrency ?? '';
-  const [currencyOpen, setCurrencyOpen] = useState(false);
   const { busy, errors, submit } = useFormSubmit('No se pudo registrar el cobro.');
   const styles = useStyles();
-
-  const differsFromBase =
-    baseCurrency !== null && currency.trim().toUpperCase() !== baseCurrency.trim().toUpperCase();
 
   const onSave = () =>
     submit(async () => {
@@ -70,27 +69,20 @@ export default function RecordPaymentScreen() {
       busy={busy}
       onSubmit={onSave}
       submitDisabled={!profile || !baseCurrency}
-      overlay={
-        <SelectModal
-          visible={currencyOpen}
-          title="Moneda del cobro"
-          options={CURRENCY_OPTIONS}
-          searchable
-          searchPlaceholder="Buscar moneda..."
-          selected={currency}
-          onSelect={setCurrency}
-          onClose={() => setCurrencyOpen(false)}
-        />
-      }
     >
       <FormGroup>
         <FormLabel label="Monto" required />
-        <FieldWithSuffix
+        <MoneyField
           value={amount}
           onChangeText={setAmount}
-          suffix={currency}
-          placeholder="0,00"
-          keyboardType="decimal-pad"
+          currency={currency}
+          onCurrencyChange={setCurrency}
+          accepted={accepted}
+          title="Moneda del cobro"
+        />
+        <FormHint
+          text={currencyHint(currency, baseCurrency, accepted)}
+          variant={baseCurrency ? 'default' : 'error'}
         />
       </FormGroup>
 
@@ -108,26 +100,6 @@ export default function RecordPaymentScreen() {
         </View>
       </FormGroup>
 
-      <FormGroup>
-        <FormLabel label="Moneda" />
-        <FormSelect
-          value={currencyDisplay(currency)}
-          placeholder="Elegir moneda"
-          onPress={() => setCurrencyOpen(true)}
-        />
-        {baseCurrency ? (
-          <FormHint text={`Moneda base del negocio: ${baseCurrency}`} />
-        ) : (
-          <FormHint text={BASE_CURRENCY_UNAVAILABLE_MESSAGE} variant="error" />
-        )}
-      </FormGroup>
-
-      {differsFromBase ? (
-        // F9: el cobro se guarda en la moneda en que se hizo; la conversión es solo visual.
-        <FormHint
-          text={`Se guarda en ${currency.toUpperCase()}. El total en ${baseCurrency} se calcula con las tasas de Ajustes.`}
-        />
-      ) : null}
     </FormScreen>
   );
 }

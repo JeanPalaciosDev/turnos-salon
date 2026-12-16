@@ -5,13 +5,15 @@ import { createStyles } from '../../theme';
 interface PickerCreateRowProps {
   label: string;
   onPress: () => void;
+  /** Glifo del círculo; "+" para crear. */
+  icon?: string;
 }
 
 /**
- * Fila "Crear nuevo X" — siempre primera en la lista de un picker.
- * Ícono + en círculo con color de marca.
+ * Fila de acción de un picker, con ícono en círculo y color de marca: "Crear nuevo X" (siempre
+ * primera, con +) u otra acción como "Ver todos los servicios".
  */
-export function PickerCreateRow({ label, onPress }: PickerCreateRowProps) {
+export function PickerCreateRow({ label, onPress, icon = '+' }: PickerCreateRowProps) {
   const styles = useStyles();
 
   return (
@@ -21,7 +23,7 @@ export function PickerCreateRow({ label, onPress }: PickerCreateRowProps) {
       accessibilityRole="button"
     >
       <View style={styles.iconCircle}>
-        <Text style={styles.iconPlus}>+</Text>
+        <Text style={styles.iconPlus}>{icon}</Text>
       </View>
       <Text style={styles.label}>{label}</Text>
     </Pressable>

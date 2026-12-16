@@ -357,21 +357,29 @@ Completar los `[ ]` de `docs/checklist-dispositivo.md`, empezando por lo que ya 
   Revisado el 2026-12-16: los 10 ya estaban resueltos en código desde el 2026-12-08. Los puntos
   de confirmación al completar, saludo e inicio del trabajador quedaron obsoletos con F11 (el
   inicio del trabajador es su agenda y el estado se cambia con el popover).
-- [-] 5.2 Revisión de diseño del formulario de turno: error de solapamiento junto al campo Hora
+- [x] 5.2 Revisión de diseño del formulario de turno: error de solapamiento junto al campo Hora
   con alternativa, limpiar error al cambiar campos, selector de hora. En código el 2026-12-16:
   `findNextFreeStart` (core, con tests), `useAppointmentForm`, aviso bajo Hora con "Usar las
-  HH:MM" y reloj que abre en la hora elegida. Falta probarlo en el teléfono (checklist §12b).
-- [-] 5.3 Recordatorio de turno al cliente: botón que abra WhatsApp con mensaje prellenado.
+  HH:MM" y reloj que abre en la hora elegida. Probado en el S25 el 2026-12-16.
+- [x] 5.3 Recordatorio de turno al cliente: botón que abra WhatsApp con mensaje prellenado.
   En código el 2026-12-16 (`reminder.ts`, `sendWhatsAppMessage`): con `+código` abre `wa.me`;
-  sin código, el menú de compartir. Falta probarlo en el teléfono.
+  sin código, el menú de compartir. Probado en el S25 el 2026-12-16.
 - [-] 5.4 Pendientes de paridad del rediseño: servicios que hace cada trabajador, nombre real
   del dueño (tarea 18). En código el 2026-12-16: `workers.service_ids` (migración `00029`,
   schema local v6, aplicada solo en local) y nombre en los metadatos de Supabase Auth (Ajustes →
-  "Tu cuenta"). El saludo del dueño sigue siendo "Hoy" (decisión de `7940a42`). Falta el
-  sync real desde la app y probarlo en el teléfono.
+  "Tu cuenta"). El saludo del dueño sigue siendo "Hoy" (decisión de `7940a42`). En el S25
+  (2026-12-16) el nombre y el sync de `service_ids` funcionan; el selector de servicios del turno
+  se cambió a "solo los del trabajador + ver todos" y falta volver a probarlo. De la prueba salió
+  también la moneda elegible del precio del servicio (checklist §12b).
 - [x] 5.5 Limpieza: comentarios obsoletos con emojis (`AppHeader.tsx`, `AppScreen.tsx`),
   advertencias de `outputs` en `turbo.json`. Hecho el 2026-12-16; de paso, el botón de inicio
   se mostraba en la agenda del trabajador (buscaba `/worker`): ahora usa `isHomePath`.
+- [-] 5.6 Monedas del negocio (hallazgos de la prueba en el S25, 2026-12-16): editar un servicio
+  reemplazaba su moneda por la base. Ahora el negocio define sus monedas aceptadas (la base más
+  hasta 3, cada una con su tasa, en Ajustes → "Monedas aceptadas", sin migración) y el precio
+  del servicio y el monto del cobro eligen la moneda en el propio campo (`MoneyField`). El
+  reparto de comisiones convierte los pesos a la base. Revisado en el S25 el campo de precio;
+  faltan el cobro, el panel recargado y el cambio de moneda base (checklist §12b).
 
 **Salida:** tareas 18 y 25 de `mvp-turnos` cerradas o reprogramadas.
 

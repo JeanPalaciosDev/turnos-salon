@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  acceptedCurrencies,
   canManageBusinessSettings,
   parseExchangeRates,
   validateBusinessSettings,
@@ -179,3 +180,20 @@ export function useBusinessSettings(profile: UserProfile | null): BusinessSettin
 
   return settings;
 }
+
+/**
+ * Moneda base (vacía mientras no se conoce, F5) y monedas aceptadas del negocio, en vivo. Para
+ * los selectores de moneda del precio de un servicio y del cobro.
+ */
+export function useBusinessCurrencies(profile: UserProfile | null): {
+  baseCurrency: string;
+  accepted: string[];
+} {
+  const settings = useBusinessSettings(profile);
+  const baseCurrency = settings?.baseCurrency ?? '';
+  return { baseCurrency, accepted: acceptedCurrencies(baseCurrency, settings?.exchangeRates ?? null) };
+}
+
+/** Aclaración bajo un selector de moneda cuando el negocio acepta solo la base. */
+export const ONLY_BASE_CURRENCY_HINT =
+  'Para usar otra moneda, agrégala en Ajustes → Monedas aceptadas.';

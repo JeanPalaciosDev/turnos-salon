@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
+  MAX_EXTRA_CURRENCIES,
   RATE_SCALE,
+  acceptedCurrencies,
   addAmounts,
+  comparablePriceWeights,
   convertToBase,
   parseExchangeRates,
   subtractAmounts,
@@ -107,5 +110,54 @@ describe('validateExchangeRates', () => {
     expect(validateExchangeRates({ usd: 1 }, 'COP')).toHaveLength(1);
     expect(validateExchangeRates({ USD: 0 }, 'COP')).toHaveLength(1);
     expect(validateExchangeRates({ USD: 1.5 }, 'COP')).toHaveLength(1);
+  });
+});
+
+describe('comparablePriceWeights', () => {
+  const rates = { base: 'ARS', rates: { USD: 1000 * RATE_SCALE } };
+
+  it('con una sola moneda usa los montos tal cual', () => {
+    expect(
+      comparablePriceWeights([{ amount: 6000, currency: 'USD' }, { amount: 4000, currency: 'usd' }], null, 'ARS')
+    ).toEqual([6000, 4000]);
+  });
+
+  it('con monedas mezcladas convierte a la base: USD 10 pesa más que ARS 5000', () => {
+    // 10,00 USD a 1000 ARS = 10.000,00 ARS (1000000) contra 50,00 ARS (5000).
+    expect(
+      comparablePriceWeights([{ amount: 1000, currency: 'USD' }, { amount: 5000, currency: 'ARS' }], rates, 'ARS')
+    ).toEqual([1000000, 5000]);
+  });
+
+  it('sin tasa para alguna moneda vuelve a los montos tal cual', () => {
+    expect(
+      comparablePriceWeights([{ amount: 1000, currency: 'EUR' }, { amount: 5000, currency: 'ARS' }], rates, 'ARS')
+    ).toEqual([1000, 5000]);
+  });
+});
+
+describe('acceptedCurrencies', () => {
+  const rates = { base: 'ARS', rates: { USD: 1000 * RATE_SCALE, EUR: 1100 * RATE_SCALE } };
+
+  it('la base primero y después las monedas con tasa, en orden alfabético', () => {
+    expect(acceptedCurrencies('ARS', rates)).toEqual(['ARS', 'EUR', 'USD']);
+  });
+
+  it('sin tasas solo acepta la base', () => {
+    expect(acceptedCurrencies('ars', null)).toEqual(['ARS']);
+  });
+
+  it('si cambió la base, conserva las monedas y suma la base anterior', () => {
+    expect(acceptedCurrencies('USD', rates)).toEqual(['USD', 'ARS', 'EUR']);
+  });
+});
+
+describe('validateExchangeRates: límite de monedas', () => {
+  it(`acepta hasta ${MAX_EXTRA_CURRENCIES} monedas además de la base`, () => {
+    const three = { USD: RATE_SCALE, EUR: RATE_SCALE, BRL: RATE_SCALE };
+    expect(validateExchangeRates(three, 'ARS')).toEqual([]);
+    expect(validateExchangeRates({ ...three, CLP: RATE_SCALE }, 'ARS')).toEqual([
+      `Puedes aceptar hasta ${MAX_EXTRA_CURRENCIES} monedas además de la base`,
+    ]);
   });
 });

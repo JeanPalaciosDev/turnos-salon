@@ -22,6 +22,9 @@ export type ExchangeRates = {
 
 const ISO_CURRENCY = /^[A-Z]{3}$/;
 
+/** Monedas que el negocio acepta además de la base (cada una con su tasa). */
+export const MAX_EXTRA_CURRENCIES = 3;
+
 function isValidRate(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 }
@@ -131,10 +134,50 @@ export function convertToBase(
   return { total, missing: missing.sort(), staleRates };
 }
 
-/** Valida tasas antes de guardarlas (mismas reglas que la RPC set_exchange_rates). */
+/**
+ * Pesos comparables de varios precios (p. ej., los servicios de un turno) para repartir un
+ * cobro en proporción. Si todos están en la misma moneda se usan tal cual; si se mezclan, se
+ * convierten a la moneda base. Si falta alguna tasa, se usan los montos tal cual: es el mejor
+ * reparto posible sin inventar una tasa.
+ */
+export function comparablePriceWeights(
+  prices: { amount: number; currency: string }[],
+  rates: ExchangeRates | null,
+  baseCurrency: string
+): number[] {
+  const raw = prices.map((p) => p.amount);
+  if (new Set(prices.map((p) => p.currency.trim().toUpperCase())).size <= 1) return raw;
+
+  const converted = prices.map((p) => convertToBase({ [p.currency.trim().toUpperCase()]: p.amount }, rates, baseCurrency));
+  if (converted.some((c) => c.missing.length > 0 || c.staleRates)) return raw;
+  return converted.map((c) => c.total);
+}
+
+/**
+ * Monedas que acepta el negocio: la base primero y después las que tienen tasa, en orden
+ * alfabético. Son las que se ofrecen para el precio de un servicio y para un cobro.
+ * Si las tasas se cargaron con otra base (el dueño la cambió), se conservan sus monedas y la base
+ * anterior pasa a la lista: solo hay que volver a cargar sus tasas.
+ */
+export function acceptedCurrencies(baseCurrency: string, rates: ExchangeRates | null): string[] {
+  const base = baseCurrency.trim().toUpperCase();
+  const extras = new Set<string>(rates ? Object.keys(rates.rates) : []);
+  if (rates && rates.base !== base) extras.add(rates.base);
+  extras.delete(base);
+  const sorted = [...extras].filter((c) => ISO_CURRENCY.test(c)).sort();
+  return base ? [base, ...sorted] : sorted;
+}
+
+/**
+ * Valida tasas antes de guardarlas: las reglas de la RPC set_exchange_rates más el límite de
+ * monedas aceptadas (MAX_EXTRA_CURRENCIES), que se aplica solo en la app.
+ */
 export function validateExchangeRates(rates: Record<string, number>, baseCurrency: string): string[] {
   const base = baseCurrency.trim().toUpperCase();
   const errors: string[] = [];
+  if (Object.keys(rates).length > MAX_EXTRA_CURRENCIES) {
+    errors.push(`Puedes aceptar hasta ${MAX_EXTRA_CURRENCIES} monedas además de la base`);
+  }
   for (const [currency, value] of Object.entries(rates)) {
     if (!ISO_CURRENCY.test(currency)) {
       errors.push(`"${currency}" no es un código de moneda de tres letras`);

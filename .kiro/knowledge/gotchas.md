@@ -2,7 +2,7 @@
 area: Transversal
 tipo: Índice
 resumen: "Índice de gotchas por tema: una línea por trampa y la sección de la nota donde está explicada."
-actualizado: 2026-12-15
+actualizado: 2026-12-16
 ---
 
 # Gotchas: índice
@@ -14,7 +14,7 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 
 | Trampa | Dónde |
 |---|---|
-| `business_config.exchange_rates` es solo del dueño: `sync_pull` la quita para el worker y se escribe únicamente por la RPC `set_exchange_rates` (el push genérico no la aplica) | migración `00028` |
+| `business_config.exchange_rates` es solo del dueño: `sync_pull` la quita para el worker y se escribe únicamente por la RPC `set_exchange_rates` (el push genérico no la aplica). Sus claves son además las monedas aceptadas del negocio (máx. 3 además de la base, límite solo en la app) | migración `00028` |
 | Subir `SCHEMA_VERSION` sin ampliar el gate de `sync_pull` corta toda la sincronización en silencio | [[sync-schema-pitfalls#1. `sync_pull` tiene un gate de versión de schema]] |
 | En un trigger compartido, leer `NEW.col` junto a `TG_TABLE_NAME` rompe las tablas sin esa columna | [[sync-schema-pitfalls#2. El trigger `validate_business_relationships()` y el cortocircuito que no existe]] |
 | `sync_apply_record` lista columnas a mano: una columna o tabla nueva no sube si no se agrega a su rama | [[sync-schema-pitfalls#3. `sync_apply_record` lleva listas de columnas EXPLÍCITAS por tabla]] |
@@ -42,6 +42,8 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 | La exclusión GiST solo libera el horario con `cancelled`: `no_show` y `done` lo siguen ocupando | [[appointment-statuses#Valores y nombres visibles]] |
 | Cancelar es cambio de estado, no borrado lógico | [[appointment-statuses#Quién cambia el estado]] |
 | `business_config` no se muta por push: flag de comisiones y ajustes van por RPC | [[migrations-catalog]] |
+| El precio de un servicio guarda su propia moneda: al editar, no reemplazarla por la base (pasaba hasta el 2026-12-16). Monto y moneda se eligen juntos con `MoneyField`, solo entre las monedas aceptadas (`acceptedCurrencies`) | `.kiro/specs/mvp-turnos/design.md` |
+| Con precios en monedas distintas, el reparto de un cobro entre servicios usa pesos convertidos a la base (`comparablePriceWeights`); sin tasa, usa los montos tal cual | `packages/core/src/currency.ts` |
 | Dinero por moneda real: los totales son `CurrencyAmounts` (`{ COP: …, USD: … }`), nunca se suman monedas distintas. El total en la base es solo visual (`convertToBase`, `describeAmounts`); una moneda sin tasa se informa, no cuenta como 0 (F9) | `packages/core/src/currency.ts` |
 | Reasignar un turno no envía `deleted` al trabajador anterior: queda una copia fantasma | [[worker-role-scope#Qué datos recibe (pull)]] |
 | El token de `syncNow` sale del estado de React y puede estar vencido al volver de segundo plano | F4 en `specs/revision-integral/tasks.md` |
@@ -78,6 +80,7 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 | `INSTALL_FAILED_USER_RESTRICTED` en Xiaomi: activar "Instalar vía USB" | [[android-device-live-testing#Error `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`]] |
 | Metro lanzado desde `backend/supabase` anuncia otro scheme | [[android-device-live-testing#3. Metro]] |
 | JSI de WatermelonDB no se enlaza solo: config plugin `withWatermelonDBJSI.js`; cambia la ruta de la base | [[android-device-live-testing#Actualización: JSI de WatermelonDB en Android (2026-11-27)]] |
+| Tras reiniciar Metro, la app sigue con el JS viejo: recargar con el deep link `exp+turnos-salon://expo-development-client/?url=…` | [[android-device-live-testing#Gotchas confirmados]] |
 | Recargar con `r` no basta tras un cambio nativo | [[android-device-live-testing#Actualización: JSI de WatermelonDB en Android (2026-11-27)]] |
 
 ## Revisión web (RN Web, Playwright)

@@ -165,7 +165,7 @@ export default function SettingsScreen() {
           />
         </View>
 
-        <SectionHeading title="Tasas de cambio" />
+        <SectionHeading title="Monedas aceptadas" />
         <View style={styles.section}>
           {profile ? (
             <ExchangeRatesPanel

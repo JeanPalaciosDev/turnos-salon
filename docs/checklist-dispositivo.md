@@ -140,16 +140,20 @@ Hallazgos:
 - [ ] No hay pantallas en blanco al entrar a cada sección.
 - [X] La primera apertura de los selectores de moneda y zona horaria dejó de ser lenta.
 
-## 12b. Cambios del 2026-12-16 (sin probar en el teléfono)
+## 12b. Cambios del 2026-12-16
 
-- [ ] Nuevo turno sobre otro del mismo trabajador: el aviso aparece bajo "Hora", dice con quién choca y ofrece "Usar las HH:MM"; al tocarlo, el aviso desaparece.
-- [ ] Cambiar cualquier campo del turno borra el aviso de error.
-- [ ] El reloj de "Hora" abre en la hora ya elegida al editar un turno.
-- [ ] Detalle de un turno activo (dueño): "Enviar recordatorio por WhatsApp" abre el chat con el mensaje escrito (teléfono con +código) o el menú de compartir (sin código).
-- [ ] Editar trabajador: elegir "Servicios que hace"; la lista de trabajadores los muestra y, al crear un turno con ese trabajador, aparecen primero. Requiere la migración 00029 y el schema local v6.
-- [ ] Ajustes → "Tu cuenta": guardar el nombre (con conexión). Una cuenta nueva guarda el nombre del registro.
-- [ ] El trabajador ve "Ajustes" en el menú, solo con "Tu cuenta" y "Apariencia".
-- [ ] En la agenda del trabajador (su inicio) no aparece el botón de inicio en el encabezado.
+- [X] Nuevo turno sobre otro del mismo trabajador: el aviso aparece bajo "Hora", dice con quién choca y ofrece "Usar las HH:MM"; al tocarlo, el aviso desaparece (2026-12-16, S25: verificado).
+- [X] Cambiar cualquier campo del turno borra el aviso de error (2026-12-16, S25: verificado).
+- [X] El reloj de "Hora" abre en la hora ya elegida al editar un turno (2026-12-16, S25: verificado).
+- [X] Detalle de un turno activo (dueño): "Enviar recordatorio por WhatsApp" abre el chat con el mensaje escrito (teléfono con +código) o el menú de compartir (sin código) (2026-12-16, S25: verificado).
+- [ ] Editar trabajador: elegir "Servicios que hace"; la lista de trabajadores los muestra. 2026-12-16, S25: el sync funcionó (SyncA guardó "Corte"), pero al crear el turno la lista se veía igual: solo se reordenaba y "Corte" ya era el primero por orden alfabético. Corregido: con ese trabajador, el selector muestra solo sus servicios ("Los que hace SyncA") y una fila "Ver todos los servicios (N más)". Falta volver a probarlo.
+- [X] Ajustes → "Tu cuenta": guardar el nombre (con conexión). Una cuenta nueva guarda el nombre del registro (2026-12-16, S25: verificado).
+- [X] El trabajador ve "Ajustes" en el menú, solo con "Tu cuenta" y "Apariencia" (2026-12-16, S25: verificado).
+- [X] En la agenda del trabajador (su inicio) no aparece el botón de inicio en el encabezado (2026-12-16, S25: verificado).
+- [ ] Moneda del precio de un servicio (hallazgo del 2026-12-16): al editar un servicio creado con otra moneda base y guardar, se reemplazaba su moneda por la base actual. Ahora la moneda se elige en el propio campo Precio (monto a la izquierda, moneda tocable con › a la derecha): al crear parte de la moneda base, al editar conserva la guardada. El monto del cobro usa el mismo campo. Falta probar: cambiar la moneda base, editar un servicio viejo, guardar y confirmar que mantiene su moneda.
+- [ ] Ajustes → "Monedas aceptadas": muestra la base fija; agregar hasta 3 monedas con su tasa y guardar (con conexión). Con 3, "Agregar moneda" se desactiva y aparece el aviso del límite. Una moneda sin tasa no deja guardar.
+- [ ] La moneda del precio del servicio y del monto del cobro solo ofrece las monedas aceptadas (sin buscador); con una sola, queda fija sin ›. 2026-12-16, S25: el precio del servicio "Prueba" muestra "USD ›" y ofrece CUP, EUR y USD; falta el cobro y el caso de una sola moneda. Con solo la base, la ayuda indica que se agregan en Ajustes. Un servicio guardado en una moneda que se quitó la sigue mostrando.
+- [ ] Cambiar la moneda base: las monedas aceptadas se conservan (más la base anterior), con la tasa vacía y el aviso para cargarla de nuevo.
 
 ## 13. Infraestructura local (requisitos para probar)
 
@@ -169,7 +173,7 @@ Hallazgos:
 - [X] Corregido: en la agenda del trabajador ya no aparece "Sin asignar" (se oculta el nombre del trabajador). Verificado en Xiaomi.
 - [X] Inicio del trabajador reordenado: saludo, título "Turnos de hoy" con "Mi agenda ›" a la derecha, lista de todos sus turnos de hoy y "Marcar próximo turno completado" al final. Verificado en Xiaomi.
 - [ ] Hallazgo: la vista del trabajador muestra "Cliente" en lugar del nombre del cliente. Decisión (Opción A): el trabajador ve el nombre de los clientes de sus turnos asignados, sin teléfono ni notas. Migración `00020_worker_sees_client_names.sql` aplicada en local y verificada por SQL (el trabajador recibe solo "Test 1", sin phone/notes). Cliente local del trabajador (observeClients permite lectura al worker) y worker.tsx muestran el nombre. Verificado en Xiaomi: el inicio del trabajador muestra "Test 1" (2026-12-08 12:52). La agenda del trabajador usa el mismo cambio; pendiente confirmar visualmente. Pendiente: no está en producción.
-- [ ] Pendiente (nuevo): recordatorio de turno al cliente, idealmente el día anterior. La app no envía WhatsApp por sí misma; facilitar la notificación manual (por ejemplo, botón que abra WhatsApp con un mensaje prellenado con el nombre, fecha y hora del turno).
+- [X] Pendiente (nuevo): recordatorio de turno al cliente, idealmente el día anterior. La app no envía WhatsApp por sí misma; facilitar la notificación manual (por ejemplo, botón que abra WhatsApp con un mensaje prellenado con el nombre, fecha y hora del turno). Resuelto con el botón "Enviar recordatorio por WhatsApp" (tarea 5.3, probado en el S25 el 2026-12-16).
 - [ ] Hallazgo: la vista del trabajador (`worker.tsx`) solo muestra turnos de HOY; un turno futuro no aparece como "próximo turno". Confirmar si es el comportamiento esperado.
 - [X] Recarga manual con el icono de la cabecera (2026-12-09, S25): "X3" renombrado en el Xiaomi apareció al tocar el icono, sin navegar.
 - [X] Pull al volver a primer plano (2026-12-09, S25): "X4" apareció al volver desde recientes, sin reiniciar la app.
@@ -195,7 +199,7 @@ Hallazgos:
 - [X] Popover de estado desde la agenda (2026-12-09, S25, solo owner): tocar "· Estado ▾" abre "Cambiar estado" con el nombre del cliente y la hora; cada opción muestra su ícono y color de estado; Cancelado va separado en rojo. El cambio a "Pendiente" se mantuvo tras reiniciar la app y llegó al Xiaomi. Hallazgo: el primer toque en "Pendiente" no se registró en una prueba anterior; no está investigado y no se volvió a verificar tras los cambios de hoy.
 - [X] Ícono de "Ausente" reemplazado por ⊘ en la tarjeta, el popover y el banner del detalle (antes el glifo ⃠ se veía roto en el S25).
 - [ ] Diseño: unificar "Creado"/"Agendado" (la tarjeta dice "Agendado" para el estado "Creado" y el popover lo muestra como "Creado"); refrescar el detalle tras editar.
-- [ ] Revisión de diseño (2026-12-09): el error de solapamiento aparece al pie del formulario sin señalar el campo Hora y no indica cómo resolverlo (design.md pide una alternativa); el error no se limpia al cambiar campos; el estado se llama "Creado" en el formulario y "Agendado" en la tarjeta; el selector de hora es un reloj de 12 h con pasos de 5 min; la agenda es una lista, no una línea de tiempo, así que los solapamientos no se ven; los precios muestran COP mientras el detalle usa ARS por defecto.
+- [X] Revisión de diseño (2026-12-09): el error de solapamiento aparece al pie del formulario sin señalar el campo Hora y no indica cómo resolverlo (design.md pide una alternativa); el error no se limpia al cambiar campos; el estado se llama "Creado" en el formulario y "Agendado" en la tarjeta; el selector de hora es un reloj de 12 h con pasos de 5 min; la agenda es una lista, no una línea de tiempo, así que los solapamientos no se ven; los precios muestran COP mientras el detalle usa ARS por defecto. Resuelto: el aviso va bajo Hora con el primer horario libre (tarea 5.2, probado en el S25 el 2026-12-16).
 
 ---
 

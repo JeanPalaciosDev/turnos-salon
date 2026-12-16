@@ -172,6 +172,8 @@ Antes de copiar una pantalla parecida, revisa si ya existe la pieza:
 | Listado vacío o búsqueda sin resultados | `ListEmptyState`; filtro sin tildes: `matchesSearch` (`src/lib/search.ts`) |
 | Moneda base y zona horaria del negocio | `BusinessLocaleFields` |
 | Formulario de turno con solapamiento junto a Hora | `useAppointmentForm` + `AppointmentDraftFields overlap` |
+| Monto con moneda elegible entre las aceptadas (servicio, cobro) | `MoneyField` (sufijo tocable de `FieldWithSuffix`) |
+| Moneda de una lista completa con búsqueda (moneda base) | `CurrencyField` |
 | Columnas comunes de un modelo sincronizado | Heredar de `SyncedModel` (o `CommissionRuleModel`) en `database/models.ts` |
 
 ## Falsos positivos (no se corrigen)

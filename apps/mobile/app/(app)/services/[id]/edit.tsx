@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
-import { useBusinessSettings } from '../../../../src/business/businessSettingsRepository';
+import { useBusinessCurrencies } from '../../../../src/business/businessSettingsRepository';
 import { Button } from '../../../../src/components/atoms';
 import { FormScreen, ToggleRow } from '../../../../src/components/forms';
 import { useFormSubmit } from '../../../../src/lib/useFormSubmit';
@@ -21,9 +21,9 @@ export default function ServiceEditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, syncNow } = useAuth();
   const form = useServiceFormState();
-  // Moneda siempre igual a la base del negocio, en vivo (no la guardada en el servicio).
-  // El precio se guarda en la moneda base; sin conocerla no se guarda (F5).
-  const currency = useBusinessSettings(profile)?.baseCurrency ?? '';
+  // El precio conserva la moneda guardada en el servicio, aunque la base haya cambiado; se puede
+  // elegir otra. Sin conocer la base no se guarda (F5).
+  const { baseCurrency, accepted } = useBusinessCurrencies(profile);
   const [isActive, setIsActive] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const { busy, errors, setErrors, submit } = useFormSubmit('No se pudo guardar el servicio.');
@@ -47,8 +47,8 @@ export default function ServiceEditScreen() {
 
   const onSave = () =>
     submit(async () => {
-      if (!profile || !id || !currency) return;
-      await updateService(profile, id, form.toDraft(currency));
+      if (!profile || !id || !baseCurrency) return;
+      await updateService(profile, id, form.toDraft(baseCurrency));
       await setServiceActive(profile, id, isActive);
       void syncNow();
       router.back();
@@ -61,7 +61,7 @@ export default function ServiceEditScreen() {
       submitLabel="Guardar cambios"
       busy={busy}
       onSubmit={onSave}
-      submitDisabled={!loaded || !currency}
+      submitDisabled={!loaded || !baseCurrency}
       secondaryActions={
         <Button
           variant="danger-ghost"
@@ -70,7 +70,7 @@ export default function ServiceEditScreen() {
         />
       }
     >
-      <ServiceFormFields form={form} currency={currency} />
+      <ServiceFormFields form={form} baseCurrency={baseCurrency} accepted={accepted} />
       <ToggleRow label="Servicio activo" value={isActive} onValueChange={setIsActive} />
     </FormScreen>
   );

@@ -2,7 +2,7 @@
 area: Entorno y pruebas
 tipo: Operativo
 resumen: "Development build en teléfono Android por USB: APK, Metro con localhost, adb reverse, sync caído, JSI de WatermelonDB."
-actualizado: 2026-12-15
+actualizado: 2026-12-16
 ---
 
 # Prueba en vivo en un dispositivo Android (development build + USB)
@@ -84,6 +84,7 @@ En el launcher de la app: **Enter URL manually** y `http://localhost:8114`. Hay 
 
 ## Gotchas confirmados
 
+- **Tras reiniciar Metro, la app sigue con el JS viejo.** Si Metro se cayó (cable desconectado, terminal cerrada), al levantarlo de nuevo la app no se recarga sola: muestra pantallas sin los cambios aunque el bundle ya los tenga (2026-12-16). Arreglo, sin tocar el teléfono: `adb -s <serial> shell am start -a android.intent.action.VIEW -d "'exp+turnos-salon://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8114'" com.turnossalon.app`. Para confirmar que Metro sirve el código nuevo: descargar `http://127.0.0.1:8114/node_modules/expo-router/entry.bundle?platform=android&dev=true` y buscar un texto nuevo.
 - **La IP de la VPN no sirve.** `10.8.0.17` (interfaz `backend-jean`) solo es alcanzable desde la VPN; el teléfono está en el Wi-Fi `192.168.100.x`. Por eso se usa USB con `adb reverse`, que no depende de ninguna IP.
 - **Metro anunció una IP inexistente** (`192.168.1.179`, red anterior) en el manifest, y el teléfono no pudo bajar el bundle. Síntoma en el teléfono: pantalla "There was a problem loading the project... Unable to load script... `index.android.bundle`", porque la app cae al bundle embebido, que un build de desarrollo no tiene. Arreglo: `REACT_NATIVE_PACKAGER_HOSTNAME=localhost` más `adb reverse`.
 - Verificar qué anuncia Metro antes de abrir la app:

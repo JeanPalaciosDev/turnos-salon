@@ -5,6 +5,7 @@ import {
   calculateWorkerCommission,
   canViewCommissions,
   canViewDashboard,
+  comparablePriceWeights,
   type CommissionableAppointment,
   type CommissionRule,
   type DashboardSummary,
@@ -42,6 +43,20 @@ export type CommissionPeriodView = Omit<DashboardSummary, 'per_worker'> & {
 };
 
 /** Tasas del dueño desde la base local (F9). Null si no hay o business_config no llegó. */
+/** Peso de cada servicio del turno en el reparto de lo cobrado (precio snapshot comparable). */
+function serviceWeights(
+  rows: AppointmentServiceModel[],
+  rates: ExchangeRates | null,
+  baseCurrency: string
+): CommissionableAppointment['services'] {
+  const weights = comparablePriceWeights(
+    rows.map((row) => ({ amount: row.priceAmount ?? 0, currency: row.priceCurrency ?? baseCurrency })),
+    rates,
+    baseCurrency
+  );
+  return rows.map((row, i) => ({ service_id: row.serviceId, price_weight: weights[i] ?? 0 }));
+}
+
 async function readExchangeRates(profile: UserProfile): Promise<ExchangeRates | null> {
   try {
     const business = await database
@@ -189,12 +204,10 @@ export async function getCommissionsForPeriod(
     const entry: CommissionableAppointment = {
       appointment_id: appointment.id,
       collected,
-      // El precio snapshot pondera el reparto de lo cobrado entre servicios,
-      // que es lo que permite aplicar un porcentaje distinto por servicio.
-      services: (servicesByAppointment.get(appointment.id) ?? []).map((row) => ({
-        service_id: row.serviceId,
-        price_weight: row.priceAmount ?? 0,
-      })),
+      // El precio snapshot pondera el reparto de lo cobrado entre servicios, que es lo que
+      // permite aplicar un porcentaje distinto por servicio. Con precios en monedas distintas,
+      // los pesos se llevan a la moneda base.
+      services: serviceWeights(servicesByAppointment.get(appointment.id) ?? [], exchangeRates, baseCurrency),
     };
 
     const list = commissionablesByWorker.get(workerId) ?? [];

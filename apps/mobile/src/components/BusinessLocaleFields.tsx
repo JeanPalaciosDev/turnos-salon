@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
-import { FormGroup, FormHint, FormLabel, FormSelect } from './forms';
+import { CurrencyField } from './CurrencyField';
+import { FormGroup, FormLabel, FormSelect } from './forms';
 import { SelectModal } from './modals';
-import { CURRENCY_OPTIONS, currencyDisplay } from './modals/currencyOptions';
 import { getTimezoneOptions, timezoneDisplay } from './modals/timezoneOptions';
 
 interface BusinessLocaleFieldsProps {
@@ -25,20 +25,17 @@ export function BusinessLocaleFields({
   onTimezoneChange,
   currencyHint,
 }: BusinessLocaleFieldsProps) {
-  const [currencyOpen, setCurrencyOpen] = useState(false);
   const [timezoneOpen, setTimezoneOpen] = useState(false);
 
   return (
     <>
-      <FormGroup>
-        <FormLabel label="Moneda base" />
-        <FormSelect
-          value={currencyDisplay(currency)}
-          placeholder="Elegir moneda"
-          onPress={() => setCurrencyOpen(true)}
-        />
-        {currencyHint ? <FormHint text={currencyHint} /> : null}
-      </FormGroup>
+      <CurrencyField
+        label="Moneda base"
+        title="Moneda base"
+        currency={currency}
+        onChange={onCurrencyChange}
+        hint={currencyHint}
+      />
       <FormGroup>
         <FormLabel label="Zona horaria" />
         <FormSelect
@@ -48,16 +45,6 @@ export function BusinessLocaleFields({
         />
       </FormGroup>
 
-      <SelectModal
-        visible={currencyOpen}
-        title="Moneda base"
-        options={CURRENCY_OPTIONS}
-        searchable
-        searchPlaceholder="Buscar moneda..."
-        selected={currency}
-        onSelect={onCurrencyChange}
-        onClose={() => setCurrencyOpen(false)}
-      />
       <SelectModal
         visible={timezoneOpen}
         title="Zona horaria"
