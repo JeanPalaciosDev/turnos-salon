@@ -5,6 +5,8 @@
  *
  * Cada monto conserva su moneda real (F9). La conversión a la base usa las tasas del día, que el
  * cierre congela: las estadísticas de un día cerrado no cambian si el dueño cambia las tasas.
+ * Desde la fase 4 (00032) la comisión y el salario que se pagan también van por moneda
+ * (`commission_paid`, `salary_paid`): el dueño puede pagar 100 CUP + 2 USD.
  */
 import {
   calculateWorkerCommission,
@@ -83,16 +85,10 @@ export type DayClosingLineDraft = {
   collected: CurrencyAmounts;
   /** Comisión según las reglas, por moneda. Se guarda como referencia. */
   commission_calculated: CurrencyAmounts;
-  /** Comisión que cuenta, prellenada desde la calculada. */
-  commission_final: number;
-  commission_currency: string;
-  /**
-   * True si la calculada mezcla monedas y falta alguna tasa: la final queda en 0 en la base y la
-   * UI pide revisarla.
-   */
-  commission_needs_review: boolean;
-  salary: number;
-  salary_currency: string;
+  /** Comisión que se paga, por moneda: prellenada con la calculada, sin convertir (D10). */
+  commission_paid: CurrencyAmounts;
+  /** Salario del día, por moneda: prellenado con el de referencia de la ficha (D11). */
+  salary_paid: CurrencyAmounts;
 };
 
 /** Cobrado por método de pago y moneda: `{ cash: { CUP: 20000 } }`. */
@@ -123,28 +119,14 @@ function normalizeCurrency(currency: string | undefined, fallback: string): stri
   return value ? value : fallback;
 }
 
-/**
- * Comisión final prellenada desde la calculada: una moneda se usa tal cual; varias se convierten a
- * la base con las tasas del día. Si falta una tasa (o son de otra base), 0 en la base y a revisar.
- */
-function prefillCommission(
-  calculated: CurrencyAmounts,
-  rates: ExchangeRates | null,
-  base: string
-): Pick<DayClosingLineDraft, 'commission_final' | 'commission_currency' | 'commission_needs_review'> {
-  const entries = Object.entries(calculated);
-  if (entries.length === 0) {
-    return { commission_final: 0, commission_currency: base, commission_needs_review: false };
+/** Montos por moneda listos para guardar: monedas en mayúsculas y sin los que quedan en 0. */
+export function normalizeAmounts(amounts: CurrencyAmounts): CurrencyAmounts {
+  const result: CurrencyAmounts = {};
+  for (const [currency, amount] of Object.entries(amounts)) {
+    const key = currency.trim().toUpperCase();
+    if (key) result[key] = (result[key] ?? 0) + amount;
   }
-  if (entries.length === 1) {
-    const [currency, amount] = entries[0];
-    return { commission_final: amount, commission_currency: currency, commission_needs_review: false };
-  }
-  const conversion = convertToBase(calculated, rates, base);
-  if (conversion.missing.length > 0 || conversion.staleRates) {
-    return { commission_final: 0, commission_currency: base, commission_needs_review: true };
-  }
-  return { commission_final: conversion.total, commission_currency: base, commission_needs_review: false };
+  return addAmounts({}, result);
 }
 
 /**
@@ -187,10 +169,10 @@ export function buildDayClosingDraft(input: DayClosingDraftInput): DayClosingDra
         appointments_done: own.length,
         collected: commission.total_collected,
         commission_calculated: calculated,
-        ...prefillCommission(calculated, input.exchange_rates, base),
-        salary: worker.daily_salary ?? 0,
-        salary_currency:
-          worker.daily_salary === undefined ? base : normalizeCurrency(worker.salary_currency, base),
+        commission_paid: addAmounts({}, calculated),
+        salary_paid: worker.daily_salary
+          ? { [normalizeCurrency(worker.salary_currency, base)]: worker.daily_salary }
+          : {},
       };
     })
     .sort((a, b) => a.worker_name.localeCompare(b.worker_name, 'es'));
@@ -209,10 +191,8 @@ export function buildDayClosingDraft(input: DayClosingDraftInput): DayClosingDra
 /** Lo que el resumen necesita de una línea (draft o guardada). */
 export type DayClosingLineAmounts = {
   worked: boolean;
-  commission_final: number;
-  commission_currency: string;
-  salary: number;
-  salary_currency: string;
+  commission_paid: CurrencyAmounts;
+  salary_paid: CurrencyAmounts;
 };
 
 export type DayClosingSummary = {
@@ -234,14 +214,8 @@ export function summarizeDayClosing(
   lines: DayClosingLineAmounts[]
 ): DayClosingSummary {
   const worked = lines.filter((line) => line.worked);
-  const commissions = worked.reduce<CurrencyAmounts>(
-    (sum, line) => addAmounts(sum, { [line.commission_currency]: line.commission_final }),
-    {}
-  );
-  const salaries = worked.reduce<CurrencyAmounts>(
-    (sum, line) => addAmounts(sum, { [line.salary_currency]: line.salary }),
-    {}
-  );
+  const commissions = worked.reduce<CurrencyAmounts>((sum, line) => addAmounts(sum, line.commission_paid), {});
+  const salaries = worked.reduce<CurrencyAmounts>((sum, line) => addAmounts(sum, line.salary_paid), {});
   const net = subtractAmounts(subtractAmounts(closing.collected, commissions), salaries);
   return {
     collected: addAmounts({}, closing.collected),
@@ -258,34 +232,38 @@ function isAmount(value: number | undefined): boolean {
   return value != null && Number.isSafeInteger(value) && value >= 0;
 }
 
-/** Valida lo que el dueño edita en una línea. Devuelve los errores, vacío si está bien. */
-export function validateDayClosingLine(line: {
-  commission_final?: number;
-  commission_currency?: string;
-  salary?: number;
-  salary_currency?: string;
-}): string[] {
+function amountsErrors(amounts: CurrencyAmounts | undefined, concept: string): string[] {
+  const entries = Object.entries(amounts ?? {});
   const errors: string[] = [];
-  if (!isAmount(line.commission_final)) {
-    errors.push('La comisión debe ser un monto de 0 o mayor');
+  if (entries.some(([, amount]) => !isAmount(amount))) {
+    errors.push(`${concept} debe tener montos de 0 o mayores`);
   }
-  if (!ISO_CURRENCY.test(line.commission_currency?.trim().toUpperCase() ?? '')) {
-    errors.push('La comisión necesita una moneda');
+  if (entries.some(([currency]) => !ISO_CURRENCY.test(currency.trim().toUpperCase()))) {
+    errors.push(`${concept} necesita una moneda en cada monto`);
   }
-  if (!isAmount(line.salary)) {
-    errors.push('El salario debe ser un monto de 0 o mayor');
-  }
-  if (!ISO_CURRENCY.test(line.salary_currency?.trim().toUpperCase() ?? '')) {
-    errors.push('El salario necesita una moneda');
+  const currencies = entries.map(([currency]) => currency.trim().toUpperCase());
+  if (new Set(currencies).size !== currencies.length) {
+    errors.push(`${concept} repite una moneda`);
   }
   return errors;
+}
+
+/** Valida lo que el dueño edita en una línea. Devuelve los errores, vacío si está bien. */
+export function validateDayClosingLine(line: {
+  commission_paid?: CurrencyAmounts;
+  salary_paid?: CurrencyAmounts;
+}): string[] {
+  return [...amountsErrors(line.commission_paid, 'La comisión'), ...amountsErrors(line.salary_paid, 'El salario')];
 }
 
 /** Formateador de dinero de la app (formatMoney): el dominio no conoce el formato visible. */
 export type MoneyFormatter = (amount: number, currency: string) => string;
 
+/** "100 CUP + 2 USD", la base primero; sin montos, 0 en la base. */
 function amountsText(amounts: CurrencyAmounts, base: string, format: MoneyFormatter): string {
-  const entries = Object.entries(amounts);
+  const entries = Object.entries(amounts).sort(([a], [b]) =>
+    a === base ? -1 : b === base ? 1 : a.localeCompare(b)
+  );
   if (entries.length === 0) return format(0, base);
   return entries.map(([currency, amount]) => format(amount, currency)).join(' + ');
 }
@@ -326,8 +304,7 @@ export function dayClosingShareText(input: {
     for (const line of worked) {
       const note = line.note?.trim() ? ` (${line.note.trim()})` : '';
       out.push(
-        `• ${line.worker_name}: comisión ${format(line.commission_final, line.commission_currency)}, ` +
-          `salario ${format(line.salary, line.salary_currency)}${note}`
+        `• ${line.worker_name}: comisión ${text(line.commission_paid)}, salario ${text(line.salary_paid)}${note}`
       );
     }
   }
@@ -379,17 +356,10 @@ export const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
  */
 export function workerIncomeStats(lines: WorkerIncomeLine[]): WorkerIncomeStats {
   const worked = lines.filter((line) => line.worked);
-  const incomeOf = (line: WorkerIncomeLine) =>
-    addAmounts({ [line.commission_currency]: line.commission_final }, { [line.salary_currency]: line.salary });
+  const incomeOf = (line: WorkerIncomeLine) => addAmounts(line.commission_paid, line.salary_paid);
 
-  const total_commission = worked.reduce<CurrencyAmounts>(
-    (sum, line) => addAmounts(sum, { [line.commission_currency]: line.commission_final }),
-    {}
-  );
-  const total_salary = worked.reduce<CurrencyAmounts>(
-    (sum, line) => addAmounts(sum, { [line.salary_currency]: line.salary }),
-    {}
-  );
+  const total_commission = worked.reduce<CurrencyAmounts>((sum, line) => addAmounts(sum, line.commission_paid), {});
+  const total_salary = worked.reduce<CurrencyAmounts>((sum, line) => addAmounts(sum, line.salary_paid), {});
   const total_income = addAmounts(total_commission, total_salary);
   const days = worked.length;
 

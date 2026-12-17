@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { router } from 'expo-router';
 
 import { useAuth } from '../../src/auth/AuthProvider';
@@ -61,21 +61,18 @@ export default function BootstrapScreen() {
         {error ? <FormHint text={error} variant="error" /> : null}
       </ScrollView>
 
-      <View style={styles.footerWrap}>
-        <FormFooter>
-          <Button
-            variant="primary"
-            label={busy ? 'Creando…' : 'Crear salón'}
-            onPress={() => void onSubmit()}
-            disabled={busy}
-          />
-        </FormFooter>
-      </View>
+      <FormFooter>
+        <Button
+          variant="primary"
+          label={busy ? 'Creando…' : 'Crear salón'}
+          onPress={() => void onSubmit()}
+          disabled={busy}
+        />
+      </FormFooter>
     </AppScreen>
   );
 }
 
 const useStyles = createStyles((t) => ({
   body: { padding: t.spacing.xl, gap: t.spacing.lg, flexGrow: 1, justifyContent: 'center' },
-  footerWrap: { paddingBottom: t.spacing.lg },
 }));

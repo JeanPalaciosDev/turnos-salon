@@ -35,7 +35,7 @@ export type TableName = (typeof TABLES)[keyof typeof TABLES];
  * salario de referencia en workers.
  * v8 (2026-12): day_closing_lines.closing_date, copia de la fecha del cierre (migración 00031).
  */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 /**
  * Definición del schema para WatermelonDB.
@@ -206,10 +206,11 @@ export const schemaDefinition = {
         { name: 'appointments_done', type: 'number' as const },
         { name: 'collected', type: 'string' as const, isOptional: true },
         { name: 'commission_calculated', type: 'string' as const },
-        { name: 'commission_final', type: 'number' as const },
-        { name: 'commission_currency', type: 'string' as const },
-        { name: 'salary', type: 'number' as const },
-        { name: 'salary_currency', type: 'string' as const },
+        // v9 (00032): comisión y salario pagados por moneda, CurrencyAmounts en JSON. Reemplazan a
+        // commission_final/commission_currency y salary/salary_currency, que quedan en la tabla
+        // SQLite de los teléfonos que venían de v7-v8 pero ya no se leen ni se sincronizan.
+        { name: 'commission_paid', type: 'string' as const },
+        { name: 'salary_paid', type: 'string' as const },
         { name: 'note', type: 'string' as const, isOptional: true },
         { name: 'updated_at', type: 'number' as const },
         { name: 'sync_version', type: 'number' as const },

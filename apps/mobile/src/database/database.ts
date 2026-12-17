@@ -1,5 +1,5 @@
 import {Database} from '@nozbe/watermelondb';
-import {addColumns, createTable, schemaMigrations,} from '@nozbe/watermelondb/Schema/migrations';
+import {addColumns, createTable, schemaMigrations, unsafeExecuteSql,} from '@nozbe/watermelondb/Schema/migrations';
 import type {UserProfile} from '@turnos/core';
 import {migrations, schemaDefinition} from '@turnos/models';
 
@@ -39,18 +39,20 @@ const databaseMigrations = schemaMigrations({
         const definition = schemaDefinition.tables[
           step.name as keyof typeof schemaDefinition.tables
           ];
-        return createTable({
-          name: step.name,
-          columns: definition.columns
-            .filter((c) => !step.omitColumns?.includes(c.name))
-            .map((c) => ({
+        const current: {name: string; type: SchemaColumnType; isOptional?: boolean}[] = definition.columns
+          .filter((c) => !step.omitColumns?.includes(c.name))
+          .map((c) => ({
             name: c.name,
             type: c.type,
             ...((c as { isOptional?: boolean }).isOptional === undefined
               ? {}
               : {isOptional: (c as { isOptional?: boolean }).isOptional}),
-          })),
-        });
+          }));
+        const legacy = (step.legacyColumns ?? []).map((c) => ({name: c.name, type: c.type as SchemaColumnType}));
+        return createTable({name: step.name, columns: [...current, ...legacy]});
+      }
+      if (step.type === 'sql') {
+        return unsafeExecuteSql(step.sql);
       }
       // destroy_table u otros no se usan todavía.
       throw new Error(`Migration step no soportado: ${step.type}`);

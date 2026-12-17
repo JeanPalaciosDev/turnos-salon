@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
 import { ConfirmCancelRow } from './ConfirmCancelRow';
+import { PeriodStepper } from './PeriodStepper';
 
 interface CalendarProps {
   selected?: Date;
@@ -15,7 +16,7 @@ interface CalendarProps {
   todayIso?: string;
 }
 
-const MONTH_NAMES = [
+export const MONTH_NAMES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
@@ -115,27 +116,13 @@ export function Calendar({
   return (
     <View style={styles.container}>
       {/* Cabecera de mes */}
-      <View style={styles.monthHeader}>
-        <Pressable
-          onPress={prevMonth}
-          style={({ pressed }) => [styles.navBtn, pressed && styles.navBtnPressed]}
-          accessibilityLabel="Mes anterior"
-          hitSlop={8}
-        >
-          <Text style={styles.navArrow}>‹</Text>
-        </Pressable>
-        <Text style={styles.monthTitle}>
-          {MONTH_NAMES[currentMonth]} {currentYear}
-        </Text>
-        <Pressable
-          onPress={nextMonth}
-          style={({ pressed }) => [styles.navBtn, pressed && styles.navBtnPressed]}
-          accessibilityLabel="Mes siguiente"
-          hitSlop={8}
-        >
-          <Text style={styles.navArrow}>›</Text>
-        </Pressable>
-      </View>
+      <PeriodStepper
+        label={`${MONTH_NAMES[currentMonth]} ${currentYear}`}
+        onPrev={prevMonth}
+        onNext={nextMonth}
+        prevLabel="Mes anterior"
+        nextLabel="Mes siguiente"
+      />
 
       {/* Fila de nombres de días */}
       <View style={styles.weekRow}>
@@ -202,35 +189,6 @@ export function Calendar({
 const useStyles = createStyles((t) => ({
   container: {
     gap: t.spacing.sm,
-  },
-  monthHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: t.spacing.sm,
-    marginBottom: t.spacing.xs,
-  },
-  navBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: t.radius.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navBtnPressed: {
-    backgroundColor: t.palette.bgSunken,
-  },
-  navArrow: {
-    fontSize: t.typeScale.h2.fontSize,
-    lineHeight: t.typeScale.h2.lineHeight,
-    fontFamily: t.typeScale.h2.fontFamily,
-    color: t.palette.textSecondary,
-  },
-  monthTitle: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.textPrimary,
   },
   weekRow: {
     flexDirection: 'row',

@@ -61,6 +61,17 @@ tabla con `add_columns`, un teléfono que salta varias versiones la crearía dos
 migración local falla. Declarar la columna en `omitColumns` del `create_table` viejo
 (`packages/models/src/migrations.ts`).
 
+**Columnas que cambian de forma o se borran (00032, v9):** WatermelonDB no borra columnas.
+Se agregan las nuevas con `add_columns` y un paso `sql` (`unsafeExecuteSql`, solo SQLite; Loki
+en web lo ignora) las rellena desde las viejas: el servidor no vuelve a mandar filas que el
+cursor del teléfono ya pasó, así que sin ese relleno quedarían vacías. Las viejas salen del
+schema pero siguen en la tabla SQLite. El `create_table` anterior las recrea con
+`legacyColumns`: si no, un teléfono que salta varias versiones no las tiene y el relleno
+falla. En el servidor, `sync_apply_record` acepta todavía las columnas viejas de un cliente
+anterior y las convierte (`COALESCE(nueva, conversión(vieja))`), y `sync_pull` deja de mandar
+la tabla a las versiones que esperan la forma vieja. Probar el SQL del relleno en un SQLite
+real (`node:sqlite` de Node 22) antes de llevarlo al teléfono.
+
 ## Gate de version: el fallo mas caro
 
 `sync_pull` valida la version de schema que manda el cliente. Si subes `SCHEMA_VERSION` en
@@ -76,7 +87,7 @@ WHERE n.nspname = 'public' AND p.proname = 'sync_pull';
 ```
 
 Busca `p_schema_version NOT IN (...)` y confirma que tu version este incluida. Hoy acepta
-1 a 8 (00031). `npm run doctor` desde la raiz compara ambos lados y falla si divergen.
+1 a 9 (00032). `npm run doctor` desde la raiz compara ambos lados y falla si divergen.
 
 ## Trampa de los triggers y RPCs compartidas
 
@@ -162,7 +173,7 @@ Verificacion final obligatoria, en este orden:
 ## Reglas inamovibles
 
 - Migraciones numeradas INMUTABLES: no editar una aplicada, agregar la siguiente
-  (hoy la ultima es `00031`).
+  (hoy la ultima es `00032`).
 - Que una migracion exista en el repo NO significa que este desplegada. No afirmar deploy sin
   verificarlo contra el destino real (`npx supabase migration list`).
 - Sin service-role en el bundle: la autorizacion la aplican RLS y las RPCs `SECURITY DEFINER`

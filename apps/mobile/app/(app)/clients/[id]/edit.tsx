@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../../../../src/auth/AuthProvider';
 import { ClientFormFields, useClientFormState } from '../../../../src/clients/ClientFormFields';
 import { getClient, updateClient } from '../../../../src/clients/clientRepository';
-import { Button } from '../../../../src/components/atoms';
 import { FormScreen } from '../../../../src/components/forms';
 import { useFormSubmit } from '../../../../src/lib/useFormSubmit';
 
@@ -48,13 +47,14 @@ export default function ClientEditScreen() {
       busy={busy}
       onSubmit={onSave}
       submitDisabled={!loaded}
-      secondaryActions={
-        <Button
-          variant="danger-ghost"
-          label="Eliminar cliente"
-          onPress={() => router.push(`/(app)/clients/${id}/delete`)}
-        />
-      }
+      menuActions={[
+        {
+          label: 'Eliminar cliente',
+          icon: 'trash-outline',
+          onPress: () => router.push(`/(app)/clients/${id}/delete`),
+          danger: true,
+        },
+      ]}
     >
       <ClientFormFields form={form} />
     </FormScreen>

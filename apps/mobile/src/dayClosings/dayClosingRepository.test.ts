@@ -44,10 +44,8 @@ const lines = () => database.get<DayClosingLineModel>(TABLES.DAY_CLOSING_LINES).
 const anaInput = (extra: Partial<Parameters<typeof closeDay>[2][number]> = {}) => ({
   workerId: ANA,
   worked: true,
-  commissionFinal: 150000,
-  commissionCurrency: 'ARS',
-  salary: 100000,
-  salaryCurrency: 'ARS',
+  commissionPaid: { ARS: 150000 },
+  salaryPaid: { ARS: 100000 },
   ...extra,
 });
 
@@ -65,9 +63,9 @@ describe('closeDay', () => {
     expect(await lines()).toHaveLength(1);
     expect(ana?.closingId).toBe(closing.id);
     expect(ana?.collected).toEqual({ ARS: 500000 });
-    // Ana tiene 40 %: la calculada queda como referencia y la final es la editada.
+    // Ana tiene 40 %: la calculada queda como referencia y la pagada es la editada.
     expect(ana?.commissionCalculated).toEqual({ ARS: 200000 });
-    expect(ana?.commissionFinal).toBe(150000);
+    expect(ana?.commissionPaid).toEqual({ ARS: 150000 });
     expect(ana?.note).toBe('Ajuste acordado');
   });
 
@@ -88,11 +86,24 @@ describe('closeDay', () => {
     await expect(closeDay(owner, DAY, [])).rejects.toThrow('Este día ya está cerrado.');
   });
 
-  it('rechaza montos negativos', async () => {
+  it('rechaza montos negativos e ilegibles', async () => {
     await finishWithPayment();
-    await expect(closeDay(owner, DAY, [anaInput({ salary: -1 })])).rejects.toBeInstanceOf(
+    await expect(closeDay(owner, DAY, [anaInput({ salaryPaid: { ARS: -1 } })])).rejects.toBeInstanceOf(
       DayClosingValidationError,
     );
+    await expect(closeDay(owner, DAY, [anaInput({ commissionPaid: { ARS: Number.NaN } })])).rejects.toBeInstanceOf(
+      DayClosingValidationError,
+    );
+  });
+
+  it('guarda comisión y salario en varias monedas, sin los montos en 0', async () => {
+    await finishWithPayment();
+    await closeDay(owner, DAY, [
+      anaInput({ commissionPaid: { ARS: 100000, usd: 2000 }, salaryPaid: { ARS: 0, USD: 500 } }),
+    ]);
+    const [ana] = await lines();
+    expect(ana?.commissionPaid).toEqual({ ARS: 100000, USD: 2000 });
+    expect(ana?.salaryPaid).toEqual({ USD: 500 });
   });
 });
 
@@ -102,16 +113,18 @@ describe('updateDayClosing', () => {
     const closing = await closeDay(owner, DAY, [anaInput()]);
     const ratesBefore = closing.exchangeRatesRaw;
 
-    await updateDayClosing(owner, closing.id, [anaInput({ commissionFinal: 180000, note: 'Corrección' })]);
+    await updateDayClosing(owner, closing.id, [
+      anaInput({ commissionPaid: { ARS: 180000, USD: 100 }, note: 'Corrección' }),
+    ]);
     let [ana] = await lines();
-    expect(ana?.commissionFinal).toBe(180000);
+    expect(ana?.commissionPaid).toEqual({ ARS: 180000, USD: 100 });
     expect(ana?.note).toBe('Corrección');
     expect(ana?.collected).toEqual({ ARS: 500000 });
 
-    // Sin "Trabajó hoy", comisión y salario quedan en 0.
+    // Sin "Trabajó hoy", comisión y salario quedan vacíos.
     await updateDayClosing(owner, closing.id, [anaInput({ worked: false })]);
     [ana] = await lines();
-    expect(ana).toMatchObject({ worked: false, commissionFinal: 0, salary: 0 });
+    expect(ana).toMatchObject({ worked: false, commissionPaid: {}, salaryPaid: {} });
 
     const [saved] = await closings();
     expect(saved?.exchangeRatesRaw).toBe(ratesBefore);
@@ -133,7 +146,7 @@ describe('refreshDayClosingFromCurrent', () => {
     expect(saved?.collectedByMethod).toEqual({ cash: { ARS: 500000 }, transfer: { ARS: 100000 } });
     const [ana] = await lines();
     expect(ana?.commissionCalculated).toEqual({ ARS: 240000 });
-    expect(ana?.commissionFinal).toBe(150000);
+    expect(ana?.commissionPaid).toEqual({ ARS: 150000 });
   });
 });
 
@@ -142,11 +155,15 @@ describe('loadDayClosing', () => {
     await finishWithPayment();
     const draft = await loadDayClosing(owner, DAY);
     expect(draft.closingId).toBeNull();
-    expect(draft.lines[0]).toMatchObject({ worker_name: 'Ana', commission_final: 200000 });
+    expect(draft.lines[0]).toMatchObject({ worker_name: 'Ana', commission_paid: { ARS: 200000 } });
 
     await closeDay(owner, DAY, [anaInput()]);
     const closed = await loadDayClosing(owner, DAY);
     expect(closed.closingId).not.toBeNull();
-    expect(closed.lines[0]).toMatchObject({ worker_name: 'Ana', commission_final: 150000, salary: 100000 });
+    expect(closed.lines[0]).toMatchObject({
+      worker_name: 'Ana',
+      commission_paid: { ARS: 150000 },
+      salary_paid: { ARS: 100000 },
+    });
   });
 });

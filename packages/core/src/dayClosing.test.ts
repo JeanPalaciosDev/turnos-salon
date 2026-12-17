@@ -10,6 +10,7 @@ import {
   workerIncomeStats,
   type DayClosingAppointmentInput,
   type DayClosingDraftInput,
+  type DayClosingLineAmounts,
   type DayClosingWorkerInput,
   type WorkerIncomeLine,
 } from './dayClosing';
@@ -135,53 +136,43 @@ describe('buildDayClosingDraft', () => {
     expect(ana.commission_calculated).toEqual({ CUP: 2000, USD: 100 });
   });
 
-  it('comisión final en una sola moneda: el mismo monto y moneda', () => {
-    const dario = lineOf(draftInput(), 'w-dario');
-    expect(dario.commission_final).toBe(2000);
-    expect(dario.commission_currency).toBe('CUP');
-    expect(dario.commission_needs_review).toBe(false);
+  it('comisión sugerida en una sola moneda: el mismo monto y moneda', () => {
+    expect(lineOf(draftInput(), 'w-dario').commission_paid).toEqual({ CUP: 2000 });
   });
 
-  it('comisión final en varias monedas: convertida a la base con las tasas del día', () => {
-    const ana = lineOf(draftInput(), 'w-ana');
-    expect(ana.commission_final).toBe(2000 + 100 * 1000);
-    expect(ana.commission_currency).toBe('CUP');
-    expect(ana.commission_needs_review).toBe(false);
+  it('comisión sugerida en varias monedas: cada una tal cual, sin convertir (D10)', () => {
+    expect(lineOf(draftInput(), 'w-ana').commission_paid).toEqual({ CUP: 2000, USD: 100 });
   });
 
-  it('comisión en varias monedas sin tasa: 0 en la base y a revisar', () => {
-    const ana = lineOf(draftInput({ exchange_rates: null }), 'w-ana');
-    expect(ana.commission_final).toBe(0);
-    expect(ana.commission_currency).toBe('CUP');
-    expect(ana.commission_needs_review).toBe(true);
+  it('comisión sugerida en varias monedas sin tasa: no hace falta la tasa', () => {
+    expect(lineOf(draftInput({ exchange_rates: null }), 'w-ana').commission_paid).toEqual({ CUP: 2000, USD: 100 });
   });
 
-  it('sin turnos, la comisión es 0 en la base', () => {
+  it('sin turnos, la comisión queda vacía (0)', () => {
     const carla = lineOf(draftInput(), 'w-carla');
     expect(carla.commission_calculated).toEqual({});
-    expect(carla.commission_final).toBe(0);
-    expect(carla.commission_currency).toBe('CUP');
+    expect(carla.commission_paid).toEqual({});
   });
 
-  it('con las comisiones desactivadas, calculada y final quedan en 0', () => {
+  it('con las comisiones desactivadas, calculada y pagada quedan vacías', () => {
     const ana = lineOf(draftInput({ commissions_enabled: false }), 'w-ana');
     expect(ana.commission_calculated).toEqual({});
-    expect(ana.commission_final).toBe(0);
+    expect(ana.commission_paid).toEqual({});
     expect(ana.collected).toEqual({ CUP: 20000, USD: 1000 });
   });
 
-  it('salario prellenado con el de referencia, y 0 en la base si no tiene', () => {
+  it('salario prellenado con el de referencia en su moneda, y vacío si no tiene', () => {
     const input = draftInput();
-    expect(lineOf(input, 'w-ana')).toMatchObject({ salary: 50000, salary_currency: 'CUP' });
-    expect(lineOf(input, 'w-beto')).toMatchObject({ salary: 2000, salary_currency: 'USD' });
-    expect(lineOf(input, 'w-carla')).toMatchObject({ salary: 0, salary_currency: 'CUP' });
+    expect(lineOf(input, 'w-ana').salary_paid).toEqual({ CUP: 50000 });
+    expect(lineOf(input, 'w-beto').salary_paid).toEqual({ USD: 2000 });
+    expect(lineOf(input, 'w-carla').salary_paid).toEqual({});
   });
 });
 
 describe('summarizeDayClosing', () => {
   const lines = [
-    { worked: true, commission_final: 10000, commission_currency: 'CUP', salary: 20000, salary_currency: 'CUP' },
-    { worked: false, commission_final: 5000, commission_currency: 'CUP', salary: 20000, salary_currency: 'CUP' },
+    { worked: true, commission_paid: { CUP: 10000 }, salary_paid: { CUP: 20000 } },
+    { worked: false, commission_paid: { CUP: 5000 }, salary_paid: { CUP: 20000 } },
   ];
 
   it('Neto = Cobrado − Comisiones − Salarios, sin las líneas que no trabajaron', () => {
@@ -206,20 +197,30 @@ describe('summarizeDayClosing', () => {
     expect(summary.net_in_base.total).toBe(70000 + 500000);
     expect(summary.net_in_base.missing).toEqual([]);
   });
+
+  it('pagos en varias monedas: cada moneda resta de la suya', () => {
+    const summary = summarizeDayClosing(
+      { base_currency: 'CUP', exchange_rates: null, collected: { CUP: 100000, USD: 1000 } },
+      [{ worked: true, commission_paid: { CUP: 10000, USD: 200 }, salary_paid: { CUP: 20000 } }]
+    );
+    expect(summary.commissions).toEqual({ CUP: 10000, USD: 200 });
+    expect(summary.net).toEqual({ CUP: 70000, USD: 800 });
+  });
 });
 
 describe('validateDayClosingLine', () => {
-  const ok = { commission_final: 0, commission_currency: 'CUP', salary: 1000, salary_currency: 'cup' };
+  const ok = { commission_paid: { CUP: 0, USD: 200 }, salary_paid: { cup: 1000 } };
 
-  it('acepta montos enteros de 0 o más con moneda', () => {
+  it('acepta montos enteros de 0 o más con moneda, y sin montos', () => {
     expect(validateDayClosingLine(ok)).toEqual([]);
+    expect(validateDayClosingLine({ commission_paid: {}, salary_paid: {} })).toEqual([]);
   });
 
-  it('rechaza negativos, decimales y moneda vacía', () => {
-    expect(validateDayClosingLine({ ...ok, commission_final: -1 })).toHaveLength(1);
-    expect(validateDayClosingLine({ ...ok, salary: 10.5 })).toHaveLength(1);
-    expect(validateDayClosingLine({ ...ok, salary_currency: ' ' })).toHaveLength(1);
-    expect(validateDayClosingLine({ ...ok, commission_currency: undefined })).toHaveLength(1);
+  it('rechaza negativos, decimales, moneda vacía y moneda repetida', () => {
+    expect(validateDayClosingLine({ ...ok, commission_paid: { CUP: -1 } })).toHaveLength(1);
+    expect(validateDayClosingLine({ ...ok, salary_paid: { CUP: 10.5 } })).toHaveLength(1);
+    expect(validateDayClosingLine({ ...ok, salary_paid: { ' ': 100 } })).toHaveLength(1);
+    expect(validateDayClosingLine({ ...ok, salary_paid: { cup: 100, CUP: 200 } })).toHaveLength(1);
   });
 });
 
@@ -227,9 +228,9 @@ describe('dayClosingShareText', () => {
   const format = (amount: number, currency: string) => `${amount} ${currency}`;
 
   it('incluye fecha, resumen y solo los trabajadores que trabajaron', () => {
-    const lines = [
-      { worker_name: 'Ana', worked: true, commission_final: 2000, commission_currency: 'CUP', salary: 5000, salary_currency: 'CUP', note: 'Ajuste acordado' },
-      { worker_name: 'Beto', worked: false, commission_final: 0, commission_currency: 'CUP', salary: 0, salary_currency: 'CUP' },
+    const lines: (DayClosingLineAmounts & { worker_name: string; note?: string })[] = [
+      { worker_name: 'Ana', worked: true, commission_paid: { USD: 2, CUP: 2000 }, salary_paid: { CUP: 5000 }, note: 'Ajuste acordado' },
+      { worker_name: 'Beto', worked: false, commission_paid: {}, salary_paid: {} },
     ];
     const summary = summarizeDayClosing(
       { base_currency: 'CUP', exchange_rates: RATES, collected: { CUP: 20000, USD: 10 } },
@@ -239,8 +240,8 @@ describe('dayClosingShareText', () => {
 
     expect(text).toContain('Cierre del día: jueves 10 de enero');
     expect(text).toContain('Cobrado: 20000 CUP + 10 USD');
-    expect(text).toContain('Neto: 13000 CUP + 10 USD (≈ 23000 CUP)');
-    expect(text).toContain('• Ana: comisión 2000 CUP, salario 5000 CUP (Ajuste acordado)');
+    expect(text).toContain('Neto: 13000 CUP + 8 USD (≈ 21000 CUP)');
+    expect(text).toContain('• Ana: comisión 2000 CUP + 2 USD, salario 5000 CUP (Ajuste acordado)');
     expect(text).not.toContain('Beto');
   });
 });
@@ -264,10 +265,8 @@ describe('workerIncomeStats', () => {
   const line = (closing_date: string, commission: number, salary: number, extra: Partial<WorkerIncomeLine> = {}): WorkerIncomeLine => ({
     closing_date,
     worked: true,
-    commission_final: commission,
-    commission_currency: 'CUP',
-    salary,
-    salary_currency: 'CUP',
+    commission_paid: commission ? { CUP: commission } : {},
+    salary_paid: salary ? { CUP: salary } : {},
     ...extra,
   });
 
@@ -288,7 +287,7 @@ describe('workerIncomeStats', () => {
   it('con monedas distintas promedia cada una por separado, sin convertir', () => {
     const stats = workerIncomeStats([
       line('2030-01-07', 0, 3000),
-      line('2030-01-08', 10, 3000, { commission_currency: 'USD' }),
+      line('2030-01-08', 0, 3000, { commission_paid: { USD: 10 } }),
     ]);
     expect(stats.total_income).toEqual({ CUP: 6000, USD: 10 });
     expect(stats.average_income).toEqual({ CUP: 3000, USD: 5 });

@@ -5,9 +5,11 @@
  *   las cifras de un mes no cambian si después cambian las tasas. Un día que no se puede convertir
  *   (falta una tasa o se cerró con otra moneda base) no se suma y se informa en `skipped_days`.
  * - R10 sale de los turnos y cobros del período, con las tasas actuales (no hay otras).
+ * - Con `onlyCurrency` (chip "Solo USD") todo se calcula con lo que se movió en esa moneda, sin
+ *   convertir: no hay días ni cobros que se salteen por falta de tasa.
  */
 import { apportionAmount } from './commissions';
-import { convertToBase, type CurrencyAmounts, type ExchangeRates } from './currency';
+import { convertToBase, currenciesOf, type CurrencyAmounts, type ExchangeRates } from './currency';
 import { WEEKDAY_ORDER, weekdayOf } from './dayClosing';
 import type { AppointmentStatus } from './types';
 
@@ -19,10 +21,8 @@ export type ClosingLineForStats = {
   /** Cobrado en sus turnos, por moneda. */
   collected: CurrencyAmounts;
   commission_calculated: CurrencyAmounts;
-  commission_final: number;
-  commission_currency: string;
-  salary: number;
-  salary_currency: string;
+  commission_paid: CurrencyAmounts;
+  salary_paid: CurrencyAmounts;
 };
 
 export type ClosingForStats = {
@@ -52,6 +52,8 @@ export type WorkerClosingStats = {
 
 export type ClosingStats = {
   base_currency: string;
+  /** Moneda de las cifras: la base, o la de `onlyCurrency`. */
+  currency: string;
   /** Días cerrados que entran en las cifras. */
   days: number;
   /** Días cerrados que no se pudieron convertir a la base actual. */
@@ -91,11 +93,17 @@ function weekdayExtremes(byWeekday: Map<number, number[]>): {
 }
 
 /**
- * Estadísticas de los días cerrados de un período (R9), en la moneda base actual. Las líneas sin
- * "Trabajó hoy" no suman costo ni días trabajados.
+ * Estadísticas de los días cerrados de un período (R9), en la moneda base actual o, con
+ * `onlyCurrency`, solo con lo movido en esa moneda. Las líneas sin "Trabajó hoy" no suman costo
+ * ni días trabajados.
  */
-export function closingStats(closings: ClosingForStats[], baseCurrency: string): ClosingStats {
+export function closingStats(
+  closings: ClosingForStats[],
+  baseCurrency: string,
+  onlyCurrency?: string
+): ClosingStats {
   const base = baseCurrency.trim().toUpperCase();
+  const only = onlyCurrency?.trim().toUpperCase() || null;
   let skipped = 0;
   let collected = 0;
   let commissions = 0;
@@ -106,15 +114,17 @@ export function closingStats(closings: ClosingForStats[], baseCurrency: string):
 
   for (const closing of closings) {
     const rates = closing.exchange_rates;
-    const convert = (amounts: CurrencyAmounts) =>
-      closing.base_currency.trim().toUpperCase() === base ? toBase(amounts, rates, base) : null;
+    const convert = (amounts: CurrencyAmounts): number | null => {
+      if (only) return amounts[only] ?? 0;
+      return closing.base_currency.trim().toUpperCase() === base ? toBase(amounts, rates, base) : null;
+    };
 
     const dayCollected = convert(closing.collected);
     const lines = closing.lines.filter((line) => line.worked).map((line) => ({
       line,
-      commission: convert({ [line.commission_currency]: line.commission_final }),
+      commission: convert(line.commission_paid),
       calculated: convert(line.commission_calculated),
-      salary: convert({ [line.salary_currency]: line.salary }),
+      salary: convert(line.salary_paid),
       generated: convert(line.collected),
     }));
     if (
@@ -160,6 +170,7 @@ export function closingStats(closings: ClosingForStats[], baseCurrency: string):
   const { best, worst } = weekdayExtremes(netByWeekday);
   return {
     base_currency: base,
+    currency: only ?? base,
     days,
     skipped_days: skipped,
     collected,
@@ -220,6 +231,27 @@ export type AppointmentStats = {
   unconverted_currencies: string[];
 };
 
+/**
+ * Monedas del período para los chips "Total en {base}" / "Solo {moneda}": las de los cierres
+ * (cobros y pagos) y las de los cobros de turnos Finalizados. La base primero.
+ */
+export function statsCurrencies(
+  closings: ClosingForStats[],
+  appointments: AppointmentForStats[],
+  baseCurrency: string
+): string[] {
+  return currenciesOf(
+    [
+      ...closings.flatMap((closing) => [
+        closing.collected,
+        ...closing.lines.flatMap((line) => [line.commission_paid, line.salary_paid]),
+      ]),
+      ...appointments.filter((a) => a.status === 'done').map((a) => a.collected),
+    ],
+    baseCurrency
+  );
+}
+
 function daysBetween(fromIso: string, toIso: string): number {
   const toUtc = (iso: string) => {
     const [y, m, d] = iso.split('-').map(Number);
@@ -253,16 +285,24 @@ export function appointmentStats(input: {
   inactiveDays: number;
   baseCurrency: string;
   rates: ExchangeRates | null;
+  /** Solo lo cobrado en esta moneda, sin convertir (chip "Solo USD"). */
+  onlyCurrency?: string;
   limit?: number;
 }): AppointmentStats {
   const limit = input.limit ?? 5;
   const base = input.baseCurrency.trim().toUpperCase();
+  const only = input.onlyCurrency?.trim().toUpperCase() || null;
   const missing = new Set<string>();
   const clients = new Map<string, RankedItem>();
   const servicesByCount = new Map<string, RankedItem>();
   const servicesByRevenue = new Map<string, RankedItem>();
   const hours = new Map<number, number>();
   const weekdays = new Map<number, { total: number; no_show: number; cancelled: number }>();
+  const collectedInBase = (amounts: CurrencyAmounts) => {
+    const conversion = convertToBase(amounts, input.rates, base);
+    for (const currency of conversion.missing) missing.add(currency);
+    return conversion.total;
+  };
 
   for (const appointment of input.appointments) {
     const weekday = weekdayOf(appointment.date);
@@ -278,9 +318,7 @@ export function appointmentStats(input: {
     }
     if (appointment.status !== 'done') continue;
 
-    const conversion = convertToBase(appointment.collected, input.rates, base);
-    for (const currency of conversion.missing) missing.add(currency);
-    const total = conversion.total;
+    const total = only ? (appointment.collected[only] ?? 0) : collectedInBase(appointment.collected);
     bump(clients, appointment.client_id, 1, total);
 
     const shares = apportionAmount(

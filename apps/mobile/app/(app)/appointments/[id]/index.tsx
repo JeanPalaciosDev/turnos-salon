@@ -17,7 +17,9 @@ import { formatIsoDateLong } from '../../../../src/lib/clock';
 import { AppScreen } from '../../../../src/components';
 import { Button, IconButton, ServiceTag } from '../../../../src/components/atoms';
 import { DetailRow, DetailStatusBanner, SectionHeading } from '../../../../src/components/detail';
+import { StatusPopover } from '../../../../src/components/agenda';
 import { toAppointmentStatus } from '../../../../src/appointments/status';
+import { useAppointmentStatusChange } from '../../../../src/appointments/useAppointmentStatusChange';
 import { createStyles, tabularNums } from '../../../../src/theme';
 
 const METHOD_LABEL: Record<string, string> = {
@@ -33,6 +35,8 @@ interface DetailData {
   workerName: string;
   serviceNames: string[];
   dateTime: string;
+  /** "10:00–10:10", para el subtítulo del selector de estado. */
+  timeRange: string;
   /** Para el recordatorio: los servicios reales, sin el texto de reemplazo. */
   reminder: string;
   clientPhone?: string;
@@ -49,6 +53,11 @@ export default function AppointmentDetailScreen() {
   const baseCurrency = businessSettings?.baseCurrency || null;
   const businessName = businessSettings?.name;
   const styles = useStyles();
+  const [statusOpen, setStatusOpen] = useState(false);
+  // El detalle no observa el turno: al cambiar el estado se actualiza el banner a mano.
+  const { changeStatus, confirmModal } = useAppointmentStatusChange((_, status) =>
+    setData((prev) => (prev ? { ...prev, statusKey: status } : prev)),
+  );
 
   const canSeePayments = profile ? canViewPayments(profile) : false;
 
@@ -83,6 +92,7 @@ export default function AppointmentDetailScreen() {
           workerName,
           serviceNames: serviceNames.length > 0 ? serviceNames : ['Sin servicios'],
           dateTime: `${formatIsoDateLong(appt.date)} · ${appt.startTime} – ${appt.endTime}`,
+          timeRange: `${appt.startTime}–${appt.endTime}`,
           reminder: appointmentReminderMessage({
             clientName,
             date: appt.date,
@@ -110,7 +120,10 @@ export default function AppointmentDetailScreen() {
     <AppScreen>
       <ScrollView contentContainerStyle={styles.scroll}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <DetailStatusBanner status={bannerStatus} />
+        <DetailStatusBanner
+          status={bannerStatus}
+          onPress={data && id ? () => setStatusOpen(true) : undefined}
+        />
 
         <DetailRow label="Cliente" value={data?.clientName ?? '—'} />
         <DetailRow label="Trabajador" value={data?.workerName ?? '—'} />
@@ -186,6 +199,17 @@ export default function AppointmentDetailScreen() {
           />
         </View>
       </ScrollView>
+      <StatusPopover
+        visible={statusOpen}
+        subtitle={data ? `${data.clientName} · ${data.timeRange}` : ''}
+        current={bannerStatus}
+        onSelect={(status) => {
+          if (id) void changeStatus(id, bannerStatus, status);
+        }}
+        onClose={() => setStatusOpen(false)}
+        allowCancel={profile?.role !== 'worker'}
+      />
+      {confirmModal}
     </AppScreen>
   );
 }

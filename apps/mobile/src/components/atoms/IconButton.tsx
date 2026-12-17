@@ -6,9 +6,11 @@ interface IconButtonProps {
   icon: string;
   onPress?: () => void;
   variant?: 'default' | 'danger';
+  /** Lo que lee el lector de pantalla: el ícono solo no dice qué hace. */
+  accessibilityLabel?: string;
 }
 
-export function IconButton({ icon, onPress, variant = 'default' }: IconButtonProps) {
+export function IconButton({ icon, onPress, variant = 'default', accessibilityLabel }: IconButtonProps) {
   const styles = useStyles();
 
   return (
@@ -19,6 +21,7 @@ export function IconButton({ icon, onPress, variant = 'default' }: IconButtonPro
         pressed && styles.pressed,
       ]}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       // Se dibuja de 36px (tamaño del diseño) con área pulsable de 44px.
       hitSlop={4}
     >

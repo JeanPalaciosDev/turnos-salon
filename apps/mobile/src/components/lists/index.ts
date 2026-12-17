@@ -7,5 +7,6 @@ export { QuickList } from './QuickList';
 export { RowActionMenu, type RowAction, type RowAnchor } from './RowActionMenu';
 export { SyncNotice } from './SyncNotice';
 export { StatCard } from './StatCard';
+export { CurrencySummaryCard, type CurrencySummaryRow } from './CurrencySummaryCard';
 export { SummaryCard, type SummaryCardRow } from './SummaryCard';
-export { StatRow } from './StatRow';
+export { StatRow, useStatTextStyles } from './StatRow';

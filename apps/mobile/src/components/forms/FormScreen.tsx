@@ -1,5 +1,5 @@
-import { type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { Keyboard, ScrollView } from 'react-native';
 import { router } from 'expo-router';
 
 import { createStyles } from '../../theme';
@@ -8,6 +8,7 @@ import { Button } from '../atoms';
 import { FormFooter } from './FormFooter';
 import { FormHeaderRow } from './FormHeaderRow';
 import { FormHint } from './FormHint';
+import { FormMenu, type FormMenuAction } from './FormMenu';
 
 interface FormScreenProps {
   title: string;
@@ -19,16 +20,20 @@ interface FormScreenProps {
   onSubmit: () => Promise<void>;
   /** Deshabilita el botón principal además de mientras `busy`. */
   submitDisabled?: boolean;
-  /** Botones bajo el principal. Por defecto, "Cancelar" (vuelve atrás). */
-  secondaryActions?: ReactNode;
+  /**
+   * Acciones del menú ⋯ del encabezado (pantallas de edición). Con menú, el pie lleva solo el
+   * botón principal, para que el teclado no tape los campos. Sin menú, el pie suma "Cancelar".
+   */
+  menuActions?: readonly FormMenuAction[];
   /** Fuera del scroll: modales del formulario. */
   overlay?: ReactNode;
   children: ReactNode;
 }
 
 /**
- * Armazón de las pantallas de alta y edición: encabezado con ←, campos con scroll, errores y pie
- * con el botón principal. El ← es la única salida y no descarta datos sin aviso.
+ * Armazón de las pantallas de alta y edición: encabezado con ← (y ⋯ si hay acciones), campos
+ * con scroll, errores y pie con el botón principal. El ← es la única salida y no descarta datos
+ * sin aviso.
  */
 export function FormScreen({
   title,
@@ -37,15 +42,28 @@ export function FormScreen({
   busy,
   onSubmit,
   submitDisabled = false,
-  secondaryActions,
+  menuActions,
   overlay,
   children,
 }: FormScreenProps) {
   const styles = useStyles();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const hasMenu = menuActions !== undefined && menuActions.length > 0;
 
   return (
     <AppScreen header={false}>
-      <FormHeaderRow title={title} onBack={() => router.back()} />
+      <FormHeaderRow
+        title={title}
+        onBack={() => router.back()}
+        onMenu={
+          hasMenu
+            ? () => {
+                Keyboard.dismiss();
+                setMenuOpen(true);
+              }
+            : undefined
+        }
+      />
       <ScrollView contentContainerStyle={styles.body}>
         {children}
         {errors.map((msg) => (
@@ -55,24 +73,25 @@ export function FormScreen({
 
       {overlay}
 
-      <View style={styles.footerWrap}>
-        <FormFooter>
-          <Button
-            variant="primary"
-            label={busy ? 'Guardando…' : submitLabel}
-            onPress={() => void onSubmit()}
-            disabled={busy || submitDisabled}
-          />
-          {secondaryActions ?? (
-            <Button variant="secondary" label="Cancelar" onPress={() => router.back()} />
-          )}
-        </FormFooter>
-      </View>
+      <FormFooter>
+        {hasMenu ? null : (
+          <Button variant="secondary" label="Cancelar" onPress={() => router.back()} />
+        )}
+        <Button
+          variant="primary"
+          label={busy ? 'Guardando…' : submitLabel}
+          onPress={() => void onSubmit()}
+          disabled={busy || submitDisabled}
+        />
+      </FormFooter>
+
+      {hasMenu ? (
+        <FormMenu visible={menuOpen} actions={menuActions} onClose={() => setMenuOpen(false)} />
+      ) : null}
     </AppScreen>
   );
 }
 
 const useStyles = createStyles((t) => ({
   body: { padding: t.spacing.xl, gap: t.spacing.xs },
-  footerWrap: { paddingBottom: t.spacing.lg },
 }));

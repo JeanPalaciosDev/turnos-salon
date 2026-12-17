@@ -1,6 +1,7 @@
 export { AppointmentCard } from './AppointmentCard';
 export { DayPill } from './DayPill';
 export { DaySelectorRow } from './DaySelectorRow';
+export { MonthNav } from './MonthNav';
 export { NowLine } from './NowLine';
 export { WeekEmptyState } from './WeekEmptyState';
 export { WeekList } from './WeekList';

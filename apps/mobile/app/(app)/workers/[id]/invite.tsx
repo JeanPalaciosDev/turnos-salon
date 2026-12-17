@@ -116,23 +116,21 @@ export default function WorkerInviteScreen() {
         ) : null}
       </View>
 
-      <View style={styles.footerWrap}>
-        <FormFooter>
-          {expired || error ? (
-            <Button
-              variant="primary"
-              label={busy ? 'Generando…' : 'Generar nuevo código'}
-              onPress={() => void fetchCode()}
-              disabled={busy}
-            />
-          ) : null}
+      <FormFooter>
+        <Button
+          variant="secondary"
+          label="Cerrar"
+          onPress={() => router.back()}
+        />
+        {expired || error ? (
           <Button
-            variant="secondary"
-            label="Cerrar"
-            onPress={() => router.back()}
+            variant="primary"
+            label={busy ? 'Generando…' : 'Nuevo código'}
+            onPress={() => void fetchCode()}
+            disabled={busy}
           />
-        </FormFooter>
-      </View>
+        ) : null}
+      </FormFooter>
     </AppScreen>
   );
 }
@@ -202,5 +200,4 @@ const useStyles = createStyles((t) => ({
     color: t.palette.textSecondary,
     textAlign: 'center',
   },
-  footerWrap: {paddingBottom: t.spacing.lg},
 }));

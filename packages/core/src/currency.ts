@@ -46,6 +46,22 @@ export function addAmounts(a: CurrencyAmounts, b: CurrencyAmounts): CurrencyAmou
   return compact(result);
 }
 
+/**
+ * Monedas con algún monto distinto de 0 en la lista, más la base: la base primero y el resto en
+ * orden alfabético. Son las opciones de los chips "Total en {base}" / "Solo {moneda}".
+ */
+export function currenciesOf(amounts: CurrencyAmounts[], baseCurrency: string): string[] {
+  const base = baseCurrency.trim().toUpperCase();
+  const found = new Set<string>();
+  for (const entry of amounts) {
+    for (const [currency, amount] of Object.entries(entry)) {
+      if (amount !== 0) found.add(currency.trim().toUpperCase());
+    }
+  }
+  found.delete(base);
+  return [...(base ? [base] : []), ...[...found].sort()];
+}
+
 /** Resta `b` de `a` por moneda. Las monedas que quedan en 0 se quitan. */
 export function subtractAmounts(a: CurrencyAmounts, b: CurrencyAmounts): CurrencyAmounts {
   const negated: CurrencyAmounts = {};

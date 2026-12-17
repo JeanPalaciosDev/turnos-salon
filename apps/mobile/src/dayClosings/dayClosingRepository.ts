@@ -9,6 +9,7 @@ import {
   parseExchangeRates,
   type PaymentMethod,
   type UserProfile,
+  normalizeAmounts,
   validateDayClosingLine,
 } from '@turnos/core';
 import { TABLES } from '@turnos/models';
@@ -47,15 +48,26 @@ export class DayClosingValidationError extends ValidationError {
 export type DayClosingLineInput = {
   workerId: string;
   worked: boolean;
-  commissionFinal: number;
-  commissionCurrency: string;
-  salary: number;
-  salaryCurrency: string;
+  /** Comisión que se paga, por moneda (fase 4). */
+  commissionPaid: CurrencyAmounts;
+  /** Salario del día, por moneda. */
+  salaryPaid: CurrencyAmounts;
   note?: string;
 };
 
-/** Línea para la pantalla: la propuesta del dominio o la guardada, con la misma forma. */
-export type DayClosingLineView = DayClosingLineDraft & { note?: string };
+/** Comisión y salario que propone el dominio con los datos actuales (reglas y salario de referencia). */
+type DayClosingSuggestion = Pick<DayClosingLineDraft, 'commission_paid' | 'salary_paid'>;
+
+/**
+ * Línea para la pantalla: la propuesta del dominio o la guardada, con la misma forma. `suggested`
+ * es la propuesta actual del trabajador: la pantalla la usa al reactivar "Trabajó hoy" en una línea
+ * guardada sin trabajar (que tiene comisión y salario vacíos).
+ */
+export type DayClosingLineView = DayClosingLineDraft & { note?: string; suggested?: DayClosingSuggestion };
+
+function suggestionOf(line: DayClosingLineDraft): DayClosingSuggestion {
+  return { commission_paid: line.commission_paid, salary_paid: line.salary_paid };
+}
 
 /**
  * Estado de un día para la pantalla. Sin cierre (`closingId` null) es la propuesta armada con los
@@ -182,10 +194,17 @@ export async function loadDayClosing(profile: UserProfile, date: string): Promis
   assertCanManage(profile);
   const draft = await currentDraft(profile, date);
   const closing = await findClosing(profile, date);
-  if (!closing) return { ...draft, closingId: null };
+  if (!closing) {
+    return {
+      ...draft,
+      closingId: null,
+      lines: draft.lines.map((line) => ({ ...line, suggested: suggestionOf(line) })),
+    };
+  }
 
   const lines = await fetchLines(profile, closing.id);
   const names = new Map(draft.lines.map((line) => [line.worker_id, line.worker_name]));
+  const suggestions = new Map(draft.lines.map((line) => [line.worker_id, suggestionOf(line)]));
   const { workers } = await loadWorkersWithCommission(profile);
   for (const worker of workers) names.set(worker.id, worker.name);
 
@@ -205,39 +224,30 @@ export async function loadDayClosing(profile: UserProfile, date: string): Promis
           appointments_done: line.appointmentsDone,
           collected: line.collected,
           commission_calculated: line.commissionCalculated,
-          commission_final: line.commissionFinal,
-          commission_currency: line.commissionCurrency,
-          commission_needs_review: false,
-          salary: line.salary,
-          salary_currency: line.salaryCurrency,
+          commission_paid: line.commissionPaid,
+          salary_paid: line.salaryPaid,
           note: line.note,
+          suggested: suggestions.get(line.workerId),
         })
       )
       .sort((a, b) => a.worker_name.localeCompare(b.worker_name, 'es')),
   };
 }
 
-/** Normaliza y valida las líneas editadas. Sin "Trabajó hoy", comisión y salario quedan en 0. */
+/** Normaliza y valida las líneas editadas. Sin "Trabajó hoy", comisión y salario quedan vacíos. */
 function normalizeInputs(inputs: DayClosingLineInput[]): Map<string, DayClosingLineInput> {
   const errors: string[] = [];
   const byWorker = new Map<string, DayClosingLineInput>();
   for (const input of inputs) {
+    errors.push(
+      ...validateDayClosingLine({ commission_paid: input.commissionPaid, salary_paid: input.salaryPaid })
+    );
     const line: DayClosingLineInput = {
       ...input,
-      commissionFinal: input.worked ? input.commissionFinal : 0,
-      salary: input.worked ? input.salary : 0,
-      commissionCurrency: input.commissionCurrency.trim().toUpperCase(),
-      salaryCurrency: input.salaryCurrency.trim().toUpperCase(),
+      commissionPaid: input.worked ? normalizeAmounts(input.commissionPaid) : {},
+      salaryPaid: input.worked ? normalizeAmounts(input.salaryPaid) : {},
       note: input.note?.trim() ? input.note.trim() : undefined,
     };
-    errors.push(
-      ...validateDayClosingLine({
-        commission_final: line.commissionFinal,
-        commission_currency: line.commissionCurrency,
-        salary: line.salary,
-        salary_currency: line.salaryCurrency,
-      })
-    );
     byWorker.set(line.workerId, line);
   }
   if (errors.length > 0) throw new DayClosingValidationError([...new Set(errors)]);
@@ -246,10 +256,8 @@ function normalizeInputs(inputs: DayClosingLineInput[]): Map<string, DayClosingL
 
 function assignEditable(line: DayClosingLineModel, input: DayClosingLineInput): void {
   line.worked = input.worked;
-  line.commissionFinal = input.commissionFinal;
-  line.commissionCurrency = input.commissionCurrency;
-  line.salary = input.salary;
-  line.salaryCurrency = input.salaryCurrency;
+  line.commissionPaid = input.commissionPaid;
+  line.salaryPaid = input.salaryPaid;
   line.note = input.note;
 }
 
@@ -266,10 +274,8 @@ function draftAsInput(line: DayClosingLineDraft): DayClosingLineInput {
   return {
     workerId: line.worker_id,
     worked: line.worked,
-    commissionFinal: line.commission_final,
-    commissionCurrency: line.commission_currency,
-    salary: line.salary,
-    salaryCurrency: line.salary_currency,
+    commissionPaid: line.commission_paid,
+    salaryPaid: line.salary_paid,
   };
 }
 

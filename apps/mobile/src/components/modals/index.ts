@@ -3,6 +3,7 @@ export { Clock } from './Clock';
 export { ConfirmModal } from './ConfirmModal';
 export { DeleteRecordModal } from './DeleteRecordModal';
 export { ModalPanel } from './ModalPanel';
+export { MonthPicker } from './MonthPicker';
 export { PickerCreateRow } from './PickerCreateRow';
 export { PickerModalHeader } from './PickerModalHeader';
 export { PickerOptionRow } from './PickerOptionRow';

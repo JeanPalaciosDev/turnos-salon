@@ -13,7 +13,7 @@
 | D2 | Se guarda la comisión calculada **y** la final. | Permite ver cuánto se ajustó (R9.4) sin depender de que las reglas no cambien. |
 | D3 | El cierre congela lo cobrado (por moneda y método) y las tasas del día. | Las estadísticas históricas no deben cambiar al anular un cobro viejo ni al cambiar las tasas. |
 | D4 | Lo cobrado del día se agrupa por la **fecha del turno**, no por la fecha del cobro. | Es el mismo criterio que la pantalla de Comisiones; un cobro registrado al día siguiente sigue perteneciendo al turno. |
-| D5 | Comisión final y salario son un monto en **una** moneda elegible (`MoneyField`). | La comisión calculada puede venir en varias monedas (F9); el pago real se hace en una. |
+| D5 | ~~Comisión final y salario son un monto en **una** moneda elegible (`MoneyField`).~~ Reemplazada por D8 (fase 4). | La comisión calculada puede venir en varias monedas (F9); se suponía que el pago real se hacía en una. |
 | D6 | Unicidad por `(business_id, closing_date)` entre filas no borradas, en el servidor. | Dos teléfonos pueden cerrar el mismo día sin conexión; server-wins (R3.6). |
 | D7 | La línea no guarda lo cobrado para el trabajador: el pull le quita esa columna. | El trabajador hoy no ve cobros (`canViewPayments`); "Mis días" solo muestra lo que gana. |
 
@@ -179,7 +179,65 @@ Funciones puras, sin acceso a la base:
   `roles: ['worker']`.
 - Fase 3: pantalla `app/(app)/stats.tsx` para el dueño.
 
+## Fase 4 — Pagos en varias monedas (R11, R12)
+
+### Decisiones
+
+| # | Decisión | Por qué |
+|---|---|---|
+| D8 | Comisión final y salario de la línea pasan a ser `CurrencyAmounts` (JSON `TEXT`, como `commission_calculated`) en **la misma fila**, no una tabla aparte. | Se guardan siempre juntos con la línea; una tabla nueva sumaría sync, RLS, borrado lógico y conflictos sin ganar nada. El dominio ya suma `CurrencyAmounts`. |
+| D9 | Columnas nuevas `commission_paid` y `salary_paid`; las cuatro viejas (`commission_final`, `commission_currency`, `salary`, `salary_currency`) se borran en el servidor. | WatermelonDB no cambia el tipo de una columna: hace falta un nombre nuevo. Nada de esto está desplegado (00018–00031 solo en local). |
+| D10 | La comisión sugerida es la calculada tal cual, por moneda, sin convertir. Se va `commission_needs_review`. | Refleja lo que entró en cada moneda y ya no depende de las tasas. |
+| D11 | El salario de referencia de la ficha sigue en una moneda. | Es un valor fijo por día; si un día se paga distinto, se ajusta en el cierre. |
+| D12 | Clientes con schema < 9 dejan de recibir `day_closings` y `day_closing_lines` (mismo patrón que < 7). | Una v8 leería las columnas viejas, que ya no existen. Todos los equipos se actualizan por JS (Metro u OTA): no hace falta un development build nuevo. |
+
+### Datos (migración `00032`, schema local v9)
+
+`day_closing_lines`:
+
+| Columna | Tipo | Nota |
+|---|---|---|
+| `commission_paid` | `TEXT NOT NULL` (JSON) | `CurrencyAmounts`; `CHECK` objeto. `{}` = 0. |
+| `salary_paid` | `TEXT NOT NULL` (JSON) | Igual. |
+
+- Backfill en el servidor: `jsonb_build_object(commission_currency, commission_final)` (vacío si
+  el monto es 0) y lo mismo con el salario; después `DROP COLUMN` de las cuatro viejas.
+- Validación de montos (enteros ≥ 0, claves ISO de 3 letras) en una función SQL usada por un
+  `CHECK` o por el trigger `validate_day_closing_relationships()`; decidir al escribirla.
+- Recrear la rama `day_closing_lines` de `sync_apply_record` (insert y update) con las columnas
+  nuevas (extract-and-inject) y el gate de `sync_pull`: aceptar 9 y no enviar las tablas del
+  cierre a < 9 (D12). El pull del trabajador sigue quitando `collected`.
+- **Local v9:** `add_columns` de las dos columnas (opcionales en WatermelonDB) y un paso
+  `unsafeExecuteSql` que las llena desde las viejas con concatenación de texto
+  (`'{"' || commission_currency || '":' || commission_final || '}'`), sin depender de JSON1.
+  Las columnas viejas quedan físicamente en SQLite, fuera del schema. Las líneas con montos 0 se
+  llenan con `{}`.
+
+### Dominio
+
+- `DayClosingLineDraft`: `commission_paid` y `salary_paid` (`CurrencyAmounts`) en lugar de los
+  cuatro campos; sin `commission_needs_review` (D10).
+- `buildDayClosingDraft`: `commission_paid = commission_calculated`; `salary_paid =
+  { [salary_currency]: daily_salary }` o `{}`.
+- `summarizeDayClosing`, `workerIncomeStats`, `closingStats`: suman los objetos directamente.
+- `validateDayClosingLine`: cada clave ISO, cada monto entero ≥ 0; quita los ceros.
+- `dayClosingShareText`: un monto por moneda con `format`, unidos con " + ".
+
+### App
+
+- Componente nuevo `MoneyAmountsField` (`src/components/`): filas de `MoneyField`, una por
+  moneda, con "+ Agregar moneda" (solo monedas aceptadas sin usar) y quitar en las filas extra.
+  Estado del formulario como lista `{ amount: string; currency: string }[]`.
+- `DayClosingWorkerRow`: comisión y salario con `MoneyAmountsField`; la pista "Según las
+  reglas" muestra la calculada por moneda.
+- `DayClosingWorkerSummary`: montos por moneda y "A pagar" en la base con desglose.
+- Repositorio, modelos (`commissionPaid`, `salaryPaid` parseados), `my-days.tsx`,
+  `statsRepository.ts` y el snippet del guion.
+
 ## Riesgos
+
+- **Fase 4, datos locales:** si el paso `unsafeExecuteSql` de v9 falla en un equipo, sus líneas
+  quedan sin montos hasta que el dueño las edite. Probarlo con datos v8 reales antes de cerrar.
 
 - **Privacidad del pull (NF3):** un error en el filtro expone lo del negocio al trabajador. Lo
   cubren tests SQL específicos (tarea 1.14).

@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { type AppointmentStatus, canViewPayments } from '@turnos/core';
+import type { AppointmentStatus } from '@turnos/core';
 
 import { useAuth } from '../../src/auth/AuthProvider';
-import {
-  observeAppointmentsForDay,
-  setAppointmentStatus,
-  setOwnAppointmentStatus,
-} from '../../src/appointments/appointmentRepository';
+import { observeAppointmentsForDay } from '../../src/appointments/appointmentRepository';
 import { resetAppointmentDraft } from '../../src/appointments/appointmentDraft';
-import { hasActivePayments } from '../../src/appointments/paymentRepository';
+import { useAppointmentStatusChange } from '../../src/appointments/useAppointmentStatusChange';
 import { observeClients } from '../../src/clients/clientRepository';
 import { observeWorkers } from '../../src/workers/workerRepository';
 import { observeServiceCatalog } from '../../src/services/serviceRepository';
@@ -34,7 +30,7 @@ import {
 import { AppScreen } from '../../src/components';
 import { SyncNotice } from '../../src/components/lists';
 import { FabButton } from '../../src/components/atoms';
-import { ConfirmModal } from '../../src/components/modals';
+import { Calendar, ModalPanel } from '../../src/components/modals';
 import {
   DaySelectorRow,
   StatusPopover,
@@ -49,6 +45,13 @@ const DAY_NAMES = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'];
 const FULL_DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
+/** Semanas entre la semana de `date` y la de hoy (negativo hacia el pasado). */
+function weekOffsetFor(date: Date, timeZone: string | undefined): number {
+  return Math.round(
+    (startOfWeek(date).getTime() - startOfWeek(todayDate(timeZone)).getTime()) / (7 * 86400000),
+  );
+}
+
 /** Pantalla 11 — Agenda semanal (§8.4). Conectada a datos reales. */
 export default function AgendaScreen() {
   const { profile, requestSync, syncNow, syncStatus } = useAuth();
@@ -58,8 +61,8 @@ export default function AgendaScreen() {
     status: AppointmentStatus;
     subtitle: string;
   } | null>(null);
-  // Turno que se va a finalizar sin cobros: espera la confirmación del dueño (R5 del cierre del día).
-  const [unpaidDoneId, setUnpaidDoneId] = useState<string | null>(null);
+  // El trabajador cambia por RPC y sin cancelar; finalizar sin cobro pide confirmación.
+  const { changeStatus, confirmModal } = useAppointmentStatusChange();
 
   // Al abrir la agenda se pide un pull; los turnos se actualizan solos al llegar los datos.
   useFocusEffect(
@@ -74,26 +77,25 @@ export default function AgendaScreen() {
     const [y, m, d] = dateParam.split('-').map(Number);
     return new Date(y, m - 1, d);
   }, [dateParam]);
-  const [weekOffset, setWeekOffset] = useState(() =>
-    target
-      ? Math.round(
-          (startOfWeek(target).getTime() - startOfWeek(todayDate(timeZone)).getTime()) / (7 * 86400000),
-        )
-      : 0,
-  );
+  const [weekOffset, setWeekOffset] = useState(() => (target ? weekOffsetFor(target, timeZone) : 0));
   const [selectedIndex, setSelectedIndex] = useState(() =>
     target ? target.getDay() : weekdayIndex(timeZone),
   );
+  // Calendario de la agenda: elige el día que se ve (no toca el borrador del formulario de turno).
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarDate, setCalendarDate] = useState<Date | undefined>(undefined);
+
+  const goToDate = useCallback(
+    (date: Date) => {
+      setWeekOffset(weekOffsetFor(date, timeZone));
+      setSelectedIndex(date.getDay());
+    },
+    [timeZone],
+  );
 
   useEffect(() => {
-    if (!target) return;
-    setWeekOffset(
-      Math.round(
-        (startOfWeek(target).getTime() - startOfWeek(todayDate(timeZone)).getTime()) / (7 * 86400000),
-      ),
-    );
-    setSelectedIndex(target.getDay());
-  }, [target, timeZone]);
+    if (target) goToDate(target);
+  }, [target, goToDate]);
   const styles = useStyles();
 
   const weekStart = useMemo(() => {
@@ -181,30 +183,8 @@ export default function AgendaScreen() {
     resetAppointmentDraft({ date: dateToIso(selDate) });
     router.push('/(app)/appointments/new');
   };
-  // El dueño cambia estados en local (canEditAppointment); el trabajador, por RPC y sin cancelar.
-  const applyStatus = async (id: string, value: AppointmentStatus) => {
-    if (!profile) return;
-    try {
-      if (isWorker) await setOwnAppointmentStatus(profile, id, value);
-      else await setAppointmentStatus(profile, id, value);
-      // syncNow (no requestSync): requestSync se omite si hubo sync hace <10 s y el cambio quedaría sin subir.
-      void syncNow();
-    } catch (e) {
-      Alert.alert('No se pudo cambiar el estado', e instanceof Error ? e.message : undefined);
-    }
-  };
   const onSelectStatus = async (value: AppointmentStatus) => {
-    const target = statusTarget;
-    if (!profile || !target) return;
-    // Finalizar sin cobro pide confirmación; solo el dueño ve los cobros.
-    if (value === 'done' && target.status !== 'done' && canViewPayments(profile)) {
-      const paid = await hasActivePayments(profile, target.id).catch(() => true);
-      if (!paid) {
-        setUnpaidDoneId(target.id);
-        return;
-      }
-    }
-    await applyStatus(target.id, value);
+    if (statusTarget) await changeStatus(statusTarget.id, statusTarget.status, value);
   };
   const dayLabel = FULL_DAY_NAMES[selDate.getDay()] + ' ' + selDate.getDate() + (isToday ? ' · hoy' : '');
 
@@ -233,7 +213,10 @@ export default function AgendaScreen() {
           title={title}
           onPrev={() => setWeekOffset((o) => o - 1)}
           onNext={() => setWeekOffset((o) => o + 1)}
-          onCalendar={() => router.push('/(app)/appointments/pick-date')}
+          onCalendar={() => {
+            setCalendarDate(selDate);
+            setCalendarOpen(true);
+          }}
           onReload={() => void syncNow()}
           reloading={syncStatus === 'syncing'}
         />
@@ -277,20 +260,21 @@ export default function AgendaScreen() {
           onClose={() => setStatusTarget(null)}
           allowCancel={!isWorker}
         />
-        <ConfirmModal
-          visible={unpaidDoneId !== null}
-          title="¿Finalizar sin cobro?"
-          message="Este turno no tiene cobros registrados. Puedes finalizarlo igual y registrar el cobro después."
-          confirmLabel="Aceptar"
-          confirmVariant="primary"
-          onConfirm={() => {
-            const id = unpaidDoneId;
-            setUnpaidDoneId(null);
-            if (id) void applyStatus(id, 'done');
-          }}
-          onCancel={() => setUnpaidDoneId(null)}
-        />
+        {confirmModal}
       </View>
+      <ModalPanel visible={calendarOpen} onClose={() => setCalendarOpen(false)} placement="center">
+        <Calendar
+          selected={calendarDate}
+          onSelect={setCalendarDate}
+          allowPast={true}
+          todayIso={todayIso}
+          onCancel={() => setCalendarOpen(false)}
+          onConfirm={() => {
+            if (calendarDate) goToDate(calendarDate);
+            setCalendarOpen(false);
+          }}
+        />
+      </ModalPanel>
     </AppScreen>
   );
 }

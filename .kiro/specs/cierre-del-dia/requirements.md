@@ -152,6 +152,50 @@ Calculadas solo con días cerrados y en la moneda base con las tasas congeladas 
 4. Horas pico: franjas con más turnos.
 5. Tasa de Ausente y de Cancelado, por día de la semana.
 
+## Fase 4 — Pagos en varias monedas
+
+> Acordada con Jean el 2026-12-17, durante la prueba en el teléfono. Detalle técnico en
+> `design.md` (D8–D12); avance en `tasks.md`.
+
+**Problema:** hoy la comisión final y el salario de cada trabajador son un monto en **una**
+moneda (D5). Si los clientes pagaron casi todo en USD y el dueño le paga al trabajador 100 CUP y
+2 USD, tiene que convertir y anotar un total en CUP que no existió, y el Neto por moneda deja de
+reflejar lo que queda en cada caja.
+
+### R11. Comisión y salario en varias monedas
+
+**Historia:** como dueño, quiero registrar lo que le pago a cada trabajador en las monedas en que
+realmente se lo pago.
+
+1. En el cierre, la comisión final y el salario de cada trabajador son una lista de montos, uno
+   por moneda (por ejemplo, comisión 100 CUP + 2 USD). Cada moneda aparece una sola vez y solo se
+   puede elegir entre las aceptadas por el negocio.
+2. Cada concepto empieza con una fila y tiene "+ Agregar moneda" mientras queden monedas
+   aceptadas sin usar. Las filas agregadas se pueden quitar; la primera no.
+3. **Comisión sugerida:** la comisión calculada **en las mismas monedas en que pagaron los
+   clientes**, sin convertir (si un cliente pagó 10 USD, la comisión sugerida incluye su parte en
+   USD). Ya no hace falta una tasa para sugerirla.
+4. **Salario sugerido:** el salario de referencia de la ficha, en su moneda. La ficha sigue con
+   un solo monto y una moneda (R1).
+5. Un monto vacío o en 0 no se guarda. Sin montos, la comisión o el salario valen 0.
+6. Con "Trabajó hoy" apagado, se guardan vacíos; al reactivarlo vuelven los montos que tenía el
+   formulario (mismo comportamiento que hoy).
+7. Los cierres ya guardados se convierten solos: cada monto y moneda actual pasa a ser una lista
+   de un elemento.
+
+### R12. Mostrar los montos por moneda
+
+1. **Resumen del cierre:** chips "Total en {base}" (todo convertido con las tasas del cierre o de
+   Ajustes) y "Solo {moneda}" por cada moneda presente (lo que se movió en esa moneda, sin
+   convertir). Sin chips si solo hay una moneda. *Hecho el 2026-12-17, antes de esta fase.*
+2. **Detalle del día cerrado:** "Comisión 100 CUP + 2 USD", "Salario 2.000 CUP" y "A pagar" con
+   el total convertido a la base y, debajo, el desglose si hay más de una moneda.
+3. **Compartir por WhatsApp:** cada línea con sus montos por moneda, unidos con " + ".
+4. **"Mis días" (trabajador):** comisión, salario y total del día por moneda, sin convertir (el
+   trabajador no recibe las tasas, R7.3).
+5. **Estadísticas (dueño):** sin cambios visibles; cada cierre se sigue convirtiendo con sus
+   tasas congeladas.
+
 ## Requisitos no funcionales
 
 - **NF1.** Montos enteros en unidad mínima; cada monto conserva su moneda real (F9).

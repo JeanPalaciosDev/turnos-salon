@@ -4,6 +4,7 @@ import {
   appointmentStats,
   averageNetChange,
   closingStats,
+  statsCurrencies,
   type AppointmentForStats,
   type ClosingForStats,
   type ClosingLineForStats,
@@ -17,10 +18,8 @@ const line = (workerId: string, extra: Partial<ClosingLineForStats> = {}): Closi
   worked: true,
   collected: { CUP: 10000 },
   commission_calculated: { CUP: 1000 },
-  commission_final: 1000,
-  commission_currency: 'CUP',
-  salary: 2000,
-  salary_currency: 'CUP',
+  commission_paid: { CUP: 1000 },
+  salary_paid: { CUP: 2000 },
   ...extra,
 });
 
@@ -81,7 +80,7 @@ describe('closingStats', () => {
   it('por trabajador: ingreso, lo que genera y ajustes; sin "Trabajó hoy" no cuenta', () => {
     const stats = closingStats(
       [
-        closing('2030-01-07', { CUP: 10000 }, [line('ana', { commission_final: 1500 }), line('beto', { worked: false })]),
+        closing('2030-01-07', { CUP: 10000 }, [line('ana', { commission_paid: { CUP: 1500 } }), line('beto', { worked: false })]),
         closing('2030-01-08', { CUP: 10000 }, [line('ana')]),
       ],
       'CUP',
@@ -96,6 +95,23 @@ describe('closingStats', () => {
       adjustments: 1,
       adjustment_total: 500,
     });
+  });
+
+  it('"Solo USD": solo lo movido en USD, sin convertir y sin saltear días sin tasa', () => {
+    const closings = [
+      closing('2030-01-07', { CUP: 10000, USD: 20 }, [
+        line('ana', { collected: { CUP: 10000, USD: 20 }, commission_calculated: { USD: 4 }, commission_paid: { USD: 5 }, salary_paid: { CUP: 2000 } }),
+      ]),
+      closing('2030-01-08', { USD: 10 }, [line('ana', { collected: { USD: 10 }, commission_paid: {}, commission_calculated: {}, salary_paid: {} })], {
+        exchange_rates: null,
+      }),
+    ];
+    const usd = closingStats(closings, 'CUP', 'USD');
+    expect(usd).toMatchObject({ currency: 'USD', days: 2, skipped_days: 0, collected: 30, commissions: 5, salaries: 0, net: 25, average_net: 13 });
+    expect(usd.staff_cost_ratio).toBeCloseTo(5 / 30);
+    expect(usd.per_worker[0]).toMatchObject({ days_worked: 2, income: 5, generated: 30, adjustments: 1, adjustment_total: 1 });
+    // En la base, el segundo día no tiene tasas y no entra.
+    expect(closingStats(closings, 'CUP')).toMatchObject({ currency: 'CUP', days: 1, skipped_days: 1 });
   });
 
   it('compara el neto promedio con el período anterior', () => {
@@ -159,6 +175,30 @@ describe('appointmentStats', () => {
     expect(stats.no_show_by_weekday[0]).toMatchObject({ weekday: 1, total: 3 });
     expect(stats.no_show_by_weekday[0]?.no_show_rate).toBeCloseTo(1 / 3);
     expect(stats.no_show_by_weekday[0]?.cancelled_rate).toBeCloseTo(1 / 3);
+  });
+
+  it('"Solo USD": rankings con lo cobrado en USD, sin convertir', () => {
+    const stats = appointmentStats({
+      ...base,
+      onlyCurrency: 'USD',
+      appointments: [
+        appt({ client_id: 'clara', collected: { CUP: 1000, USD: 2 } }),
+        appt({ client_id: 'luis', collected: { CUP: 5000 } }),
+        appt({ client_id: 'mara', collected: { EUR: 10 } }),
+      ],
+    });
+    expect(stats.top_clients.map((c) => [c.id, c.total])).toEqual([['clara', 2]]);
+    expect(stats.unconverted_currencies).toEqual([]);
+  });
+
+  it('monedas del período: la base primero, sin montos en 0 ni turnos sin Finalizar', () => {
+    expect(
+      statsCurrencies(
+        [closing('2030-01-07', { CUP: 100 }, [line('ana', { commission_paid: { USD: 1, EUR: 0 } })])],
+        [appt({ collected: { ARS: 5 } }), appt({ status: 'cancelled', collected: { BRL: 5 } })],
+        'cup'
+      )
+    ).toEqual(['CUP', 'ARS', 'USD']);
   });
 
   it('informa las monedas sin tasa', () => {

@@ -159,6 +159,76 @@ Copiada a `docs/checklist-dispositivo.md` (§12c) el 2026-12-16; marcar allí. D
 - [ ] 3.5 Lista de chequeo en el teléfono: cifras contrastadas a mano con dos o tres cierres de
   prueba. Copiada a `docs/checklist-dispositivo.md` §12c.
 
+## Ajustes durante la prueba en el teléfono (2026-12-17)
+
+Hechos en código con `npm run verify` en verde; se validan con `docs/guion-prueba-cierre-del-dia.md`.
+
+- [x] A.1 Calendario de la agenda: salta al día elegido (antes abría el alta de un turno).
+- [x] A.2 Pantallas de edición con menú ⋯ en el encabezado y un solo botón abajo.
+- [x] A.3 Estado del turno editable desde el recuadro del detalle (`useAppointmentStatusChange`).
+- [x] A.4 "Trabajó hoy" conserva los montos al apagarlo y encenderlo (`suggested` en la línea).
+- [x] A.5 Pie de acciones único (`FormFooter`): una sola fila, secundario a la izquierda.
+- [x] A.6 Día cerrado en modo detalle (`DayClosingWorkerSummary`) y "Editar cierre".
+- [x] A.7 Resumen con chips "Total en {base}" / "Solo {moneda}" (`CurrencySummaryCard`, R12.1).
+- [x] A.8 Botón calendario de "Mis días" y Estadísticas: abre un selector de mes (`MonthPicker`,
+  `MonthNav`); antes solo volvía al mes actual.
+- [x] A.9 Estadísticas con los chips de A.7, una fila para toda la pantalla (`useCurrencyChoice`,
+  compartido con `CurrencySummaryCard`). "Solo USD" calcula cierres, promedios, trabajadores,
+  clientes y servicios solo con lo movido en USD, sin convertir (`onlyCurrency` en `closingStats`
+  y `appointmentStats`, `statsCurrencies`); sin movimientos en esa moneda, un aviso en lugar de
+  promedios en 0. Tests: 3 de dominio y 1 de repositorio. Revisado en el S25 el 2026-12-17.
+- [x] A.10 Estadísticas por secciones (opción C elegida por Jean): cada estadística en su tarjeta con
+  título e ícono (`StatSection`, `StatSectionHeader` en `SummaryCard`), cifras clave en mosaico 2×2
+  (`StatTiles`) y rankings con posición y barra proporcional (`RankRow`). Revisado en el S25 el
+  2026-12-17.
+- [x] A.11 "Mis días" con el mismo estilo: resumen "Tu mes" con ícono, promedios en mosaico (una
+  moneda por renglón) y los días cerrados en su tarjeta. Revisado en el S25 (trabajador) el
+  2026-12-17.
+- [x] A.12 Títulos, nombres, fechas y cifras en una línea, achicando la letra hasta el 75 % (`fitText`,
+  regla en `.kiro/steering/design.md` §3). "Martes 15 de diciembre" ya no se parte en "Mis días".
+
+## Fase 4 — Pagos en varias monedas
+
+Requisitos R11 y R12; diseño D8–D12. Empezar después de terminar la prueba en el teléfono de las
+fases 1 a 3, para no mover las cifras del guion a mitad de la prueba.
+
+**Estado (2026-12-17):** 5.1–5.8 hechas en código y `npm run verify` en verde (52 casos SQL,
+148 de dominio, 31 de la app). El relleno local de v9 se probó en SQLite (`node:sqlite`), no en
+el teléfono. Guion (§0, §3.3, §6.3–6.5) y checklist (§12c, fase 4) actualizados; en el S25 (2026-12-17) se
+comprobó la migración a v9, las filas por moneda, el detalle y los chips; falta WhatsApp, "Mis días"
+en el Xiaomi, Estadísticas y el monto ilegible. El backfill del servidor no se puede repetir en `test:sql` (las columnas
+viejas ya no existen); se cubre la misma conversión con el push de un cliente < v9.
+
+### Backend
+
+- [x] 5.1 Migración `00032`: `commission_paid` y `salary_paid` con backfill y `CHECK`; borrar las
+  cuatro columnas viejas; validación de montos; rama `day_closing_lines` de `sync_apply_record`
+  y gate de `sync_pull` (acepta 9, sin tablas del cierre para < 9). Catálogo de migraciones y
+  rango en `working-rules.md` y `structure.md`.
+- [x] 5.2 Tests SQL: el backfill convierte una línea de una moneda; push y pull con varias
+  monedas; el trabajador recibe sus montos sin `collected`; v8 no recibe las tablas; `CHECK`
+  rechaza montos negativos, decimales y claves que no son ISO.
+
+### Modelos y dominio
+
+- [x] 5.3 Schema local v9: `add_columns` + `unsafeExecuteSql` de backfill; `SCHEMA_VERSION` 9;
+  `DayClosingLineModel` con `commissionPaid` y `salaryPaid`.
+- [x] 5.4 `@turnos/core`: tipos, `buildDayClosingDraft` (D10, D11), `summarizeDayClosing`,
+  `validateDayClosingLine`, `dayClosingShareText`, `workerIncomeStats` y `closingStats`.
+- [x] 5.5 Tests de dominio: sugerida en varias monedas sin tasa; resumen y Neto por moneda;
+  validación; texto compartido; promedios del trabajador y estadísticas con líneas multimoneda.
+
+### App
+
+- [x] 5.6 `MoneyAmountsField` y su uso en `DayClosingWorkerRow` (R11.1–R11.6), con la skill
+  `turnos-theme-ui`.
+- [x] 5.7 Repositorio del cierre, `DayClosingWorkerSummary`, `my-days.tsx` y
+  `statsRepository.ts` con los montos por moneda (R12.2–R12.5).
+- [x] 5.8 Tests de repositorio: cerrar y editar con varias monedas; "Actualizar con los datos
+  actuales" conserva los montos editados.
+- [-] 5.9 Guion de prueba y `docs/checklist-dispositivo.md`: pagar 100 CUP + 2 USD, quitar una
+  moneda, compartir, ver el pago en "Mis días" y verificar que los cierres v8 se convirtieron.
+
 ## Cierre del spec
 
 - [ ] 4.1 Actualizar `.kiro/knowledge/` (nota del dominio de cierres, gotchas del pull del

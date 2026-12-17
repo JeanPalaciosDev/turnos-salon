@@ -161,7 +161,8 @@ Hallazgos:
 
 ## 12c. Cierre del día, fase 1 (2026-12-16)
 
-Spec `.kiro/specs/cierre-del-dia/`. Necesita recargar la app desde Metro: la base local pasa de v6
+Spec `.kiro/specs/cierre-del-dia/`. Guion paso a paso, con datos y cifras esperadas:
+`docs/guion-prueba-cierre-del-dia.md`. Necesita recargar la app desde Metro: la base local pasa de v6
 a v8 al abrir. Dueño en el S25:
 
 - [ ] Al recargar, el sync sigue funcionando (la base local migró a v8 sin errores).
@@ -171,7 +172,7 @@ a v8 al abrir. Dueño en el S25:
 - [ ] Con un turno Creado, Pendiente o En curso, "Cerrar día" está bloqueado y el aviso lleva a ese turno.
 - [ ] Finalizar un turno sin cobro desde la agenda pide confirmación; "Cancelar" lo deja como estaba.
 - [ ] Resueltos los turnos, cerrar el día guarda; al volver a la pantalla muestra lo guardado ("Día cerrado").
-- [ ] Comisión final y salario editables, con moneda elegible; la nota es opcional.
+- [ ] Comisión y salario editables, con moneda elegible; la nota es opcional.
 - [ ] Apagar "Trabajó hoy" deja salario y comisión en 0.
 - [ ] El resumen cuadra: Neto = Cobrado − Comisiones − Salarios.
 - [ ] Editar un día cerrado y "Guardar cambios" conserva las tasas del día aunque cambien las de Ajustes.
@@ -181,13 +182,30 @@ a v8 al abrir. Dueño en el S25:
 - [ ] Con las comisiones desactivadas, la pantalla muestra solo salarios.
 - [ ] Dos teléfonos del dueño cierran el mismo día sin conexión: al sincronizar, el segundo descarta su cierre y muestra el del primero (sin trabar el sync).
 
-Fase 2, "Mis días" (trabajador en el S25):
+Fase 2, "Mis días" (trabajador en el S25). Revisado por Claude el 2026-12-17 con la base v9: diciembre
+con el 14/12 (150 + 2.000 = 2.150 CUP, mejor día Lunes) y noviembre vacío:
 
 - [ ] "Mis días" aparece en el menú del trabajador y no en el del dueño.
-- [ ] Muestra solo días cerrados en los que trabajó, con su comisión, salario y total.
-- [ ] No aparece lo cobrado del negocio, el neto ni otros trabajadores.
+- [x] Muestra solo días cerrados en los que trabajó, con su comisión, salario y total.
+- [x] No aparece lo cobrado del negocio, el neto ni otros trabajadores.
 - [ ] Si el dueño edita su línea, el cambio llega tras sincronizar.
-- [ ] Totales y promedios del mes cuadran con los días mostrados; las flechas cambian de mes.
+- [x] Totales y promedios del mes cuadran con los días mostrados; las flechas cambian de mes.
+- [x] El botón del calendario abre el selector de mes (año con flechas, 12 meses, el actual con anillo y los futuros apagados); al confirmar noviembre la pantalla salta a ese mes. Probado en el S25 el 2026-12-17. En Estadísticas es el mismo componente (`MonthNav`), falta mirarlo con el dueño.
+
+Fase 4, pagos en varias monedas (2026-12-17, migración `00032`, base local v9; guion §3.3 y §6).
+Probado por Claude en el S25 el 2026-12-17 (development build, dueño): 14/12 con 150 CUP + 2 USD a
+SyncA y vuelta a 150 CUP; 15/12 sin cerrar. Falta WhatsApp, "Mis días", Estadísticas y el monto
+ilegible:
+
+- [x] Al recargar, la base local migra a v9 sin errores y los días ya cerrados muestran las mismas comisiones y salarios.
+- [x] La comisión sugerida con cobros en dos monedas aparece en dos filas, sin convertir, aunque falte la tasa.
+- [x] "+ Agregar moneda" suma una fila con la siguiente moneda aceptada; desaparece cuando ya están todas.
+- [x] Una fila no ofrece la moneda que ya usa otra; ✕ quita la fila (con una sola fila no aparece).
+- [x] El detalle muestra "Comisión 200 CUP + 2 USD" y "A pagar" con una moneda por renglón.
+- [x] Los chips del resumen restan cada pago de su moneda (Solo USD baja con la comisión en USD).
+- [ ] El texto de WhatsApp une los montos con " + ".
+- [ ] "Mis días" del trabajador muestra el pago en dos monedas y suma cada una aparte.
+- [ ] Estadísticas convierten los pagos en USD con la tasa del día del cierre.
 
 Fase 3, Estadísticas (dueño en el S25, con dos o tres días cerrados de prueba):
 
@@ -198,6 +216,7 @@ Fase 3, Estadísticas (dueño en el S25, con dos o tres días cerrados de prueba
 - [ ] Clientes que más aportan y servicios coinciden con los turnos Finalizados del mes.
 - [ ] "No vuelven" cambia al elegir 30/45/60/90 días; un cliente con turno agendado no aparece; el enlace abre WhatsApp.
 - [ ] Horas pico y porcentajes de Ausentes y Cancelados por día tienen sentido con la agenda del mes.
+- [x] Con cobros en varias monedas aparecen los chips "Total en CUP" / "Solo CUP" / "Solo EUR" / "Solo USD" para toda la pantalla; "Solo USD" muestra solo lo movido en USD, sin convertir, y sin movimientos en los días cerrados avisa en lugar de mostrar promedios en 0. Probado por Claude en el S25 el 2026-12-17: diciembre con el 14/12 cerrado (4.000 / 450 / 2.000 / 1.550 CUP); en "Solo USD", Adrián Calvo $10 y Test 2 $10 (2 visitas), igual que en la base local.
 
 ## 13. Infraestructura local (requisitos para probar)
 

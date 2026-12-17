@@ -65,22 +65,20 @@ export default function LinkWorkerScreen() {
         {error ? <FormHint text={error} variant="error"/> : null}
       </View>
 
-      <View style={styles.footerWrap}>
-        <FormFooter>
-          <Button
-            variant="primary"
-            label={busy ? 'Vinculando…' : 'Vincular'}
-            onPress={() => void onLink()}
-            disabled={busy || code.length !== 6}
-          />
-          <Button
-            variant="secondary"
-            label="Volver"
-            onPress={() => router.push('/(auth)/choose-role')}
-            disabled={busy}
-          />
-        </FormFooter>
-      </View>
+      <FormFooter>
+        <Button
+          variant="secondary"
+          label="Volver"
+          onPress={() => router.push('/(auth)/choose-role')}
+          disabled={busy}
+        />
+        <Button
+          variant="primary"
+          label={busy ? 'Vinculando…' : 'Vincular'}
+          onPress={() => void onLink()}
+          disabled={busy || code.length !== 6}
+        />
+      </FormFooter>
     </AppScreen>
   );
 }
@@ -118,5 +116,4 @@ const useStyles = createStyles((t) => ({
   placeholder: {
     color: t.palette.textMuted,
   },
-  footerWrap: {paddingBottom: t.spacing.lg},
 }));

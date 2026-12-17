@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
 import { useBusinessCurrencies } from '../../../../src/business/businessSettingsRepository';
-import { Button } from '../../../../src/components/atoms';
 import { FormScreen, ToggleRow } from '../../../../src/components/forms';
 import { useFormSubmit } from '../../../../src/lib/useFormSubmit';
 import {
@@ -62,13 +61,14 @@ export default function ServiceEditScreen() {
       busy={busy}
       onSubmit={onSave}
       submitDisabled={!loaded || !baseCurrency}
-      secondaryActions={
-        <Button
-          variant="danger-ghost"
-          label="Eliminar servicio"
-          onPress={() => router.push(`/(app)/services/${id}/delete`)}
-        />
-      }
+      menuActions={[
+        {
+          label: 'Eliminar servicio',
+          icon: 'trash-outline',
+          onPress: () => router.push(`/(app)/services/${id}/delete`),
+          danger: true,
+        },
+      ]}
     >
       <ServiceFormFields form={form} baseCurrency={baseCurrency} accepted={accepted} />
       <ToggleRow label="Servicio activo" value={isActive} onValueChange={setIsActive} />

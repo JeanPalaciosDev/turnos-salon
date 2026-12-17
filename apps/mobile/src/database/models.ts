@@ -621,37 +621,22 @@ export class DayClosingLineModel extends SyncedModel {
     this._setRaw('commission_calculated', JSON.stringify(value));
   }
 
-  /** Comisión que cuenta, entera en unidad mínima. */
-  get commissionFinal(): number {
-    return this.read('commission_final');
+  /** Comisión que se paga, por moneda (v9). Vacía = 0. */
+  get commissionPaid(): Record<string, number> {
+    return parseJsonObject(this.read<string>('commission_paid'), {});
   }
 
-  set commissionFinal(value: number) {
-    this._setRaw('commission_final', value);
+  set commissionPaid(value: Record<string, number>) {
+    this._setRaw('commission_paid', JSON.stringify(value));
   }
 
-  get commissionCurrency(): string {
-    return this.read('commission_currency');
+  /** Salario del día, por moneda (v9). Vacío = 0. */
+  get salaryPaid(): Record<string, number> {
+    return parseJsonObject(this.read<string>('salary_paid'), {});
   }
 
-  set commissionCurrency(value: string) {
-    this._setRaw('commission_currency', value);
-  }
-
-  get salary(): number {
-    return this.read('salary');
-  }
-
-  set salary(value: number) {
-    this._setRaw('salary', value);
-  }
-
-  get salaryCurrency(): string {
-    return this.read('salary_currency');
-  }
-
-  set salaryCurrency(value: string) {
-    this._setRaw('salary_currency', value);
+  set salaryPaid(value: Record<string, number>) {
+    this._setRaw('salary_paid', JSON.stringify(value));
   }
 
   get note(): string | undefined {

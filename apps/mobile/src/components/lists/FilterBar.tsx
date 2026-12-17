@@ -7,16 +7,18 @@ interface FilterBarProps {
   filters: string[];
   selected: string;
   onSelect: (value: string) => void;
+  /** Sin margen lateral, para usarla dentro de una tarjeta. */
+  flush?: boolean;
 }
 
-export function FilterBar({ filters, selected, onSelect }: FilterBarProps) {
+export function FilterBar({ filters, selected, onSelect, flush = false }: FilterBarProps) {
   const styles = useStyles();
 
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[styles.container, flush && styles.flush]}
     >
       {filters.map((filter) => (
         <Chip
@@ -37,4 +39,5 @@ const useStyles = createStyles((t) => ({
     paddingHorizontal: t.spacing.xl,
     paddingVertical: t.spacing.sm,
   },
+  flush: { paddingHorizontal: 0 },
 }));

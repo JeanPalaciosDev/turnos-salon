@@ -240,14 +240,12 @@ DECLARE
     'id', '00000000-0000-4000-8000-0000000000f3', 'closing_id', '00000000-0000-4000-8000-0000000000f1',
     'worker_id', '00000000-0000-4000-8000-0000000000a1', 'worked', true, 'appointments_done', 1,
     'collected', '{"ARS":500000}', 'commission_calculated', '{"ARS":200000}',
-    'commission_final', 200000, 'commission_currency', 'ARS', 'salary', 100000,
-    'salary_currency', 'ARS', 'note', '');
+    'commission_paid', '{"ARS":200000}', 'salary_paid', '{"ARS":100000}', 'note', '');
   beto_row jsonb := jsonb_build_object(
     'id', '00000000-0000-4000-8000-0000000000f4', 'closing_id', '00000000-0000-4000-8000-0000000000f1',
     'worker_id', '00000000-0000-4000-8000-0000000000a2', 'worked', true, 'appointments_done', 0,
     'collected', '{}', 'commission_calculated', '{}',
-    'commission_final', 0, 'commission_currency', 'ARS', 'salary', 100000,
-    'salary_currency', 'ARS', 'note', 'Recepción');
+    'commission_paid', '{}', 'salary_paid', '{"ARS":100000}', 'note', 'Recepción');
   pull jsonb;
   worker_pull jsonb;
   cursor_owner bigint;
@@ -262,16 +260,21 @@ BEGIN
   PERFORM pg_temp.expect((pull ->> 'timestamp')::bigint > 0, 'sync_pull acepta el schema local v7');
   pull := public.sync_pull(NULL, 8, NULL);
   PERFORM pg_temp.expect((pull ->> 'timestamp')::bigint > 0, 'sync_pull acepta el schema local v8 (00031)');
+  pull := public.sync_pull(NULL, 9, NULL);
+  PERFORM pg_temp.expect((pull ->> 'timestamp')::bigint > 0, 'sync_pull acepta el schema local v9 (00032)');
   pull := public.sync_pull(NULL, 6, NULL);
   PERFORM pg_temp.expect(NOT (pull -> 'changes' ? 'day_closings') AND NOT (pull -> 'changes' ? 'day_closing_lines'),
     'un cliente v6 no recibe las tablas del cierre (las rechazaría)');
+  pull := public.sync_pull(NULL, 8, NULL);
+  PERFORM pg_temp.expect(NOT (pull -> 'changes' ? 'day_closings') AND NOT (pull -> 'changes' ? 'day_closing_lines'),
+    'un cliente v8 no recibe las tablas del cierre (espera monto + moneda, 00032)');
 
   -- El dueño cierra el día por push y el cierre vuelve en su pull, con lo cobrado.
   PERFORM public.sync_push(jsonb_build_object(
     'day_closings', jsonb_build_object('created', jsonb_build_array(closing_row)),
     'day_closing_lines', jsonb_build_object('created', jsonb_build_array(ana_row, beto_row))
   ), 0);
-  pull := public.sync_pull(NULL, 7, NULL);
+  pull := public.sync_pull(NULL, 9, NULL);
   cursor_owner := (pull ->> 'timestamp')::bigint;
   PERFORM pg_temp.expect(closing::text = ANY (pg_temp.ids(pull, 'day_closings', 'created')),
     'el cierre del dueño viaja por push y vuelve en su pull');
@@ -279,6 +282,35 @@ BEGIN
     'el dueño recibe las líneas de todos los trabajadores');
   PERFORM pg_temp.expect(pg_temp.row_of(pull, 'day_closing_lines', ana_line) ? 'collected',
     'el dueño recibe lo cobrado de cada línea');
+  PERFORM pg_temp.expect(NOT (pg_temp.row_of(pull, 'day_closing_lines', ana_line) ? 'commission_final'),
+    'la línea ya no tiene las columnas de monto + moneda (00032)');
+
+  -- 00032: comisión y salario en varias monedas viajan y vuelven tal cual.
+  PERFORM public.sync_push(jsonb_build_object(
+    'day_closing_lines', jsonb_build_object('updated', jsonb_build_array(
+      beto_row || jsonb_build_object('salary_paid', '{"ARS":50000,"USD":2}')))
+  ), cursor_owner);
+  PERFORM pg_temp.expect((SELECT salary_paid::jsonb = '{"ARS":50000,"USD":2}'::jsonb FROM public.day_closing_lines WHERE id = beto_line),
+    'el salario en dos monedas se guarda por push');
+  pull := public.sync_pull(cursor_owner, 9, NULL);
+  cursor_owner := (pull ->> 'timestamp')::bigint;
+
+  -- 00032: un cliente anterior a v9 manda monto + moneda y se convierte.
+  PERFORM public.sync_push(jsonb_build_object(
+    'day_closing_lines', jsonb_build_object('updated', jsonb_build_array(
+      (beto_row - 'commission_paid' - 'salary_paid') || jsonb_build_object(
+        'commission_final', 0, 'commission_currency', 'ARS', 'salary', 70000, 'salary_currency', 'ARS')))
+  ), cursor_owner);
+  PERFORM pg_temp.expect((SELECT salary_paid::jsonb = '{"ARS":70000}'::jsonb AND commission_paid = '{}' FROM public.day_closing_lines WHERE id = beto_line),
+    'el monto + moneda de un cliente viejo se convierte en CurrencyAmounts');
+  pull := public.sync_pull(cursor_owner, 9, NULL);
+  cursor_owner := (pull ->> 'timestamp')::bigint;
+  PERFORM public.sync_push(jsonb_build_object(
+    'day_closing_lines', jsonb_build_object('updated', jsonb_build_array(beto_row))
+  ), cursor_owner);
+  pull := public.sync_pull(cursor_owner, 9, NULL);
+  cursor_owner := (pull ->> 'timestamp')::bigint;
+
 
   -- D6: otro cierre del mismo día con otro id se rechaza con SYNC_CONFLICT.
   BEGIN
@@ -306,17 +338,37 @@ BEGIN
   END;
   PERFORM pg_temp.expect(failed, 'un cierre no puede cambiar de fecha');
 
-  -- CHECK: los montos no pueden ser negativos.
+  -- CHECK (00032): montos enteros positivos y claves ISO.
   BEGIN
     PERFORM public.sync_push(jsonb_build_object(
       'day_closing_lines', jsonb_build_object('updated', jsonb_build_array(
-        beto_row || jsonb_build_object('salary', -1)))
+        beto_row || jsonb_build_object('salary_paid', '{"ARS":-1}')))
     ), cursor_owner);
     failed := false;
   EXCEPTION WHEN check_violation THEN
     failed := true;
   END;
   PERFORM pg_temp.expect(failed, 'una línea con salario negativo se rechaza');
+  BEGIN
+    PERFORM public.sync_push(jsonb_build_object(
+      'day_closing_lines', jsonb_build_object('updated', jsonb_build_array(
+        beto_row || jsonb_build_object('commission_paid', '{"ARS":10.5}')))
+    ), cursor_owner);
+    failed := false;
+  EXCEPTION WHEN check_violation THEN
+    failed := true;
+  END;
+  PERFORM pg_temp.expect(failed, 'una comisión con decimales se rechaza');
+  BEGIN
+    PERFORM public.sync_push(jsonb_build_object(
+      'day_closing_lines', jsonb_build_object('updated', jsonb_build_array(
+        beto_row || jsonb_build_object('commission_paid', '{"pesos":100}')))
+    ), cursor_owner);
+    failed := false;
+  EXCEPTION WHEN check_violation THEN
+    failed := true;
+  END;
+  PERFORM pg_temp.expect(failed, 'una moneda que no es un código ISO se rechaza');
 
   -- La línea no cambia de trabajador: el pull del trabajador depende de eso.
   BEGIN
@@ -341,7 +393,7 @@ BEGIN
 
   -- D7/NF3: el trabajador no recibe el cierre ni líneas ajenas, y la suya llega sin lo cobrado.
   PERFORM pg_temp.act_as(worker_uid);
-  worker_pull := public.sync_pull(NULL, 7, NULL);
+  worker_pull := public.sync_pull(NULL, 9, NULL);
   cursor_worker := (worker_pull ->> 'timestamp')::bigint;
   PERFORM pg_temp.expect(cardinality(pg_temp.ids(worker_pull, 'day_closings', 'created')) = 0,
     'el trabajador no recibe el resumen del cierre');
@@ -358,7 +410,7 @@ BEGIN
   BEGIN
     PERFORM public.sync_push(jsonb_build_object(
       'day_closing_lines', jsonb_build_object('updated', jsonb_build_array(
-        ana_row || jsonb_build_object('commission_final', 999999)))
+        ana_row || jsonb_build_object('commission_paid', '{"ARS":999999}')))
     ), cursor_worker);
     failed := false;
   EXCEPTION WHEN insufficient_privilege THEN
@@ -384,7 +436,7 @@ BEGIN
   END;
   PERFORM pg_temp.expect(failed, 'el trabajador no lee los cierres fuera del sync');
   BEGIN
-    UPDATE public.day_closing_lines SET commission_final = 999999 WHERE id = ana_line;
+    UPDATE public.day_closing_lines SET commission_paid = '{"ARS":999999}' WHERE id = ana_line;
     failed := false;
   EXCEPTION WHEN insufficient_privilege THEN
     failed := true;
@@ -396,26 +448,26 @@ BEGIN
   PERFORM pg_temp.act_as(owner_id);
   PERFORM public.sync_push(jsonb_build_object(
     'day_closing_lines', jsonb_build_object('updated', jsonb_build_array(
-      ana_row || jsonb_build_object('commission_final', 150000, 'note', 'Ajuste acordado'),
-      beto_row || jsonb_build_object('salary', 120000)))
+      ana_row || jsonb_build_object('commission_paid', '{"ARS":150000,"USD":2}', 'note', 'Ajuste acordado'),
+      beto_row || jsonb_build_object('salary_paid', '{"ARS":120000}')))
   ), cursor_owner);
   PERFORM pg_temp.act_as(worker_uid);
-  worker_pull := public.sync_pull(cursor_worker, 7, NULL);
+  worker_pull := public.sync_pull(cursor_worker, 9, NULL);
   cursor_worker := (worker_pull ->> 'timestamp')::bigint;
   PERFORM pg_temp.expect(pg_temp.ids(worker_pull, 'day_closing_lines', 'updated') = ARRAY[ana_line::text],
     'editar su línea le llega al trabajador en updated, y la ajena no');
-  PERFORM pg_temp.expect((pg_temp.row_of(worker_pull, 'day_closing_lines', ana_line) ->> 'commission_final')::int = 150000,
-    'el trabajador recibe la comisión final corregida');
+  PERFORM pg_temp.expect((pg_temp.row_of(worker_pull, 'day_closing_lines', ana_line) ->> 'commission_paid')::jsonb = '{"ARS":150000,"USD":2}'::jsonb,
+    'el trabajador recibe la comisión corregida en dos monedas');
 
   -- Borrar su línea le llega en deleted.
   PERFORM pg_temp.act_as(owner_id);
-  pull := public.sync_pull(cursor_owner, 7, NULL);
+  pull := public.sync_pull(cursor_owner, 9, NULL);
   cursor_owner := (pull ->> 'timestamp')::bigint;
   PERFORM public.sync_push(jsonb_build_object(
     'day_closing_lines', jsonb_build_object('deleted', jsonb_build_array(ana_line::text))
   ), cursor_owner);
   PERFORM pg_temp.act_as(worker_uid);
-  worker_pull := public.sync_pull(cursor_worker, 7, NULL);
+  worker_pull := public.sync_pull(cursor_worker, 9, NULL);
   PERFORM pg_temp.expect(ana_line::text = ANY (pg_temp.ids(worker_pull, 'day_closing_lines', 'deleted')),
     'una línea borrada le llega al trabajador en deleted');
 END;

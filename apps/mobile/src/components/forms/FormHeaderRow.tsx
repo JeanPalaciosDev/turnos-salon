@@ -1,14 +1,17 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
-import { BackArrow } from '../atoms';
+import { BackArrow, NavIcon } from '../atoms';
+import { FORM_HEADER_HEIGHT } from './FormMenu';
 
 interface FormHeaderRowProps {
   title: string;
   onBack?: () => void;
+  /** Si viene, muestra el botón ⋯ a la derecha (abre el menú de acciones del formulario). */
+  onMenu?: () => void;
 }
 
-export function FormHeaderRow({ title, onBack }: FormHeaderRowProps) {
+export function FormHeaderRow({ title, onBack, onMenu }: FormHeaderRowProps) {
   const styles = useStyles();
 
   return (
@@ -22,7 +25,18 @@ export function FormHeaderRow({ title, onBack }: FormHeaderRowProps) {
         {title}
       </Text>
       {/* Sin botón de inicio: en un formulario, ← es la única salida y no descarta datos sin aviso. */}
-      <View style={styles.spacer} />
+      {onMenu ? (
+        <Pressable
+          onPress={onMenu}
+          style={({ pressed }) => [styles.spacer, styles.menuButton, pressed && styles.menuPressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Más opciones"
+        >
+          <NavIcon name="ellipsis-vertical" size={22} />
+        </Pressable>
+      ) : (
+        <View style={styles.spacer} />
+      )}
     </View>
   );
 }
@@ -31,7 +45,7 @@ const useStyles = createStyles((t) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 60,
+    height: FORM_HEADER_HEIGHT,
     paddingHorizontal: t.spacing.xl,
   },
   title: {
@@ -44,5 +58,14 @@ const useStyles = createStyles((t) => ({
   },
   spacer: {
     width: 44,
+  },
+  menuButton: {
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: t.radius.control,
+  },
+  menuPressed: {
+    backgroundColor: t.palette.bgSunken,
   },
 }));

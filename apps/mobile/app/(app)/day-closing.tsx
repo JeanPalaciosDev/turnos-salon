@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Redirect, router, useFocusEffect } from 'expo-router';
-import { dayClosingShareText, summarizeDayClosing } from '@turnos/core';
+import { type CurrencyAmounts, dayClosingShareText, summarizeDayClosing } from '@turnos/core';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { useBusinessCurrencies } from '../../src/business/businessSettingsRepository';
@@ -9,9 +9,9 @@ import { AppScreen } from '../../src/components';
 import { WeekNav } from '../../src/components/agenda';
 import { Button, LinkText } from '../../src/components/atoms';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
-import { FormFooter, FormHint } from '../../src/components/forms';
-import { SummaryCard } from '../../src/components/lists';
-import { Calendar, ModalPanel } from '../../src/components/modals';
+import { FormFooter, FormHint, MenuActionList } from '../../src/components/forms';
+import { CurrencySummaryCard } from '../../src/components/lists';
+import { Calendar, ModalPanel, PickerModalHeader } from '../../src/components/modals';
 import {
   closeDay,
   type DayClosingView,
@@ -25,18 +25,24 @@ import {
   toLineForm,
   toLineInput,
 } from '../../src/dayClosings/DayClosingWorkerRow';
+import { DayClosingWorkerSummary } from '../../src/dayClosings/DayClosingWorkerSummary';
 import { useBusinessTimezone } from '../../src/lib/businessConfig';
 import { addDays, dateToIso, formatIsoDateLong, isoToDate, todayIso } from '../../src/lib/clock';
 import { sendWhatsAppMessage } from '../../src/lib/contactLinks';
-import { describeAmounts } from '../../src/lib/currencyDisplay';
 import { formatMoney } from '../../src/lib/money';
 import { useFormSubmit } from '../../src/lib/useFormSubmit';
 import { createStyles } from '../../src/theme';
 
+/** Sin los montos ilegibles (NaN) que deja un campo a medio escribir. */
+function finiteAmounts(amounts: CurrencyAmounts): CurrencyAmounts {
+  return Object.fromEntries(Object.entries(amounts).filter(([, amount]) => Number.isFinite(amount)));
+}
+
 /**
- * Cierre del día (spec cierre-del-dia, R2–R4 y R6). Solo el dueño. Sin cierre muestra la propuesta
- * con los datos actuales; cerrado, lo guardado con las tasas congeladas del día. Funciona sin red:
- * se guarda local y viaja por el sync.
+ * Cierre del día (spec cierre-del-dia, R2–R4 y R6). Solo el dueño. Sin cierre muestra el formulario
+ * con la propuesta armada con los datos actuales. Cerrado, abre el detalle de solo lectura (quién
+ * trabajó y cuánto se le pagó, con las tasas congeladas del día); "Editar cierre" pasa al
+ * formulario. Funciona sin red: se guarda local y viaja por el sync.
  */
 export default function DayClosingScreen() {
   const { profile, syncNow } = useAuth();
@@ -49,6 +55,9 @@ export default function DayClosingScreen() {
   const date = picked ?? today;
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarDate, setCalendarDate] = useState<Date | undefined>(undefined);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  /** Un día cerrado se abre en detalle; true mientras se editan sus datos. */
+  const [editing, setEditing] = useState(false);
 
   const [view, setView] = useState<DayClosingView | null>(null);
   const [forms, setForms] = useState<DayClosingLineForm[]>([]);
@@ -62,7 +71,7 @@ export default function DayClosingScreen() {
         .then((result) => {
           if (!isActive()) return;
           setView(result);
-          setForms(result.lines.map(toLineForm));
+          setForms(result.lines.map((line) => toLineForm(line, result.base_currency)));
         })
         .catch((e: unknown) => {
           if (isActive()) setErrors([e instanceof Error ? e.message : 'No se pudo cargar el día.']);
@@ -90,31 +99,19 @@ export default function DayClosingScreen() {
   const rates = view?.exchange_rates ?? null;
   const closed = Boolean(view?.closingId);
   const pending = view?.pending_appointments ?? [];
+  const readOnly = closed && !editing;
+  const workedLines = (view?.lines ?? []).filter((line) => line.worked);
+  const notWorked = (view?.lines ?? []).filter((line) => !line.worked).map((line) => line.worker_name);
+  const commissionsEnabled = view?.commissions_enabled ?? false;
 
   const inputs = forms.map(toLineInput);
   // Mientras se escribe, un monto ilegible cuenta como 0 en el resumen y en el texto compartido.
   const amounts = inputs.map((i) => ({
     worked: i.worked,
-    commission_final: Number.isFinite(i.commissionFinal) ? i.commissionFinal : 0,
-    commission_currency: i.commissionCurrency,
-    salary: Number.isFinite(i.salary) ? i.salary : 0,
-    salary_currency: i.salaryCurrency,
+    commission_paid: finiteAmounts(i.commissionPaid),
+    salary_paid: finiteAmounts(i.salaryPaid),
   }));
   const summary = view ? summarizeDayClosing(view, amounts) : null;
-  const show = (amounts: Record<string, number> | undefined) => {
-    const display = describeAmounts(amounts ?? {}, rates, base || null, '\n');
-    return { value: display.baseTotal ?? display.text, display };
-  };
-  const collected = show(summary?.collected);
-  const commissions = show(summary?.commissions);
-  const salaries = show(summary?.salaries);
-  const net = show(summary?.net);
-  const totals = [collected, commissions, salaries, net].map((t) => t.display);
-  const conversionNote =
-    totals.find((d) => d.note)?.note ??
-    (totals.some((d) => d.baseTotalIsApprox)
-      ? `Los montos en otras monedas se convierten a ${base} con las tasas ${closed ? 'del día del cierre' : 'de Ajustes'}.`
-      : null);
 
   const patchLine = (workerId: string, patch: Partial<DayClosingLineForm>) =>
     setForms((current) => current.map((f) => (f.line.worker_id === workerId ? { ...f, ...patch } : f)));
@@ -129,6 +126,7 @@ export default function DayClosingScreen() {
       if (!profile || !view) return;
       if (view.closingId) {
         await updateDayClosing(profile, view.closingId, inputs);
+        setEditing(false);
       } else {
         await closeDay(profile, date, inputs);
       }
@@ -160,8 +158,20 @@ export default function DayClosingScreen() {
     );
   };
 
-  const moveDays = (days: number) => setPicked(dateToIso(addDays(isoToDate(date), days)));
-  const status = closed ? 'Día cerrado' : 'Sin cerrar';
+  /** Descarta lo editado y vuelve al detalle del día cerrado. */
+  const onCancelEdit = () => {
+    if (view) setForms(view.lines.map((line) => toLineForm(line, view.base_currency)));
+    setErrors([]);
+    setEditing(false);
+  };
+
+  const goTo = (iso: string) => {
+    setEditing(false);
+    setPicked(iso);
+  };
+  const moveDays = (days: number) => goTo(dateToIso(addDays(isoToDate(date), days)));
+  const status = !closed ? 'Sin cerrar' : editing ? 'Editando el día cerrado' : 'Día cerrado';
+  const primaryLabel = busy ? 'Guardando…' : !closed ? 'Cerrar día' : editing ? 'Guardar cambios' : 'Editar cierre';
 
   return (
     <AppScreen>
@@ -196,31 +206,55 @@ export default function DayClosingScreen() {
           </View>
         ) : null}
 
-        <SummaryCard
+        <CurrencySummaryCard
           rows={[
-            { label: 'Cobrado', value: collected.value },
-            ...(view?.commissions_enabled === false ? [] : [{ label: 'Comisiones', value: commissions.value }]),
-            { label: 'Salarios', value: salaries.value },
+            { label: 'Cobrado', amounts: summary?.collected ?? {} },
+            ...(!commissionsEnabled ? [] : [{ label: 'Comisiones', amounts: summary?.commissions ?? {} }]),
+            { label: 'Salarios', amounts: summary?.salaries ?? {} },
           ]}
-          total={{ label: 'Neto', value: net.value }}
+          total={{ label: 'Neto', amounts: summary?.net ?? {} }}
+          baseCurrency={base}
+          rates={rates}
+          ratesSource={closed ? 'del día del cierre' : 'de Ajustes'}
         />
-        {conversionNote ? <Text style={styles.note}>{conversionNote}</Text> : null}
 
         <SectionHeading title="Trabajadores" />
-        {view && forms.length === 0 ? (
-          <Text style={styles.empty}>No hay trabajadores activos.</Text>
-        ) : null}
-        {forms.map((form) => (
-          <DayClosingWorkerRow
-            key={form.line.worker_id}
-            form={form}
-            onChange={(patch) => patchLine(form.line.worker_id, patch)}
-            accepted={accepted}
-            baseCurrency={base}
-            rates={rates}
-            commissionsEnabled={view?.commissions_enabled ?? false}
-          />
-        ))}
+        {readOnly ? (
+          <>
+            {workedLines.length === 0 ? (
+              <Text style={styles.empty}>Nadie trabajó este día.</Text>
+            ) : null}
+            {workedLines.map((line) => (
+              <DayClosingWorkerSummary
+                key={line.worker_id}
+                line={line}
+                baseCurrency={base}
+                rates={rates}
+                commissionsEnabled={commissionsEnabled}
+              />
+            ))}
+            {notWorked.length > 0 ? (
+              <Text style={styles.note}>No trabajaron: {notWorked.join(', ')}.</Text>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {view && forms.length === 0 ? (
+              <Text style={styles.empty}>No hay trabajadores activos.</Text>
+            ) : null}
+            {forms.map((form) => (
+              <DayClosingWorkerRow
+                key={form.line.worker_id}
+                form={form}
+                onChange={(patch) => patchLine(form.line.worker_id, patch)}
+                accepted={accepted}
+                baseCurrency={base}
+                rates={rates}
+                commissionsEnabled={commissionsEnabled}
+              />
+            ))}
+          </>
+        )}
 
         <View style={styles.errors}>
           {errors.map((msg) => (
@@ -229,27 +263,34 @@ export default function DayClosingScreen() {
         </View>
       </ScrollView>
 
-      <View style={styles.footer}>
-        <FormFooter>
-          <Button
-            variant="primary"
-            label={busy ? 'Guardando…' : closed ? 'Guardar cambios' : 'Cerrar día'}
-            onPress={() => void onPrimary()}
-            disabled={busy || !view || (!closed && pending.length > 0)}
-          />
-          {closed ? (
-            <>
-              <Button variant="secondary" label="Compartir por WhatsApp" onPress={onShare} disabled={busy} />
-              <Button
-                variant="secondary"
-                label="Actualizar con los datos actuales"
-                onPress={() => void onRefresh()}
-                disabled={busy}
-              />
-            </>
-          ) : null}
-        </FormFooter>
-      </View>
+      {/* En el detalle, un solo botón: las demás acciones del día cerrado van en la hoja del ⋯. */}
+      <FormFooter onMore={readOnly ? () => setActionsOpen(true) : undefined} moreDisabled={busy}>
+        {editing ? (
+          <Button variant="secondary" label="Cancelar" onPress={onCancelEdit} disabled={busy} />
+        ) : null}
+        <Button
+          variant="primary"
+          label={primaryLabel}
+          onPress={readOnly ? () => setEditing(true) : () => void onPrimary()}
+          disabled={busy || !view || (!closed && pending.length > 0)}
+        />
+      </FormFooter>
+
+      <ModalPanel visible={actionsOpen} onClose={() => setActionsOpen(false)}>
+        <PickerModalHeader
+          title="Día cerrado"
+          subtitle={formatIsoDateLong(date)}
+          onClose={() => setActionsOpen(false)}
+          compact
+        />
+        <MenuActionList
+          onClose={() => setActionsOpen(false)}
+          actions={[
+            { label: 'Compartir por WhatsApp', icon: 'logo-whatsapp', onPress: onShare },
+            { label: 'Actualizar con los datos actuales', icon: 'refresh-outline', onPress: () => void onRefresh() },
+          ]}
+        />
+      </ModalPanel>
 
       <ModalPanel visible={calendarOpen} onClose={() => setCalendarOpen(false)} placement="center">
         <Calendar
@@ -259,7 +300,7 @@ export default function DayClosingScreen() {
           todayIso={today}
           onCancel={() => setCalendarOpen(false)}
           onConfirm={() => {
-            if (calendarDate) setPicked(dateToIso(calendarDate));
+            if (calendarDate) goTo(dateToIso(calendarDate));
             setCalendarOpen(false);
           }}
         />
@@ -301,5 +342,4 @@ const useStyles = createStyles((t) => ({
     textAlign: 'center',
   },
   errors: { paddingHorizontal: t.spacing.xl },
-  footer: { paddingHorizontal: t.spacing.xl, paddingBottom: t.spacing.lg },
 }));

@@ -119,6 +119,15 @@ están desaturados ~30–40% respecto a su versión "pura" para convivir sin gri
 Interlineado generoso (`lineHeight` 1.4–1.5 del tamaño) en todo: se lee a media distancia, no es
 una tabla densa de spreadsheet. Las fuentes deben cargarse vía `expo-font` antes de usarlas.
 
+**Una línea para títulos, nombres, fechas y cifras** (decisión 2026-12-17): si no caben, se achica la
+letra hasta el 75 % en lugar de partirlos en dos renglones. Se aplica con `fitText`
+(`apps/mobile/src/lib/fitText.ts`), que respeta los renglones pedidos con `\n` (una moneda por
+renglón). Notas, detalles y frases largas siguen partiéndose: achicadas no se leen, y en una lista
+cada renglón quedaría de un tamaño distinto. Al partir montos en varias monedas, el corte va en el
+"+", nunca dentro de un monto (espacio que no se corta entre la cifra y la moneda). La moneda base va
+primero y en un resumen con poco ancho, una moneda por renglón. Ya lo usan
+`SummaryCard`, `StatRow`, `RankRow`, `StatTiles`, `StatSection` y "Mis días".
+
 ---
 
 ## 4. Layout de la grilla de agenda
@@ -193,6 +202,7 @@ solo presentación; formatear al render, nunca almacenar flotantes.
 | Modal (nueva cita / detalle) | Fondo `bgSurface`, radio 16, overlay `rgba(58,46,40,0.4)` (marrón, no negro) |
 | Sidebar / navegación | Fondo `bgSunken`, ítem activo con barra lateral `brandPrimary` de 3px |
 | Toast de confirmación | "Cita creada" / "Cita cancelada" — fondo del estado tenue, ícono a la izquierda |
+| Pie de acciones | `FormFooter`: **una sola fila** de botones del mismo ancho, secundario ("Cancelar") a la izquierda y principal a la derecha. Más de dos acciones van al ⋯ (al final de la fila o en el encabezado). La pantalla no lo envuelve en otro contenedor con padding |
 
 ---
 

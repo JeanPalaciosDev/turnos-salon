@@ -18,9 +18,20 @@ export type MigrationStep =
    * Crea la tabla con las columnas del schema actual. `omitColumns`: las que agrega una migración
    * posterior; sin omitirlas, un dispositivo que salta varias versiones las crearía dos veces.
    */
-  | { type: 'create_table'; name: string; omitColumns?: string[] }
+  | {
+      type: 'create_table';
+      name: string;
+      omitColumns?: string[];
+      /**
+       * Columnas que la tabla tenía en esa versión y una posterior sacó del schema (v9). Sin
+       * ellas, un dispositivo que salta varias versiones no tendría lo que el relleno lee.
+       */
+      legacyColumns?: { name: string; type: string }[];
+    }
   | { type: 'add_columns'; table: string; columns: { name: string; type: string; isOptional?: boolean }[] }
-  | { type: 'destroy_table'; name: string };
+  | { type: 'destroy_table'; name: string }
+  /** SQL crudo: solo SQLite lo ejecuta (Loki, en web, lo ignora). Debe terminar en `;`. */
+  | { type: 'sql'; sql: string };
 
 /**
  * Lista de migraciones ordenadas por versión.
@@ -104,8 +115,18 @@ export const migrations: Migration[] = [
         ],
       },
       { type: 'create_table', name: 'day_closings' },
-      // closing_date llega en v8.
-      { type: 'create_table', name: 'day_closing_lines', omitColumns: ['closing_date'] },
+      // closing_date llega en v8; commission_paid y salary_paid, en v9 (que borra las de monto + moneda).
+      {
+        type: 'create_table',
+        name: 'day_closing_lines',
+        omitColumns: ['closing_date', 'commission_paid', 'salary_paid'],
+        legacyColumns: [
+          { name: 'commission_final', type: 'number' },
+          { name: 'commission_currency', type: 'string' },
+          { name: 'salary', type: 'number' },
+          { name: 'salary_currency', type: 'string' },
+        ],
+      },
     ],
   },
   {
@@ -116,6 +137,28 @@ export const migrations: Migration[] = [
         type: 'add_columns',
         table: 'day_closing_lines',
         columns: [{ name: 'closing_date', type: 'string', isOptional: true }],
+      },
+    ],
+  },
+  {
+    // v9 (2026-12): comisión y salario pagados en varias monedas (SQL: 00032). Las líneas que ya
+    // estaban se convierten aquí: el servidor no las vuelve a mandar si el cursor ya las pasó.
+    toVersion: 9,
+    steps: [
+      {
+        type: 'add_columns',
+        table: 'day_closing_lines',
+        columns: [
+          { name: 'commission_paid', type: 'string' },
+          { name: 'salary_paid', type: 'string' },
+        ],
+      },
+      {
+        type: 'sql',
+        sql:
+          'UPDATE "day_closing_lines" SET ' +
+          `"commission_paid" = CASE WHEN "commission_final" IS NULL OR "commission_final" <= 0 OR TRIM(COALESCE("commission_currency", '')) = '' THEN '{}' ELSE '{"' || UPPER(TRIM("commission_currency")) || '":' || CAST("commission_final" AS INTEGER) || '}' END, ` +
+          `"salary_paid" = CASE WHEN "salary" IS NULL OR "salary" <= 0 OR TRIM(COALESCE("salary_currency", '')) = '' THEN '{}' ELSE '{"' || UPPER(TRIM("salary_currency")) || '":' || CAST("salary" AS INTEGER) || '}' END;`,
       },
     ],
   },

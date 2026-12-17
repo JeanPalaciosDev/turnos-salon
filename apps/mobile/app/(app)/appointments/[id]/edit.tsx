@@ -9,7 +9,6 @@ import {
   resetAppointmentDraft,
 } from '../../../../src/appointments/appointmentDraft';
 import { AppointmentDraftFields } from '../../../../src/appointments/AppointmentDraftFields';
-import { Button } from '../../../../src/components/atoms';
 import { FormScreen } from '../../../../src/components/forms';
 import { useAppointmentForm } from '../../../../src/appointments/useAppointmentForm';
 
@@ -67,13 +66,14 @@ export default function AppointmentEditScreen() {
       busy={busy}
       onSubmit={onSave}
       submitDisabled={!loaded}
-      secondaryActions={
-        <Button
-          variant="danger-ghost"
-          label="Eliminar turno"
-          onPress={() => router.push(`/(app)/appointments/${id}/delete`)}
-        />
-      }
+      menuActions={[
+        {
+          label: 'Eliminar turno',
+          icon: 'trash-outline',
+          onPress: () => router.push(`/(app)/appointments/${id}/delete`),
+          danger: true,
+        },
+      ]}
     >
       <AppointmentDraftFields overlap={overlap} />
     </FormScreen>

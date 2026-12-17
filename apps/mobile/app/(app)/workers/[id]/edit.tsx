@@ -7,7 +7,6 @@ import {
   getWorker,
   updateWorker,
 } from '../../../../src/workers/workerRepository';
-import { Button } from '../../../../src/components/atoms';
 import { ContactFields, FormScreen } from '../../../../src/components/forms';
 import { useFormSubmit } from '../../../../src/lib/useFormSubmit';
 import { useObservable } from '../../../../src/lib/useObservable';
@@ -94,27 +93,26 @@ export default function WorkerEditScreen() {
       busy={busy}
       onSubmit={onSave}
       submitDisabled={!loaded}
-      secondaryActions={
-        <>
-          <Button
-            variant="secondary"
-            label="Configurar comisión"
-            onPress={() => router.push(`/(app)/workers/${id}/commission`)}
-            disabled={!loaded}
-          />
-          <Button
-            variant="secondary"
-            label="Vincular cuenta"
-            onPress={() => router.push(`/(app)/workers/${id}/invite`)}
-            disabled={!loaded}
-          />
-          <Button
-            variant="danger-ghost"
-            label="Eliminar trabajador"
-            onPress={() => router.push(`/(app)/workers/${id}/delete`)}
-          />
-        </>
-      }
+      menuActions={[
+        {
+          label: 'Configurar comisión',
+          icon: 'pricetag-outline',
+          onPress: () => router.push(`/(app)/workers/${id}/commission`),
+          disabled: !loaded,
+        },
+        {
+          label: 'Vincular cuenta',
+          icon: 'link-outline',
+          onPress: () => router.push(`/(app)/workers/${id}/invite`),
+          disabled: !loaded,
+        },
+        {
+          label: 'Eliminar trabajador',
+          icon: 'trash-outline',
+          onPress: () => router.push(`/(app)/workers/${id}/delete`),
+          danger: true,
+        },
+      ]}
     >
       <ContactFields
         name={name}
