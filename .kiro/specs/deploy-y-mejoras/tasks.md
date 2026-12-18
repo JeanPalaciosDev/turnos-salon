@@ -74,13 +74,13 @@
 
 - [ ] N5. Validar `newArchEnabled: true` y carga de fuentes en el binario (dentro de B4)
 
-- [-] N7. Reducir el peso del APK (2026-12-18): de 83,6 MB universal a solo `armeabi-v7a` +
+- [x] N7. Reducir el peso del APK (2026-12-18): de 83,6 MB universal a solo `armeabi-v7a` +
   `arm64-v8a` (sin `x86`/`x86_64`, que son de emuladores) con
   `ORG_GRADLE_PROJECT_reactNativeArchitectures` en `eas.json`. Build
   `982336da-d1b5-41ff-b4ee-c9603e4d500a`: 48,2 MB (antes 83,6 MB, −42 %). Incluye la recuperación
   de contraseña. Instalado en el S25 el 2026-12-18.
 
-- [-] N8. Permisos mínimos de Android (2026-12-18), para menos avisos de Play Protect y más
+- [x] N8. Permisos mínimos de Android (2026-12-18), para menos avisos de Play Protect y más
   privacidad: `android.blockedPermissions` en `app.json` quita `WRITE_CONTACTS` (la app solo lee
   la agenda; `expo-contacts` 14 pide escritura solo si el permiso está en el manifest) y
   `READ/WRITE_EXTERNAL_STORAGE` y `SYSTEM_ALERT_WINDOW`, que trae la plantilla de Expo sin uso.
@@ -88,7 +88,7 @@
   `71c04105-84ac-434b-a27c-59df4f0c7471`, instalado en el S25 el mismo día: `dumpsys package` ya
   no lista escritura de contactos, almacenamiento ni superposición. Las demás (`ACCESS_NETWORK_STATE`,
   `USE_BIOMETRIC`/`USE_FINGERPRINT`) son normales, sin aviso al usuario, y las agregan librerías.
-  Falta confirmar que importar contactos sigue funcionando.
+  Jean confirmó el mismo día que importar contactos sigue funcionando (pide solo lectura).
 
 - [-] N6. Recuperación de contraseña con código por correo (2026-12-18, en código)
   - Login → "¿Olvidaste tu contraseña?" → `app/(auth)/forgot-password.tsx` (correo → código +
