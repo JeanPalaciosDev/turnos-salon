@@ -97,13 +97,17 @@
 
 ## Plan 2 — Cambios de tecnología factibles ahora
 
-- [-] P2-A. Habilitar OTA (expo-updates + runtimeVersion) — coincide con B3/Opción A
+- [x] P2-A. Habilitar OTA (expo-updates + runtimeVersion) — coincide con B3/Opción A
   - `npx expo install expo-updates`; `runtimeVersion` policy `appVersion` + `updates.url` en
     `app.json`; `channel` por perfil en `eas.json`; confirmar `updates.ENABLED: true`.
   - Hecho en código el 2026-12-18: `expo-updates ~0.27.5`, versión `0.1.0` (= runtime), canales
     `development`/`preview`/`production`, y `environment: production` en el perfil de producción
-    (el entorno `production` de EAS todavía no tiene variables). Falta recibir un `eas update` en
-    el APK instalado.
+    (el entorno `production` de EAS todavía no tiene variables).
+  - Primer OTA publicado el 2026-12-18 en `preview` (grupo `fb6b5178-9b42-4ad9-9ee7-03aed8960f22`,
+    runtime 0.1.0, "Ya tengo un código"); el bundle apunta al host. Confirmado en el S25 el mismo
+    día: un arranque lo descarga en segundo plano (`DownloadComplete`) y recién el siguiente
+    arranque en frío lo aplica; quitar la app de recientes no siempre alcanza (usar "Forzar
+    detención").
   - Verificación: build de preview que reciba un `eas update` de prueba.
   - _RM1_
 
