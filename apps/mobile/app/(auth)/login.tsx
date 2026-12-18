@@ -67,7 +67,10 @@ export default function LoginScreen() {
           />
 
           <View style={styles.linkRow}>
-            <LinkText label="¿Olvidaste tu contraseña?" onPress={() => {}} />
+            <LinkText
+              label="¿Olvidaste tu contraseña?"
+              onPress={() => router.push('/(auth)/forgot-password')}
+            />
           </View>
 
           <View style={styles.dividerRow}>

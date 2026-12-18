@@ -1,3 +1,4 @@
+export { CodeInput } from './CodeInput';
 export { ContactFields } from './ContactFields';
 export { CurrencySelect } from './CurrencySelect';
 export { DurationField } from './DurationField';

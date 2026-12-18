@@ -2,7 +2,13 @@
   "expo": {
     "name": "Turnos Salón",
     "slug": "turnos-salon",
-    "version": "0.0.1",
+    "version": "0.1.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5884b574-6d90-444a-9458-f791fae7bdb8"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

@@ -20,7 +20,8 @@
     "verify": "npm run build && npm run test && npm run typecheck && npm run lint",
     "clean": "turbo run clean",
     "test:sql": "docker exec -i supabase_db_turnos-salon psql -U postgres -d postgres -v ON_ERROR_STOP=1 < backend/supabase/tests/sync_regression.sql",
-    "doctor": "node scripts/doctor.mjs"
+    "doctor": "node scripts/doctor.mjs",
+    "recovery-code": "node scripts/recovery-code.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

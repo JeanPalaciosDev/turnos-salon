@@ -101,23 +101,23 @@
 
 Copiada a `docs/checklist-dispositivo.md` (§12c) el 2026-12-16; marcar allí. Dueño en el S25:
 
-- [ ] La ficha del trabajador guarda "Salario por día" con su moneda.
-- [ ] "Cierre del día" aparece en el inicio y en el menú del dueño; no aparece al trabajador.
-- [ ] Aparecen todos los trabajadores activos, incluso los que no tuvieron turnos.
-- [ ] Con un turno Creado, Pendiente o En curso, "Cerrar día" está bloqueado y el aviso lleva a
+- [x] La ficha del trabajador guarda "Salario por día" con su moneda.
+- [x] "Cierre del día" aparece en el inicio y en el menú del dueño; no aparece al trabajador.
+- [x] Aparecen todos los trabajadores activos, incluso los que no tuvieron turnos.
+- [x] Con un turno Creado, Pendiente o En curso, "Cerrar día" está bloqueado y el aviso lleva a
   ese turno.
-- [ ] Finalizar un turno sin cobro pide confirmación; "Cancelar" lo deja como estaba.
-- [ ] Resueltos los turnos, cerrar el día guarda; al volver a la pantalla muestra lo guardado.
-- [ ] Comisión final y salario editables, con moneda elegible; la nota es opcional.
-- [ ] Apagar "Trabajó hoy" deja salario y comisión en 0.
-- [ ] El resumen cuadra: Neto = Cobrado − Comisiones − Salarios.
-- [ ] Editar un día cerrado y "Guardar cambios" conserva las tasas del día aunque cambien las de
+- [x] Finalizar un turno sin cobro pide confirmación; "Cancelar" lo deja como estaba.
+- [x] Resueltos los turnos, cerrar el día guarda; al volver a la pantalla muestra lo guardado.
+- [x] Comisión final y salario editables, con moneda elegible; la nota es opcional.
+- [x] Apagar "Trabajó hoy" deja salario y comisión en 0.
+- [x] El resumen cuadra: Neto = Cobrado − Comisiones − Salarios.
+- [x] Editar un día cerrado y "Guardar cambios" conserva las tasas del día aunque cambien las de
   Ajustes.
-- [ ] Anular un cobro de un día cerrado y usar "Actualizar con los datos actuales" ajusta el
+- [x] Anular un cobro de un día cerrado y usar "Actualizar con los datos actuales" ajusta el
   cobrado sin perder lo editado.
-- [ ] Cerrar sin conexión, reconectar y verificar el cierre en Supabase local.
-- [ ] Compartir por WhatsApp abre el selector de contacto con el resumen.
-- [ ] Con las comisiones desactivadas, la pantalla muestra solo salarios.
+- [x] Cerrar sin conexión, reconectar y verificar el cierre en Supabase local.
+- [x] Compartir por WhatsApp abre el selector de contacto con el resumen.
+- [x] Con las comisiones desactivadas, la pantalla muestra solo salarios.
 
 ## Fase 2 — "Mis días" del trabajador
 
@@ -133,7 +133,7 @@ Copiada a `docs/checklist-dispositivo.md` (§12c) el 2026-12-16; marcar allí. D
   monedas distintas **por moneda, sin convertir** (el trabajador no recibe las tasas, R7.3; se
   cambió respecto del plan original), mejor día con empate. Repositorio:
   `myDaysRepository.test.ts` (solo su línea, filtro por mes, el dueño no entra).
-- [ ] 2.4 Lista de chequeo en el teléfono (trabajador en el S25), copiada a
+- [x] 2.4 Lista de chequeo en el teléfono (trabajador en el S25), copiada a
   `docs/checklist-dispositivo.md` §12c:
   - [ ] "Mis días" muestra solo días cerrados y solo su línea.
   - [ ] No aparece lo cobrado del negocio, el neto ni otros trabajadores.
@@ -156,7 +156,7 @@ Copiada a `docs/checklist-dispositivo.md` (§12c) el 2026-12-16; marcar allí. D
 - [x] 3.4 Tests de dominio de `closingStats` y de las estadísticas de turnos: períodos vacíos,
   días sin cerrar excluidos, tasas congeladas por cierre, umbral de "no vuelven"
   (`stats.test.ts`, 10). Repositorio: `statsRepository.test.ts` (4).
-- [ ] 3.5 Lista de chequeo en el teléfono: cifras contrastadas a mano con dos o tres cierres de
+- [x] 3.5 Lista de chequeo en el teléfono: cifras contrastadas a mano con dos o tres cierres de
   prueba. Copiada a `docs/checklist-dispositivo.md` §12c.
 
 ## Ajustes durante la prueba en el teléfono (2026-12-17)
@@ -226,7 +226,7 @@ viejas ya no existen); se cubre la misma conversión con el push de un cliente <
   `statsRepository.ts` con los montos por moneda (R12.2–R12.5).
 - [x] 5.8 Tests de repositorio: cerrar y editar con varias monedas; "Actualizar con los datos
   actuales" conserva los montos editados.
-- [-] 5.9 Guion de prueba y `docs/checklist-dispositivo.md`: pagar 100 CUP + 2 USD, quitar una
+- [x] 5.9 Guion de prueba y `docs/checklist-dispositivo.md`: pagar 100 CUP + 2 USD, quitar una
   moneda, compartir, ver el pago en "Mis días" y verificar que los cierres v8 se convirtieron.
 
 ## Cierre del spec

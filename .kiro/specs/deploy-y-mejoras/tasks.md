@@ -10,18 +10,20 @@
 
 ### Bloqueantes (sin esto no se sube con confianza)
 
-- [ ] B1. Aplicar/confirmar migraciones en el host Supabase (`00010`/`00011`/`00012`)
+- [x] B1. Aplicar/confirmar migraciones en el host Supabase (`00010`/`00011`/`00012`)
+  - Hecho el 2026-12-18: el host tenía hasta `00016`; `supabase db push` aplicó `00017`–`00032` sin errores y `migration list` coincide en las 32.
   - No verificable sin acceso: `supabase migration list`; aplicar faltantes con `supabase db push`.
   - Verificación: `migration list` las muestra aplicadas + transacción de prueba con `ROLLBACK`.
   - _RD1_
 
-- [ ] B2. Redeploy de la Edge Function `sync` posterior a `00011`
+- [x] B2. Redeploy de la Edge Function `sync` posterior a `00011`
+  - Hecho el 2026-12-18: `sync` y `validate-slot` redesplegadas (ACTIVE); `sync` sin token responde 401.
   - `supabase functions deploy sync`. Depende de B1.
   - No verificable sin acceso: versión deployada (`supabase functions list`).
   - _RD1_
 
-- [ ] B3. Decidir estrategia de actualizaciones (OTA sí/no) antes del release
-  - Decisión humana. Si "sí" → implementar en P2-A. Si "no" → documentar binario-por-fix.
+- [x] B3. Decidir estrategia de actualizaciones (OTA sí/no) antes del release
+  - Decisión de Jean (2026-12-18): **sí**, con EAS Update. Implementación en P2-A.
   - _RD2_
 
 - [ ] B4. Development/preview build nativo + E2E del camino no probado
@@ -29,14 +31,17 @@
   - Flujo: registro owner → bootstrap → ABM → turno multi-servicio → push → pull → agenda;
     worker vincula por código → marca completado.
   - No marcar `[x]` sin dispositivo (SQLite/JSI; Expo Go no sirve).
+  - 2026-12-18: primer APK `preview` generado (0.1.0, canal `preview`, apunta al host). Falta
+    instalarlo y hacer el E2E cuando el host tenga las migraciones y la función `sync` al día.
   - _RD3_
 
 - [ ] B5. Validar migración local v1→v2 sobre datos existentes
   - Upgrade in-place (no solo instalación limpia). Junto con B4.
   - _RD3_
 
-- [ ] B6. Resolver el `403` histórico de upload en EAS
-  - No verificable sin acceso: cuenta EAS (`projectId 5884b574-…`, owner `jeancydev`).
+- [x] B6. Resolver el `403` histórico de upload en EAS
+  - 2026-12-18: con eas-cli 27.11 y la sesión `jeancydev`, `eas build -p android --profile preview`
+    subió el proyecto sin error (build `8652373e-c864-4224-8328-d67e0f98602f`, keystore remoto).
   - _RD4_
 
 ### No bloqueantes (recomendados, post-lanzamiento posible)
@@ -69,11 +74,36 @@
 
 - [ ] N5. Validar `newArchEnabled: true` y carga de fuentes en el binario (dentro de B4)
 
+- [-] N7. Reducir el peso del APK (2026-12-18): de 83,6 MB universal a solo `armeabi-v7a` +
+  `arm64-v8a` (sin `x86`/`x86_64`, que son de emuladores) con
+  `ORG_GRADLE_PROJECT_reactNativeArchitectures` en `eas.json`. Build
+  `982336da-d1b5-41ff-b4ee-c9603e4d500a`: 48,2 MB (antes 83,6 MB, −42 %). Incluye la recuperación
+  de contraseña. Falta instalarlo en el teléfono.
+
+- [-] N6. Recuperación de contraseña con código por correo (2026-12-18, en código)
+  - Login → "¿Olvidaste tu contraseña?" → `app/(auth)/forgot-password.tsx` (correo → código +
+    contraseña nueva). Lógica en `src/auth/passwordRecovery.ts` (`resetPasswordForEmail`,
+    `verifyOtp` tipo `recovery`, `updateUser`); campo de código compartido `CodeInput`.
+  - Local: plantilla `backend/supabase/templates/recovery.html` y captura de correos en
+    `http://127.0.0.1:54324`. Probado el flujo completo con supabase-js contra Supabase local.
+  - Decisión de Jean (2026-12-18): sin SMTP por ahora (menos de 10 usuarios). Soporte genera el
+    código con `npm run recovery-code -- correo@ejemplo.com` (`--local` para Supabase local; usa
+    el endpoint admin `generate_link`, no envía correo, la clave service-role se pide a la CLI en
+    cada ejecución y no se guarda) y lo manda por WhatsApp; el usuario lo canjea con "Ya tengo un
+    código". Probado contra local (canje y login) y contra el host (cuenta inexistente).
+  - Cuando haya SMTP: pegar la plantilla en Authentication → Emails → "Reset password" (debe
+    mostrar `{{ .Token }}`); la app ya soporta los dos caminos. Falta probar las pantallas en el
+    teléfono.
+
 ## Plan 2 — Cambios de tecnología factibles ahora
 
-- [ ] P2-A. Habilitar OTA (expo-updates + runtimeVersion) — coincide con B3/Opción A
+- [-] P2-A. Habilitar OTA (expo-updates + runtimeVersion) — coincide con B3/Opción A
   - `npx expo install expo-updates`; `runtimeVersion` policy `appVersion` + `updates.url` en
     `app.json`; `channel` por perfil en `eas.json`; confirmar `updates.ENABLED: true`.
+  - Hecho en código el 2026-12-18: `expo-updates ~0.27.5`, versión `0.1.0` (= runtime), canales
+    `development`/`preview`/`production`, y `environment: production` en el perfil de producción
+    (el entorno `production` de EAS todavía no tiene variables). Falta recibir un `eas update` en
+    el APK instalado.
   - Verificación: build de preview que reciba un `eas update` de prueba.
   - _RM1_
 

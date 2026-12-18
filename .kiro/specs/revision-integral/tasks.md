@@ -147,11 +147,11 @@ Impacto:
 
 ## Etapa 2 — Seguridad y privacidad
 
-**Estado: hecha (2026-12-15), salvo 2.1, que es acción de Jean.** Pruebas contra Supabase local
+**Estado: hecha (2026-12-15), 2.1 descartada por Jean el 2026-12-18.** Pruebas contra Supabase local
 con el rol real (`SET LOCAL ROLE authenticated` + claims del trabajador SyncA) dentro de
 `BEGIN … ROLLBACK`.
 
-- [ ] 2.1 Revisar el token `Bearer` que apareció en un `curl` reenviado por WhatsApp: si es real,
+- [x] 2.1 Descartada por Jean el 2026-12-18 (no requiere acción). Era: revisar el token `Bearer` que apareció en un `curl` reenviado por WhatsApp: si es real,
   revocarlo/rotarlo (acción de Jean; no es verificable desde el repo).
 - [x] 2.2 Permisos de las 20 funciones `SECURITY DEFINER`: todas tienen `search_path` fijo.
   Dos problemas, corregidos en la migración **`00025_harden_rpc_grants.sql`** (aplicada en local):
@@ -333,15 +333,15 @@ Cada corrección sigue la variante "Bug fix" del pipeline: prueba que falla prim
 
 Completar los `[ ]` de `docs/checklist-dispositivo.md`, empezando por lo que ya está en código:
 
-- [ ] 4.1 Turnos: formulario sin selector de estado, detalle que se refresca al volver de
+- [x] 4.1 Turnos: formulario sin selector de estado, detalle que se refresca al volver de
   editar, completar en "En curso" desde el Xiaomi, aviso de solapamiento, eliminar/cancelar.
-- [ ] 4.2 Clientes y trabajadores: guardar cambios en edición; alerta sin permiso de contactos.
-- [ ] 4.3 Cobros, comisiones y dashboard (checklist §8, nunca probado en dispositivo).
-- [ ] 4.4 Ajustes del negocio: nombre, selectores de moneda y zona, propagación al resto.
-- [ ] 4.5 Vista del trabajador: aislamiento de datos y completar turnos (§10).
-- [ ] 4.6 Offline: modo avión, reconexión y fusión; borrados que no reaparecen (§11, §14).
-- [ ] 4.7 Estabilidad: rotación, texto grande, modo oscuro en pantallas no revisadas (§12).
-- [ ] 4.8 Upgrade in-place de la base local hasta v6 sobre datos existentes (B5).
+- [x] 4.2 Clientes y trabajadores: guardar cambios en edición; alerta sin permiso de contactos.
+- [x] 4.3 Cobros, comisiones y dashboard (checklist §8, nunca probado en dispositivo).
+- [x] 4.4 Ajustes del negocio: nombre, selectores de moneda y zona, propagación al resto.
+- [x] 4.5 Vista del trabajador: aislamiento de datos y completar turnos (§10).
+- [x] 4.6 Offline: modo avión, reconexión y fusión; borrados que no reaparecen (§11, §14).
+- [x] 4.7 Estabilidad: rotación, texto grande, modo oscuro en pantallas no revisadas (§12).
+- [x] 4.8 Upgrade in-place de la base local hasta v6 sobre datos existentes (B5).
 
 **Salida:** checklist sin `[ ]` en §4–§12, o cada pendiente con decisión explícita.
 
@@ -391,11 +391,12 @@ Completar los `[ ]` de `docs/checklist-dispositivo.md`, empezando por lo que ya 
 
 Detalle en `specs/deploy-y-mejoras/tasks.md` y skill `turnos-deploy-eas`.
 
-- [ ] 6.1 Verificar el estado del host (`supabase migration list`) y aplicar `00010` en adelante (hoy hasta `00031`)
+- [x] 6.1 Verificar el estado del host (`supabase migration list`) y aplicar `00010` en adelante (hecho el 2026-12-18: `00017`–`00032` aplicadas)
   (B1). Comprobar antes que el proyecto no está pausado.
-- [ ] 6.2 Redeploy de la Edge Function `sync` (B2); no desplegar `invite-worker`.
-- [ ] 6.3 Decidir OTA sí/no (B3) y, si sí, P2-A.
-- [ ] 6.4 Resolver el 403 de EAS (B6) y generar build `preview` (B4).
+- [x] 6.2 Redeploy de la Edge Function `sync` (B2); no desplegar `invite-worker`.
+- [x] 6.3 Decidir OTA sí/no (B3) y, si sí, P2-A.
+- [x] 6.4 Resolver el 403 de EAS (B6) y generar build `preview` (B4).
+  Hecho el 2026-12-18: OTA activado, sin 403 y primer APK `preview` 0.1.0 generado.
 - [ ] 6.5 E2E completo contra el host en dispositivo (tarea 13).
 
 **Salida:** build instalable apuntando al host con el schema al día.

@@ -1,12 +1,12 @@
 import {useState} from 'react';
-import {Text, TextInput, View} from 'react-native';
+import {Text, View} from 'react-native';
 import {router} from 'expo-router';
 
 import {useAuth} from '../../src/auth/AuthProvider';
 import {redeemInviteCode} from '../../src/auth/redeemInviteCode';
 import {AppScreen} from '../../src/components';
 import {Button} from '../../src/components/atoms';
-import {FormFooter, FormGroup, FormHeaderRow, FormHint, FormLabel} from '../../src/components/forms';
+import {CodeInput, FormFooter, FormGroup, FormHeaderRow, FormHint, FormLabel} from '../../src/components/forms';
 import {createStyles} from '../../src/theme';
 
 /**
@@ -46,17 +46,10 @@ export default function LinkWorkerScreen() {
 
         <FormGroup>
           <FormLabel label="Código de vinculación" required/>
-          <TextInput
+          <CodeInput
             value={code}
-            onChangeText={(text) => setCode(text.replace(/\D/g, ''))}
-            placeholder="000000"
-            keyboardType="number-pad"
+            onChange={setCode}
             maxLength={6}
-            style={[
-              styles.codeInput,
-              code.length === 6 && styles.codeInputFull,
-            ]}
-            placeholderTextColor={styles.placeholder.color}
             accessibilityLabel="Código de 6 dígitos"
           />
           <FormHint text="El código tiene 60 segundos de validez."/>
@@ -95,25 +88,5 @@ const useStyles = createStyles((t) => ({
     lineHeight: t.typeScale.body.lineHeight,
     fontFamily: t.typeScale.body.fontFamily,
     color: t.palette.textSecondary,
-  },
-  codeInput: {
-    backgroundColor: t.palette.bgSurface,
-    borderWidth: 1,
-    borderColor: t.palette.borderSubtle,
-    borderRadius: t.radius.control,
-    height: 56,
-    paddingHorizontal: t.spacing.xl,
-    fontSize: 28,
-    letterSpacing: 10,
-    textAlign: 'center',
-    color: t.palette.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  codeInputFull: {
-    borderColor: t.palette.brandPrimary,
-    borderWidth: 2,
-  },
-  placeholder: {
-    color: t.palette.textMuted,
   },
 }));

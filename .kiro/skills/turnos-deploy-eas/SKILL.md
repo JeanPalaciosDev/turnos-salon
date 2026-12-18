@@ -56,6 +56,16 @@ manual del APK.
 - Para que un build inyecte las `EXPO_PUBLIC_*` de un entorno EAS, el perfil DEBE declarar
   `"environment": "<nombre>"` explicito; sin eso el build no las recibe aunque esten cargadas
   con `eas env:set`, y la app abre con error de configuracion.
+- `eas update` NO lee el `environment` del perfil: sin `--environment preview` (o `production`)
+  el bundle toma `apps/mobile/.env.local` y apunta a `127.0.0.1`, y la app instalada deja de
+  conectar. Publicar siempre con `eas update --channel <c> --environment <c> --message "..."`.
+- Arquitecturas: `preview` y `production` compilan solo `armeabi-v7a,arm64-v8a` vía
+  `env.ORG_GRADLE_PROJECT_reactNativeArchitectures` en `eas.json` (pisa el valor que el prebuild
+  escribe en `gradle.properties`; el plugin de RN lo aplica como `abiFilters`). Decisión de Jean
+  (2026-12-18): no usar solo `arm64-v8a`, porque los teléfonos económicos con Android de 32 bits
+  no lo instalan. El APK universal pesaba 83,6 MB.
+- Estado 2026-12-18: OTA activo (`expo-updates ~0.27.5`, runtime `appVersion` = 0.1.0, canal por
+  perfil). El 403 de upload ya no aparece.
 
 ## Backend host (bloqueantes del despliegue)
 

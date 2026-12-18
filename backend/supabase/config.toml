@@ -43,6 +43,12 @@ enable_signup = true
 # falta el servidor de correo local.
 enable_confirmations = false
 
+# Recuperación de contraseña con código (la app lo canjea con verifyOtp, sin enlaces).
+# En el host, la plantilla se pega a mano en Authentication → Emails → "Reset password".
+[auth.email.template.recovery]
+subject = "Tu código para recuperar la contraseña"
+content_path = "./supabase/templates/recovery.html"
+
 # La app no sube ni sirve archivos.
 [storage]
 enabled = false
@@ -57,11 +63,12 @@ enabled = false
 [analytics]
 enabled = false
 
-# Sin confirmaciones de correo no hace falta capturar mensajes salientes.
+# Captura los correos salientes (código de recuperación) en http://127.0.0.1:54324.
 # La CLI 2.115 avisa que [inbucket] está obsoleto, pero es la sección que
 # todavía aplica; [local_smtp] se ignora en esta versión.
 [inbucket]
-enabled = false
+enabled = true
+port = 54324
 
 # Necesario para las funciones sync y validate-slot.
 [edge_runtime]

@@ -30,9 +30,7 @@
         "lokijs",
         // Requerido por Metro/Babel de Expo.
         "@babel/core",
-        // knip los infiere de claves de app.json; instalar expo-updates es la decisión de OTA
-        // pendiente de la Etapa 6 (skill turnos-deploy-eas).
-        "expo-updates",
+        // knip lo infiere de claves de app.json (userInterfaceStyle) sin estar instalado.
         "expo-system-ui",
         // Los trae expo y @nozbe/watermelondb; se usan en plugins/ y en src/lib/useObservable.ts.
         "@expo/config-plugins",
