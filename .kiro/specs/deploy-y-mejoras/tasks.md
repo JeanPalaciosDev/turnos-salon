@@ -118,6 +118,15 @@
     día: un arranque lo descarga en segundo plano (`DownloadComplete`) y recién el siguiente
     arranque en frío lo aplica; quitar la app de recientes no siempre alcanza (usar "Forzar
     detención").
+  - **Los clientes están en el canal `preview`** (verificado 2026-12-21): todos los builds de EAS
+    son del perfil `preview` (APK interno), no existe el canal `production` y el entorno
+    `production` sigue sin variables. Un OTA para clientes va a `preview` con
+    `--environment preview`; publicar en `production` no llega a nadie.
+  - OTA del 2026-12-21 en `preview`: grupo `4dec4715-1258-4bf2-87b3-6cbf48231585`, runtime 0.1.0,
+    "Buscador en selectores y sincronización sin saltos" (sobre `da30e96` con el árbol sucio).
+    Bundle revisado: apunta al host, no a `127.0.0.1`. Vuelta atrás: `eas update:republish --group
+    dc115517-322e-4682-b3b9-3f5dabb0e534` (el OTA anterior del 18-12). Los APK `0.0.1` de noviembre
+    no tienen OTA y necesitan el APK nuevo.
   - Verificación: build de preview que reciba un `eas update` de prueba.
   - _RM1_
 

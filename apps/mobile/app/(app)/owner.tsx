@@ -14,7 +14,7 @@ import { useBusinessTimezone, useCommissionsEnabled } from '../../src/lib/busine
 import { nowHm, todayIso as todayIsoInZone } from '../../src/lib/clock';
 import { AppScreen } from '../../src/components';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
-import { StatCard, SyncNotice } from '../../src/components/lists';
+import { StatCard } from '../../src/components/lists';
 import { NavIcon, type NavIconName } from '../../src/components/atoms';
 import { createStyles } from '../../src/theme';
 
@@ -82,7 +82,6 @@ export default function OwnerHomeScreen() {
   return (
     <AppScreen>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <SyncNotice />
         <HomeHeader greeting="Hoy" subgreeting={formatTodayDate(timeZone)} />
 
         <View style={styles.stats}>

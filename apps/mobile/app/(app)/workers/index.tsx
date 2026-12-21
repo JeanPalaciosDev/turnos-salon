@@ -16,7 +16,6 @@ import {
   ListItem,
   ListScreenHeader,
   RowActionMenu,
-  SyncNotice,
   type RowAnchor,
 } from '../../../src/components/lists';
 import { AppScreen } from '../../../src/components';
@@ -29,7 +28,7 @@ import { createStyles, useTheme } from '../../../src/theme';
 
 /** Pantalla 9 — Trabajadores, Lista (§8.5). Conectada a datos reales. */
 export default function WorkersListScreen() {
-  const { profile, syncNow, requestSync } = useAuth();
+  const { profile, syncNow } = useAuth();
   const styles = useStyles();
   const { palette } = useTheme();
   const [menu, setMenu] = useState<{ worker: WorkerModel; anchor: RowAnchor } | null>(null);
@@ -42,12 +41,12 @@ export default function WorkersListScreen() {
   );
   const serviceNames = useMemo(() => new Map(services.map((s) => [s.id, s.name])), [services]);
   // Estado de vinculación desde el servidor. Sin conexión conserva el último estado cargado;
-  // el cartel de "Sin sincronizar" ya indica que puede no estar al día.
+  // el indicador de sincronización del encabezado ya indica que puede no estar al día.
   const [links, setLinks] = useState<Record<string, WorkerLinkState>>({});
 
+  // Solo el estado de vinculación (RPC liviana); el sync de datos no depende de la navegación.
   useFocusEffect(
     useCallback(() => {
-      requestSync();
       if (!profile) return;
       let alive = true;
       fetchWorkerLinkStatus(profile)
@@ -56,7 +55,7 @@ export default function WorkersListScreen() {
       return () => {
         alive = false;
       };
-    }, [profile, requestSync])
+    }, [profile])
   );
 
   const { value: workers, loaded: workersLoaded } = useObservableLoaded(
@@ -78,7 +77,6 @@ export default function WorkersListScreen() {
   return (
     <AppScreen fab={<FabButton onPress={() => router.push('/(app)/workers/new')} />}>
       <ScrollView>
-        <SyncNotice />
         <ListScreenHeader
           title="Trabajadores"
           count={workers.length}

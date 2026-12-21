@@ -12,7 +12,7 @@ import { useBusinessCurrencies } from '../../src/business/businessSettingsReposi
 import { AppScreen } from '../../src/components';
 import { MonthNav } from '../../src/components/agenda';
 import { HomeHeader } from '../../src/components/detail';
-import { SummaryCard, SyncNotice } from '../../src/components/lists';
+import { SummaryCard } from '../../src/components/lists';
 import { StatSection, StatSectionHeader, StatTiles } from '../../src/components/stats';
 import type { DayClosingLineModel } from '../../src/database';
 import { observeMyDayClosingLines } from '../../src/dayClosings/myDaysRepository';
@@ -84,7 +84,6 @@ export default function MyDaysScreen() {
   return (
     <AppScreen>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <SyncNotice />
         <HomeHeader
           greeting="Mis días"
           subgreeting={`${days} ${days === 1 ? 'día trabajado' : 'días trabajados'}`}

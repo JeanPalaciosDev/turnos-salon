@@ -4,9 +4,20 @@ import { router } from 'expo-router';
 
 import { createStyles } from '../../theme';
 import { Button } from '../atoms';
+import { SearchInputBar } from '../forms';
+import { ListEmptyState } from '../lists';
 import { ModalPanel } from './ModalPanel';
 import { PickerCreateRow } from './PickerCreateRow';
 import { PickerModalHeader } from './PickerModalHeader';
+
+/** Buscador opcional del selector: el filtrado lo hace la pantalla, que conoce sus datos. */
+interface PickerSearch {
+  query: string;
+  onQueryChange: (query: string) => void;
+  placeholder: string;
+  /** true cuando hay búsqueda y ninguna opción coincide: muestra el aviso de sin resultados. */
+  noResults: boolean;
+}
 
 interface PickerScreenProps {
   title: string;
@@ -18,11 +29,12 @@ interface PickerScreenProps {
   confirmLabel?: string;
   /** Guarda la selección (en el borrador); después se vuelve atrás. */
   onConfirm: () => void;
+  search?: PickerSearch;
   /** Filas de opciones. */
   children: ReactNode;
 }
 
-/** Ruta modal de selección: encabezado, "Crear nuevo", opciones y botón de confirmar. */
+/** Ruta modal de selección: encabezado, buscador, "Crear nuevo", opciones y botón de confirmar. */
 export function PickerScreen({
   title,
   subtitle,
@@ -30,6 +42,7 @@ export function PickerScreen({
   createHref,
   confirmLabel = 'Confirmar selección',
   onConfirm,
+  search,
   children,
 }: PickerScreenProps) {
   const styles = useStyles();
@@ -37,9 +50,26 @@ export function PickerScreen({
   return (
     <ModalPanel visible onClose={() => router.back()}>
       <PickerModalHeader title={title} subtitle={subtitle} onClose={() => router.back()} />
-      <ScrollView style={styles.list}>
+      {search ? (
+        <View style={styles.search}>
+          <SearchInputBar
+            placeholder={search.placeholder}
+            value={search.query}
+            onChangeText={search.onQueryChange}
+          />
+        </View>
+      ) : null}
+      {/* "handled": con el teclado abierto, el primer toque en una fila la elige (no solo cierra el teclado). */}
+      <ScrollView
+        style={styles.list}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <PickerCreateRow label={createLabel} onPress={() => router.push(createHref)} />
         {children}
+        {search?.noResults ? (
+          <ListEmptyState text="Ninguna opción coincide con la búsqueda." />
+        ) : null}
       </ScrollView>
       <View style={styles.footer}>
         <Button
@@ -56,6 +86,8 @@ export function PickerScreen({
 }
 
 const useStyles = createStyles((t) => ({
+  // SearchInputBar trae el margen de las pantallas de listado; dentro del panel ya hay padding.
+  search: { marginHorizontal: -t.spacing.xl },
   list: { marginHorizontal: -t.spacing.xl },
   footer: { paddingTop: t.spacing.md },
 }));

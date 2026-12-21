@@ -28,7 +28,7 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 | Una RPC creada sin `REVOKE`/`GRANT` queda ejecutable por `anon` (pasó con `00024`) | [[migrations-catalog#Al agregar una migración]] |
 | Cerrar sesión sin red: `auth.signOut()` devuelve error y la base local no se limpia (S2, corregido) | Etapa 2 de `specs/revision-integral/tasks.md` |
 | No tomar el access token del estado de React: puede estar vencido al volver de segundo plano (F4). Pedirlo al cliente con `getSession()` | `getSyncAccessToken` en `AuthProvider.tsx` |
-| No hacer `await syncNow()` en formularios: nunca lanza y solo bloquea; el error se ve en `SyncNotice` (F3) | Etapa 3 de `specs/revision-integral/tasks.md` |
+| No hacer `await syncNow()` en formularios: nunca lanza y solo bloquea; el error se ve en `SyncIndicator` del encabezado (F3) | Etapa 3 de `specs/revision-integral/tasks.md` |
 | Nunca inventar la moneda base: `getBusinessBaseCurrency` puede ser `null`; para dinero usar `requireBusinessBaseCurrency` (F5) | `serviceRepository.ts` |
 | Etiqueta, glifo o color de un estado de turno: solo en `src/appointments/status.ts` (F7) | [[appointment-statuses#Dónde vive en el código]] |
 | Qué estados ocupan horario: cuatro lugares que deben coincidir (GiST, dos funciones SQL y `occupiesSlot`) (F6) | [[appointment-statuses]] |

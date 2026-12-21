@@ -38,3 +38,6 @@ coverage/
 .claude/skills/
 .claude/settings.local.json
 .kiro/settings/.kirocrew-cli-settings.lock
+
+# CodeGraph: índice local de símbolos (se regenera con `codegraph init -i`)
+.codegraph/

@@ -7,11 +7,12 @@ import { useAuth } from '../auth/AuthProvider';
 import { goHome, isHomePath } from '../navigation/navigate';
 import { createStyles } from '../theme';
 import { SideNav } from './SideNav';
+import { SyncIndicator } from './SyncIndicator';
 import { NavIcon } from './atoms';
 
 /**
  * Header real de la app (§6.1): botón de inicio a la izquierda fuera de la pantalla principal
- * y el botón de menú a la derecha (abre el side nav). El tema se cambia en Ajustes. Sin barra
+ * y el botón de menú a la derecha (abre el side nav), con el indicador de sincronización al lado. El tema se cambia en Ajustes. Sin barra
  * de estado falsa — va debajo del área segura (AppScreen aplica el inset).
  */
 export function AppHeader() {
@@ -37,15 +38,18 @@ export function AppHeader() {
         )}
       </View>
 
-      <Pressable
-        style={styles.navBtn}
-        onPress={() => setNavOpen(true)}
-        accessibilityLabel="Menú de navegación"
-        accessibilityRole="button"
-        hitSlop={6}
-      >
-        <NavIcon name="menu-outline" size={24} />
-      </Pressable>
+      <View style={styles.rightGroup}>
+        <SyncIndicator />
+        <Pressable
+          style={styles.navBtn}
+          onPress={() => setNavOpen(true)}
+          accessibilityLabel="Menú de navegación"
+          accessibilityRole="button"
+          hitSlop={6}
+        >
+          <NavIcon name="menu-outline" size={24} />
+        </Pressable>
+      </View>
 
       <SideNav visible={navOpen} onClose={() => setNavOpen(false)} />
     </View>
@@ -65,6 +69,8 @@ const useStyles = createStyles((t) => ({
     zIndex: 20,
   },
   leftGroup: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, minHeight: 44 },
+  // El indicador de sincronización tiene su espacio fijo junto al menú: no desplaza nada.
+  rightGroup: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   iconBtn: {
     width: 44,
     height: 44,

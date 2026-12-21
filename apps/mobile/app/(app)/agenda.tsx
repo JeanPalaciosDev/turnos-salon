@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import type { AppointmentStatus } from '@turnos/core';
 
 import { useAuth } from '../../src/auth/AuthProvider';
@@ -28,7 +28,6 @@ import {
   weekdayIndex,
 } from '../../src/lib/clock';
 import { AppScreen } from '../../src/components';
-import { SyncNotice } from '../../src/components/lists';
 import { FabButton } from '../../src/components/atoms';
 import { Calendar, ModalPanel } from '../../src/components/modals';
 import {
@@ -54,7 +53,7 @@ function weekOffsetFor(date: Date, timeZone: string | undefined): number {
 
 /** Pantalla 11 — Agenda semanal (§8.4). Conectada a datos reales. */
 export default function AgendaScreen() {
-  const { profile, requestSync, syncNow, syncStatus } = useAuth();
+  const { profile, syncNow, syncStatus } = useAuth();
   // Turno cuyo estado se está cambiando desde el popover de la agenda.
   const [statusTarget, setStatusTarget] = useState<{
     id: string;
@@ -63,13 +62,6 @@ export default function AgendaScreen() {
   } | null>(null);
   // El trabajador cambia por RPC y sin cancelar; finalizar sin cobro pide confirmación.
   const { changeStatus, confirmModal } = useAppointmentStatusChange();
-
-  // Al abrir la agenda se pide un pull; los turnos se actualizan solos al llegar los datos.
-  useFocusEffect(
-    useCallback(() => {
-      requestSync();
-    }, [requestSync])
-  );
   const timeZone = useBusinessTimezone(profile);
   const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
   const target = useMemo(() => {
@@ -208,7 +200,6 @@ export default function AgendaScreen() {
       }
     >
       <View style={styles.container}>
-        <SyncNotice />
         <WeekNav
           title={title}
           onPrev={() => setWeekOffset((o) => o - 1)}

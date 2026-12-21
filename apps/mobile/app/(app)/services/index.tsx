@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeServices, setServiceActive } from '../../../src/services/serviceRepository';
@@ -12,7 +12,6 @@ import {
   ListItem,
   ListScreenHeader,
   RowActionMenu,
-  SyncNotice,
   type RowAnchor,
 } from '../../../src/components/lists';
 import { matchesSearch } from '../../../src/lib/search';
@@ -25,17 +24,10 @@ const formatPrice = formatMoney;
 
 /** Pantalla 6 — Servicios, Lista (§8.5). Conectada a datos reales. */
 export default function ServicesListScreen() {
-  const { profile, syncNow, requestSync } = useAuth();
+  const { profile, syncNow } = useAuth();
   const [filter, setFilter] = useState('Todos');
   const [query, setQuery] = useState('');
   const [menu, setMenu] = useState<{ service: ServiceModel; anchor: RowAnchor } | null>(null);
-
-  // Al abrir el listado se pide un pull; la lista se actualiza sola al llegar los datos.
-  useFocusEffect(
-    useCallback(() => {
-      requestSync();
-    }, [requestSync])
-  );
 
   const { value: services, loaded: servicesLoaded } = useObservableLoaded(
     () => (profile ? observeServices(profile) : undefined),
@@ -56,7 +48,6 @@ export default function ServicesListScreen() {
   return (
     <AppScreen fab={<FabButton onPress={() => router.push('/(app)/services/new')} />}>
       <ScrollView>
-        <SyncNotice />
         <ListScreenHeader
           title="Servicios"
           count={services.length}

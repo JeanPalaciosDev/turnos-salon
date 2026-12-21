@@ -57,12 +57,16 @@ type AuthContextValue = AuthState & {
   signOut: () => Promise<void>;
   completeOwnerBootstrap: (input: OwnerBootstrapInput) => Promise<void>;
   syncNow: () => Promise<void>;
-  requestSync: () => void;
   retry: () => Promise<void>;
 };
 
-// Mínimo entre pulls automáticos (foco de listado o vuelta a primer plano).
+// Mínimo entre la última sincronización y el pull al volver a primer plano.
 const AUTO_SYNC_MIN_INTERVAL_MS = 10_000;
+// Pull periódico con la app abierta. La navegación NO sincroniza: así cambiar de pantalla nunca
+// dispara un sync (antes cada listado lo pedía al recibir el foco).
+const PERIODIC_SYNC_INTERVAL_MS = 120_000;
+// Cada cuánto se revisa si ya toca el pull periódico; mide desde el último sync de cualquier origen.
+const PERIODIC_SYNC_CHECK_MS = 15_000;
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -101,6 +105,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [syncErrorMessage, setSyncErrorMessage] = useState<string | null>(null);
   const resolutionVersion = useRef(0);
   const lastSyncStartedAt = useRef(0);
+  // Syncs en curso. Varios pedidos seguidos se ven como UNO: 'syncing' al arrancar el primero y el
+  // resultado del último al terminar todos (antes el primero marcaba 'synced' con otro en curso).
+  const activeSyncs = useRef(0);
 
   const resolveSession = useCallback(async (nextSession: Session | null): Promise<void> => {
     const currentVersion = ++resolutionVersion.current;
@@ -272,8 +279,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
 
     lastSyncStartedAt.current = Date.now();
-    setSyncStatus('syncing');
-    setSyncErrorMessage(null);
+    activeSyncs.current += 1;
+    if (activeSyncs.current === 1) {
+      setSyncStatus('syncing');
+    }
+
+    let outcome: SyncStatus = 'synced';
+    let outcomeMessage: string | null = null;
 
     try {
       const refreshedProfile = await fetchOwnProfile(session.user.id);
@@ -281,6 +293,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!refreshedProfile) {
         // Un trabajador desvinculado pierde su perfil: cerramos sesión y se limpian sus datos locales.
         if (profile.role === 'worker') {
+          outcome = 'idle';
           await signOut();
           return;
         }
@@ -310,39 +323,78 @@ export function AuthProvider({ children }: PropsWithChildren) {
         endpoint: syncEndpoint,
         getAccessToken: getSyncAccessToken,
       });
-      setSyncStatus('synced');
     } catch (error) {
-      setSyncStatus('error');
-      setSyncErrorMessage(getErrorMessage(error, 'No se pudo sincronizar la base local.'));
+      outcome = 'error';
+      outcomeMessage = getErrorMessage(error, 'No se pudo sincronizar la base local.');
+    } finally {
+      activeSyncs.current -= 1;
+      // Los syncs se ejecutan en cola (sync.ts): el último en terminar refleja el estado real.
+      if (activeSyncs.current === 0) {
+        setSyncStatus(outcome);
+        setSyncErrorMessage(outcomeMessage);
+      }
     }
   }, [authState.profile, authState.session, signOut]);
 
+  // Los efectos automáticos usan siempre el syncNow vigente, pero NO se disparan cuando su
+  // identidad cambia: cambia con cada sesión nueva (p. ej. al renovar el token) y eso lanzaba
+  // syncs de más. Este efecto va antes que los que leen la referencia.
+  const syncNowRef = useRef(syncNow);
   useEffect(() => {
-    if (authState.status === 'ready') {
-      void syncNow();
-    }
-  }, [authState.status, syncNow]);
+    syncNowRef.current = syncNow;
+  }, [syncNow]);
 
-  // Pull automático, con límite de AUTO_SYNC_MIN_INTERVAL_MS para no repetirlo al cambiar de pantalla.
-  const requestSync = useCallback((): void => {
-    if (authState.status !== 'ready') {
+  // Ámbito de los datos: sincroniza al quedar lista la sesión o si cambia cuenta, negocio, rol o
+  // trabajador. La renovación del token o un perfil idéntico recién descargado no lo cambian.
+  const scopeProfile = authState.profile;
+  const syncScopeKey =
+    authState.status === 'ready' && scopeProfile
+      ? [
+          scopeProfile.id,
+          scopeProfile.business_id,
+          scopeProfile.role,
+          scopeProfile.worker_id ?? '',
+        ].join('|')
+      : null;
+
+  useEffect(() => {
+    if (syncScopeKey) {
+      void syncNowRef.current();
+    }
+  }, [syncScopeKey]);
+
+  // Al volver a primer plano se pide un pull, salvo que haya habido uno hace muy poco.
+  useEffect(() => {
+    if (!syncScopeKey) {
       return;
     }
-    if (Date.now() - lastSyncStartedAt.current < AUTO_SYNC_MIN_INTERVAL_MS) {
-      return;
-    }
-    void syncNow();
-  }, [authState.status, syncNow]);
-
-  // Al volver a primer plano (la app estaba en segundo plano) se pide un pull.
-  useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
-      if (nextAppState === 'active') {
-        requestSync();
+      if (
+        nextAppState === 'active' &&
+        Date.now() - lastSyncStartedAt.current >= AUTO_SYNC_MIN_INTERVAL_MS
+      ) {
+        void syncNowRef.current();
       }
     });
     return () => subscription.remove();
-  }, [requestSync]);
+  }, [syncScopeKey]);
+
+  // Pull periódico con la app en primer plano, contado desde el último sync de cualquier origen
+  // (guardar algo o recargar a mano lo posterga).
+  useEffect(() => {
+    if (!syncScopeKey) {
+      return;
+    }
+    const timer = setInterval(() => {
+      if (
+        AppState.currentState === 'active' &&
+        Date.now() - lastSyncStartedAt.current >= PERIODIC_SYNC_INTERVAL_MS
+      ) {
+        void syncNowRef.current();
+      }
+    }, PERIODIC_SYNC_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [syncScopeKey]);
 
   const signIn = useCallback(async (email: string, password: string): Promise<void> => {
     const { error } = await getSupabaseClient().auth.signInWithPassword({
@@ -417,13 +469,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
       signOut,
       completeOwnerBootstrap,
       syncNow,
-      requestSync,
       retry,
     }),
     [
       authState,
       completeOwnerBootstrap,
-      requestSync,
       retry,
       signIn,
       signOut,

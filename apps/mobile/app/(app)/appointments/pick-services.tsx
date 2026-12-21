@@ -6,6 +6,7 @@ import { getWorker } from '../../../src/workers/workerRepository';
 import type { ServiceModel } from '../../../src/database';
 import { useObservable } from '../../../src/lib/useObservable';
 import { formatMoney } from '../../../src/lib/money';
+import { matchesSearch } from '../../../src/lib/search';
 import {
   getAppointmentDraft,
   patchAppointmentDraft,
@@ -43,12 +44,16 @@ export default function PickServicesModal() {
       alive = false;
     };
   }, [profile]);
+  const [query, setQuery] = useState('');
   const workerServiceIds = !showAll && worker ? worker.serviceIds : [];
   const restricted = workerServiceIds.length > 0;
+  // La búsqueda se aplica sobre todo el catálogo; la lista del trabajador decide qué se ve y qué
+  // queda detrás de "Ver todos". El filtro solo oculta filas: confirmar usa la lista completa.
+  const matching = services.filter((s) => matchesSearch(s.name, query));
   const visible = restricted
-    ? services.filter((s) => workerServiceIds.includes(s.id) || selected.includes(s.id))
-    : services;
-  const hiddenCount = services.length - visible.length;
+    ? matching.filter((s) => workerServiceIds.includes(s.id) || selected.includes(s.id))
+    : matching;
+  const hiddenCount = matching.length - visible.length;
   const chosenCount = pluralize(selected.length, 'elegido', 'elegidos');
 
   const toggle = (id: string) =>
@@ -70,6 +75,12 @@ export default function PickServicesModal() {
       createHref="/(app)/services/new"
       confirmLabel={`Agregar ${pluralize(selected.length, 'servicio', 'servicios')}`}
       onConfirm={confirm}
+      search={{
+        query,
+        onQueryChange: setQuery,
+        placeholder: 'Buscar servicios...',
+        noResults: services.length > 0 && matching.length === 0,
+      }}
     >
       {visible.map((s) => (
         <ServiceOptionRow

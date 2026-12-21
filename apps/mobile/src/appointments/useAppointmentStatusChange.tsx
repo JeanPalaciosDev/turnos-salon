@@ -23,7 +23,7 @@ export function useAppointmentStatusChange(onChanged?: (id: string, status: Appo
       if (profile.role === 'worker') await setOwnAppointmentStatus(profile, id, value);
       else await setAppointmentStatus(profile, id, value);
       onChanged?.(id, value);
-      // syncNow (no requestSync): requestSync se omite si hubo sync hace <10 s y el cambio quedaría sin subir.
+      // syncNow inmediato: el cambio se sube ya, sin esperar al pull periódico.
       void syncNow();
     } catch (e) {
       Alert.alert('No se pudo cambiar el estado', e instanceof Error ? e.message : undefined);

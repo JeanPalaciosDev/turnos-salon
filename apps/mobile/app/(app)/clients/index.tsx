@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { observeClients } from '../../../src/clients/clientRepository';
@@ -11,7 +11,6 @@ import {
   ListItem,
   ListScreenHeader,
   RowActionMenu,
-  SyncNotice,
   type RowAnchor,
 } from '../../../src/components/lists';
 import { matchesSearch } from '../../../src/lib/search';
@@ -22,16 +21,9 @@ import { openCall, openSms, openWhatsApp } from '../../../src/lib/contactLinks';
 
 /** Pantalla 10 — Clientes, Lista (§8.5). Conectada a datos reales. */
 export default function ClientsListScreen() {
-  const { profile, requestSync } = useAuth();
+  const { profile } = useAuth();
   const [menu, setMenu] = useState<{ client: ClientModel; anchor: RowAnchor } | null>(null);
   const [query, setQuery] = useState('');
-
-  // Al abrir el listado se pide un pull; la lista se actualiza sola al llegar los datos.
-  useFocusEffect(
-    useCallback(() => {
-      requestSync();
-    }, [requestSync])
-  );
 
   const { value: clients, loaded: clientsLoaded } = useObservableLoaded(
     () => (profile ? observeClients(profile) : undefined),
@@ -44,7 +36,6 @@ export default function ClientsListScreen() {
   return (
     <AppScreen fab={<FabButton onPress={() => router.push('/(app)/clients/new')} />}>
       <ScrollView>
-        <SyncNotice />
         <ListScreenHeader
           title="Clientes"
           count={clients.length}
