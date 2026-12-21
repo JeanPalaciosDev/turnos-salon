@@ -1,5 +1,11 @@
 import { Q } from '@nozbe/watermelondb';
-import { canManageServices, type UserProfile, validateService } from '@turnos/core';
+import {
+  canManageServices,
+  FLEXIBLE_DURATION_MINUTES,
+  isFlexibleDuration,
+  type UserProfile,
+  validateService,
+} from '@turnos/core';
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
@@ -8,7 +14,11 @@ import { ValidationError } from '../lib/errors';
 
 export type ServiceDraft = {
   name: string;
+  /** 0 = sin duración fija (solo si `flexibleDuration`). */
   durationMinutes: number;
+  /** El servicio no tiene duración fija: se guarda 0. Sin esto, la duración debe ser > 0. */
+  flexibleDuration?: boolean;
+  /** 0 = precio a definir (se fija al cobrar). */
   defaultPriceAmount: number;
   defaultPriceCurrency: string;
   /** Plazo de reaplicación en días (diseño). Opcional. */
@@ -35,7 +45,7 @@ function assertCanManageServices(profile: UserProfile): void {
 function normalizeDraft(draft: ServiceDraft): ServiceDraft {
   const normalized: ServiceDraft = {
     name: draft.name.trim(),
-    durationMinutes: draft.durationMinutes,
+    durationMinutes: draft.flexibleDuration ? FLEXIBLE_DURATION_MINUTES : draft.durationMinutes,
     defaultPriceAmount: draft.defaultPriceAmount,
     defaultPriceCurrency: draft.defaultPriceCurrency.trim().toUpperCase(),
     reapplicationDays:
@@ -51,12 +61,18 @@ function normalizeDraft(draft: ServiceDraft): ServiceDraft {
     default_price_amount: normalized.defaultPriceAmount,
   });
 
-  if (!Number.isSafeInteger(normalized.durationMinutes) || normalized.durationMinutes <= 0) {
-    errors.push('La duración debe ser un número entero mayor a 0.');
+  // Duración 0 solo si el servicio se marcó "sin duración fija" (00033).
+  if (
+    !Number.isSafeInteger(normalized.durationMinutes) ||
+    normalized.durationMinutes < 0 ||
+    (!draft.flexibleDuration && isFlexibleDuration(normalized.durationMinutes))
+  ) {
+    errors.push('Indica la duración o activa "Sin duración fija".');
   }
 
-  if (!Number.isSafeInteger(normalized.defaultPriceAmount) || normalized.defaultPriceAmount <= 0) {
-    errors.push('El precio debe ser un número entero mayor a 0 en la unidad mínima.');
+  // Precio 0 = a definir (00033).
+  if (!Number.isSafeInteger(normalized.defaultPriceAmount) || normalized.defaultPriceAmount < 0) {
+    errors.push('El precio debe ser un monto válido, o déjalo vacío si se define al cobrar.');
   }
 
   if (!/^[A-Z]{3}$/.test(normalized.defaultPriceCurrency)) {

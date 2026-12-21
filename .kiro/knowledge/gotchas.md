@@ -31,7 +31,7 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 | No hacer `await syncNow()` en formularios: nunca lanza y solo bloquea; el error se ve en `SyncIndicator` del encabezado (F3) | Etapa 3 de `specs/revision-integral/tasks.md` |
 | Nunca inventar la moneda base: `getBusinessBaseCurrency` puede ser `null`; para dinero usar `requireBusinessBaseCurrency` (F5) | `serviceRepository.ts` |
 | Etiqueta, glifo o color de un estado de turno: solo en `src/appointments/status.ts` (F7) | [[appointment-statuses#Dónde vive en el código]] |
-| Qué estados ocupan horario: cuatro lugares que deben coincidir (GiST, dos funciones SQL y `occupiesSlot`) (F6) | [[appointment-statuses]] |
+| No hay control de solapamiento desde `00034`: no reintroducirlo sin hablarlo con Jean (los trabajadores atienden clientas intercaladas). Los teléfonos sin la OTA todavía lo validan en local | [[appointment-statuses]] |
 | Para "hoy" usar `todayIso`/`todayDate(timeZone)` del negocio, nunca `new Date()` (F11) | `src/lib/clock.ts` |
 
 ## Dominio
@@ -39,8 +39,8 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 | Trampa | Dónde |
 |---|---|
 | Las etiquetas de estado están duplicadas en cinco archivos con tres vocabularios de claves | [[appointment-statuses#Dónde vive en el código]] |
-| La exclusión GiST solo libera el horario con `cancelled`: `no_show` y `done` lo siguen ocupando | [[appointment-statuses#Valores y nombres visibles]] |
 | Cancelar es cambio de estado, no borrado lógico | [[appointment-statuses#Quién cambia el estado]] |
+| Servicio con duración 0 = "sin duración fija" y precio 0 = "a definir". Si un turno tiene al menos uno sin duración fija, todo el turno se guarda con fin = inicio y la agenda muestra solo la hora de inicio. Un servicio de precio 0 junto a otro con precio recibe 0 en el reparto de la comisión | migración `00033`, `packages/core/src/validators.ts` |
 | `business_config` no se muta por push: flag de comisiones y ajustes van por RPC | [[migrations-catalog]] |
 | Agregar una columna a una tabla que creó un paso local anterior: el `create_table` viejo toma el schema actual y la crearía dos veces al saltar versiones; usar `omitColumns` | skill `turnos-supabase-migrations`, migración `00031` |
 | Una tabla sincronizada nueva rompe el sync de los teléfonos con la versión anterior (rechazan colecciones desconocidas): `sync_pull` debe omitirla para `p_schema_version` viejas | skill `turnos-supabase-migrations`, migración `00030` |

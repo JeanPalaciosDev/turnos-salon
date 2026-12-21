@@ -5,7 +5,7 @@ import { observeServices } from '../../../src/services/serviceRepository';
 import { getWorker } from '../../../src/workers/workerRepository';
 import type { ServiceModel } from '../../../src/database';
 import { useObservable } from '../../../src/lib/useObservable';
-import { formatMoney } from '../../../src/lib/money';
+import { serviceDurationLabel, servicePriceLabel } from '../../../src/services/serviceLabels';
 import { matchesSearch } from '../../../src/lib/search';
 import {
   getAppointmentDraft,
@@ -86,8 +86,8 @@ export default function PickServicesModal() {
         <ServiceOptionRow
           key={s.id}
           label={s.name}
-          price={formatMoney(s.defaultPriceAmount, s.defaultPriceCurrency)}
-          duration={`${s.durationMinutes} min`}
+          price={servicePriceLabel(s.defaultPriceAmount, s.defaultPriceCurrency)}
+          duration={serviceDurationLabel(s.durationMinutes)}
           selected={selected.includes(s.id)}
           onPress={() => toggle(s.id)}
         />

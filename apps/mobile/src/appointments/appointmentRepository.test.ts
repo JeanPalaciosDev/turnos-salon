@@ -3,12 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ANA, CLARA, COLOR, CORTE, owner, seedBusiness, worker } from '../test/fixtures';
 import { resetMemoryDatabase } from '../test/memoryDatabase';
 import {
-  AppointmentOverlapError,
   AppointmentValidationError,
   cancelAppointment,
   createAppointmentWithServices,
   getAppointment,
-  REOPEN_OVERLAP_MESSAGE,
   setAppointmentStatus,
   updateAppointmentWithServices,
 } from './appointmentRepository';
@@ -56,29 +54,15 @@ describe('createAppointmentWithServices', () => {
     await expect(createAppointmentWithServices(worker, draft('10:00'))).rejects.toThrow();
   });
 
-  it('rechaza el solapamiento con otro turno del mismo trabajador y sugiere el primer horario libre', async () => {
+  it('permite turnos solapados del mismo trabajador (atiende clientas intercaladas, 00034)', async () => {
     await createAppointmentWithServices(owner, draft('10:00'));
-
-    const attempt = createAppointmentWithServices(owner, draft('10:15'));
-    await expect(attempt).rejects.toBeInstanceOf(AppointmentOverlapError);
-    await expect(attempt).rejects.toMatchObject({
-      conflicts: [{ start_time: '10:00', end_time: '10:30' }],
-      suggestedStart: '10:30',
-    });
+    await expect(createAppointmentWithServices(owner, draft('10:15'))).resolves.toBeTruthy();
   });
 
-  it('un turno sin asignar no compite por la agenda de nadie', async () => {
-    await createAppointmentWithServices(owner, draft('10:00'));
-    await expect(createAppointmentWithServices(owner, draft('10:00', [CORTE], null))).resolves.toBeTruthy();
-  });
-
-  it('un turno cancelado o finalizado libera el horario (F6)', async () => {
-    const first = await createAppointmentWithServices(owner, draft('10:00'));
-    await cancelAppointment(owner, first.id);
-    const second = await createAppointmentWithServices(owner, draft('10:00'));
-
-    await setAppointmentStatus(owner, second.id, 'done');
-    await expect(createAppointmentWithServices(owner, draft('10:00'))).resolves.toBeTruthy();
+  it('cancelar conserva el turno con estado cancelado', async () => {
+    const appt = await createAppointmentWithServices(owner, draft('10:00'));
+    await cancelAppointment(owner, appt.id);
+    expect((await getAppointment(owner, appt.id)).status).toBe('cancelled');
   });
 });
 
@@ -94,22 +78,22 @@ describe('updateAppointmentWithServices', () => {
     expect(lines.map((l) => l.serviceId)).toEqual([COLOR]);
   });
 
-  it('rechaza mover un turno sobre otro', async () => {
+  it('permite mover un turno sobre otro del mismo trabajador', async () => {
     await createAppointmentWithServices(owner, draft('10:00'));
     const other = await createAppointmentWithServices(owner, draft('11:00'));
 
-    await expect(updateAppointmentWithServices(owner, other.id, draft('10:15'))).rejects.toBeInstanceOf(
-      AppointmentOverlapError,
-    );
+    await updateAppointmentWithServices(owner, other.id, draft('10:15'));
+    expect((await getAppointment(owner, other.id)).startTime).toBe('10:15');
   });
 });
 
 describe('setAppointmentStatus', () => {
-  it('no deja reabrir un turno finalizado si su horario ya se ocupó (F6)', async () => {
+  it('reabre un turno finalizado aunque otro ocupe su horario', async () => {
     const first = await createAppointmentWithServices(owner, draft('10:00'));
     await setAppointmentStatus(owner, first.id, 'done');
     await createAppointmentWithServices(owner, draft('10:00'));
 
-    await expect(setAppointmentStatus(owner, first.id, 'created')).rejects.toThrow(REOPEN_OVERLAP_MESSAGE);
+    await setAppointmentStatus(owner, first.id, 'created');
+    expect((await getAppointment(owner, first.id)).status).toBe('created');
   });
 });

@@ -17,7 +17,7 @@ export default function AppointmentEditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, syncNow } = useAuth();
   const [loaded, setLoaded] = useState(false);
-  const { draft, busy, errors, setErrors, overlap, submit } = useAppointmentForm(
+  const { draft, busy, errors, setErrors, submit } = useAppointmentForm(
     'No se pudo guardar el turno.'
   );
 
@@ -75,7 +75,7 @@ export default function AppointmentEditScreen() {
         },
       ]}
     >
-      <AppointmentDraftFields overlap={overlap} />
+      <AppointmentDraftFields />
     </FormScreen>
   );
 }

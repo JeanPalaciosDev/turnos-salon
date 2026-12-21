@@ -1,6 +1,6 @@
 ---
 name: "turnos-vitest-testing"
-description: "Escribir y correr tests unitarios con Vitest en packages/core de turnos-salon (dominio puro: validadores, solapamiento de turnos, permisos owner/worker, montos enteros, comisiones). Úsala al agregar o actualizar tests, reproducir un bug con un test que falle antes del fix, o verificar el paquete. Captura la convención de archivos, el patrón de fixtures y el gotcha de fechas fijas."
+description: "Escribir y correr tests unitarios con Vitest en packages/core de turnos-salon (dominio puro: validadores, permisos owner/worker, montos enteros, comisiones). Úsala al agregar o actualizar tests, reproducir un bug con un test que falle antes del fix, o verificar el paquete. Captura la convención de archivos, el patrón de fixtures y el gotcha de fechas fijas."
 ---
 
 # Skill: testing con Vitest (packages/core) de turnos-salon
@@ -18,8 +18,8 @@ dev build en dispositivo.
 
 ## Que testear (y que no)
 
-- SI: validadores (`validateService`, `validateClient`, `validateWorker`), solapamiento
-  (`hasTimeOverlap`, `validateNoOverlap`), permisos owner/worker (`canView/Create/Edit/Cancel/
+- SI: validadores (`validateService`, `validateClient`, `validateWorker`),
+  permisos owner/worker (`canView/Create/Edit/Cancel/
   CompleteAppointment`, `canManage*`, `canView*`), calculo de montos enteros y comisiones.
 - NO automaticamente: no agregues tests salvo que se pidan o esten explicitamente pendientes en
   el spec/PLAN. Para un bug, PRIMERO el test que reproduce (rojo), despues el fix (verde).
@@ -46,9 +46,7 @@ const appointmentDeOtro: Appointment = { ...appointmentDeW1, id: 'a2', worker_id
 ```
 
 Casos a cubrir siempre en permisos: owner puede todo; worker solo lo suyo (worker_id coincide);
-worker NO puede sobre lo ajeno. En solapamiento: adyacentes NO solapan, mismo intervalo SI,
-ignora `status='cancelled'`, respeta `excludeId` (edicion del propio turno), detecta multiples
-conflictos.
+worker NO puede sobre lo ajeno.
 
 ## Gotchas
 

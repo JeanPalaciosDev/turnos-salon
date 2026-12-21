@@ -12,23 +12,24 @@ está en `docs/checklist-dispositivo.md` (§14) y en [[migrations-catalog]].
 
 ## Valores y nombres visibles
 
-| Valor en base | Nombre visible | Glifo | Ocupa el horario (GiST) | El worker lo puede completar |
+| Valor en base | Nombre visible | Glifo | Sigue por atender | El worker lo puede completar |
 |---|---|---|---|---|
 | `created` | Creado | ○ | Sí | Sí |
 | `pending` | Pendiente | | Sí | Sí |
 | `in_progress` | En curso | ● | Sí | Sí |
-| `done` | Finalizado | | Sí → **No** (decidido) | — |
-| `no_show` | Ausente | ⊘ | Sí → **No** (decidido) | — |
-| `cancelled` | Cancelado | | **No** | — |
+| `done` | Finalizado | | No | — |
+| `no_show` | Ausente | ⊘ | No | — |
+| `cancelled` | Cancelado | | No | — |
 
 - Nombres unificados el 2026-12-11 en tarjeta, popover, formulario y detalle.
-- **Ausente, Finalizado y Cancelado liberan el horario** (decisión de Jean 2026-12-15, F6,
-  implementado en `00027`). Solo `created`/`pending`/`in_progress` lo ocupan. La regla vive en
-  cuatro lugares que deben coincidir: la GiST `appointments_no_overlapping_active_slots`,
-  `assert_appointment_slot_available`, `validate_appointment_slot` y `occupiesSlot` /
-  `SLOT_FREEING_STATUSES` de `@turnos/core`.
-- Reabrir un turno (Ausente → Pendiente) cuyo horario ya ocupa otro falla: la app avisa antes
-  (`assertCanReopen`) y el servidor lo rechaza con `23P01` o `SYNC_CONFLICT`.
+- **Sin control de solapamiento desde `00034`** (decisión de Jean, 2026-12-21): un trabajador
+  atiende varias clientas a la vez intercalándolas, así que sus turnos pueden cruzarse en
+  cualquier estado. Se borró la GiST `appointments_no_overlapping_active_slots`;
+  `assert_appointment_slot_available` solo valida formato y orden de la hora y
+  `validate_appointment_slot` nunca devuelve conflictos. La app ya no valida en local.
+- `occupiesSlot` / `SLOT_FREEING_STATUSES` de `@turnos/core` quedan solo para distinguir los
+  turnos por atender (p. ej. el recordatorio). Antes (`00027`, F6) definían qué estados
+  ocupaban el horario.
 
 ## Quién cambia el estado
 

@@ -7,6 +7,7 @@ import { useAuth } from '../../src/auth/AuthProvider';
 import { observeAppointmentsForDay } from '../../src/appointments/appointmentRepository';
 import { resetAppointmentDraft } from '../../src/appointments/appointmentDraft';
 import { useAppointmentStatusChange } from '../../src/appointments/useAppointmentStatusChange';
+import { formatTimeRange, hasOpenEnd } from '../../src/appointments/timeRange';
 import { observeClients } from '../../src/clients/clientRepository';
 import { observeWorkers } from '../../src/workers/workerRepository';
 import { observeServiceCatalog } from '../../src/services/serviceRepository';
@@ -156,7 +157,8 @@ export default function AgendaScreen() {
   const items = appointments.map((a) => ({
     id: a.id,
     time: a.startTime,
-    endTime: a.endTime,
+    // Sin duración fija (fin = inicio): la tarjeta muestra solo la hora de inicio.
+    endTime: hasOpenEnd(a.startTime, a.endTime) ? undefined : a.endTime,
     clientName: clientNames.get(a.clientId) ?? 'Cliente',
     serviceName: a.serviceId ? serviceNames.get(a.serviceId) ?? '' : '',
     // El trabajador ya sabe que los turnos son suyos: no mostramos "Sin asignar" ni su propio nombre.
@@ -233,7 +235,7 @@ export default function AgendaScreen() {
                   setStatusTarget({
                     id,
                     status: appt.status,
-                    subtitle: `${client} · ${appt.startTime}–${appt.endTime}`,
+                    subtitle: `${client} · ${formatTimeRange(appt.startTime, appt.endTime)}`,
                   });
                 }
               }

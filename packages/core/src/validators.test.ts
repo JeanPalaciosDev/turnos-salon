@@ -17,21 +17,27 @@ describe('validateService', () => {
     ).toContain('El nombre del servicio es requerido');
   });
 
-  it('rechaza duración no positiva o ausente', () => {
+  it('acepta duración 0 (sin duración fija) y rechaza la negativa o ausente', () => {
     expect(
       validateService({name: 'Corte', duration_minutes: 0, default_price_amount: 5000})
-    ).toContain('La duración debe ser mayor a 0 minutos');
+    ).toEqual([]);
+    expect(
+      validateService({name: 'Corte', duration_minutes: -5, default_price_amount: 5000})
+    ).toContain('La duración no puede ser negativa');
     expect(validateService({name: 'Corte', default_price_amount: 5000})).toContain(
-      'La duración debe ser mayor a 0 minutos'
+      'La duración no puede ser negativa'
     );
   });
 
-  it('rechaza precio no positivo o ausente', () => {
+  it('acepta precio 0 (a definir) y rechaza el negativo o ausente', () => {
     expect(
       validateService({name: 'Corte', duration_minutes: 30, default_price_amount: 0})
-    ).toContain('El precio debe ser mayor a 0');
+    ).toEqual([]);
+    expect(
+      validateService({name: 'Corte', duration_minutes: 30, default_price_amount: -1})
+    ).toContain('El precio no puede ser negativo');
     expect(validateService({name: 'Corte', duration_minutes: 30})).toContain(
-      'El precio debe ser mayor a 0'
+      'El precio no puede ser negativo'
     );
   });
 

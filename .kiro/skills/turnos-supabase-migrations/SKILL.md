@@ -146,7 +146,7 @@ cd backend/supabase ; npx supabase migration up --local
 `npx supabase start` NO aplica migraciones sobre un volumen existente: si el contenedor ya
 existia, tu migracion nueva no entro aunque el stack levante bien.
 
-Prueba no destructiva de reglas de negocio (RLS, triggers, exclusion GiST) en una transaccion:
+Prueba no destructiva de reglas de negocio (RLS, triggers, CHECK) en una transaccion:
 
 ```sql
 BEGIN;
@@ -173,13 +173,13 @@ Verificacion final obligatoria, en este orden:
 ## Reglas inamovibles
 
 - Migraciones numeradas INMUTABLES: no editar una aplicada, agregar la siguiente
-  (hoy la ultima es `00032`).
+  (hoy la ultima es `00034`).
 - Que una migracion exista en el repo NO significa que este desplegada. No afirmar deploy sin
   verificarlo contra el destino real (`npx supabase migration list`).
 - Sin service-role en el bundle: la autorizacion la aplican RLS y las RPCs `SECURITY DEFINER`
   (con `search_path` explicito).
 - Montos enteros en unidad minima; soft delete con `is_deleted`; cancelar un turno es
-  `status='cancelled'` (libera el slot en la exclusion GiST), no `is_deleted`.
+  `status='cancelled'`, no `is_deleted`.
 - E2E no se marca hecho sin development build en dispositivo: la build web (LokiJS) no es
   representativa de SQLite/JSI.
 - Todo queda en working directory, sin commits.

@@ -18,9 +18,7 @@ import { matchesSearch } from '../../../src/lib/search';
 import { AppScreen } from '../../../src/components';
 import { FabButton } from '../../../src/components/atoms';
 import { SearchInputBar } from '../../../src/components/forms';
-import { formatMoney } from '../../../src/lib/money';
-
-const formatPrice = formatMoney;
+import { serviceDurationLabel, servicePriceLabel } from '../../../src/services/serviceLabels';
 
 /** Pantalla 6 — Servicios, Lista (§8.5). Conectada a datos reales. */
 export default function ServicesListScreen() {
@@ -77,7 +75,7 @@ export default function ServicesListScreen() {
               key={s.id}
               avatar={{ name: s.name }}
               title={s.name}
-              subtitle={`${s.durationMinutes} min · ${formatPrice(s.defaultPriceAmount, s.defaultPriceCurrency)}`}
+              subtitle={`${serviceDurationLabel(s.durationMinutes)} · ${servicePriceLabel(s.defaultPriceAmount, s.defaultPriceCurrency)}`}
               inactive={!s.isActive}
               onMenu={(anchor) => setMenu({ service: s, anchor })}
             />

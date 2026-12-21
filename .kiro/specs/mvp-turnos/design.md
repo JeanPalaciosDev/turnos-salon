@@ -18,7 +18,7 @@
 | Sync offline | Validado localmente | Pull/push, Edge Function `sync`, cursor global, borrados lógicos en el pull y limpieza del alcance del trabajador. Falta E2E en dispositivo y contra el host. |
 | Auth y onboarding | Probado en dispositivo (local) | Email/password, SecureStore, alta del salón y vinculación del trabajador por código de 6 dígitos. |
 | ABM servicios, clientes y trabajadores | Parcial en dispositivo | Alta, edición, borrado lógico, importación de contactos y gestión de vinculación. Falta probar "Guardar cambios" en clientes y trabajadores (checklist §5–§6). Las pantallas se reescribieron el 2026-12-15 sobre piezas compartidas: falta repasarlas en el teléfono. |
-| Agenda y turnos | En código | Agenda diaria y semanal, cambio de estado por popover, solapamiento validado en servidor; el trabajador cambia el estado de sus turnos por RPC. |
+| Agenda y turnos | En código | Agenda diaria y semanal, cambio de estado por popover, turnos solapados permitidos (00034); el trabajador cambia el estado de sus turnos por RPC. |
 | Cobros, comisiones y dashboard | En código | Cobro por turno en varias monedas, comisiones por regla y por servicio, panel de ingresos. Nunca probado en dispositivo. |
 | Sistema de diseño | En código | Tema conmutable con 14 paletas (`src/theme`), fuentes Fraunces/Public Sans locales. Ver `steering/design.md`. |
 | Release | Bloqueado | Sin binario con el schema v5. Upload EAS bloqueado por `403` histórico; OTA sin decidir. |
@@ -64,7 +64,7 @@ backend/supabase/
 - **Flujo:** cambios locales → push autenticado → servidor aplica/rechaza → pull posterior al cursor → merge.
 - **Buckets:** altas locales viajan en `created`. `sendCreatedAsUpdated` activo solo para aplicar como
   creación las filas remotas que el servidor devuelve en `updated`.
-- **Conflicto de slots:** exclusión GiST en DB + validación transaccional en sync. Falta UX de resolución.
+- **Conflicto de slots:** no aplica desde 00034: un trabajador puede tener turnos cruzados (atiende clientas intercaladas). Se borró la exclusión GiST.
 - **Soft deletes:** `is_deleted` en services/workers/clients/appointments/payments. Desactivar servicio es `is_active=false`.
 
 ### RBAC

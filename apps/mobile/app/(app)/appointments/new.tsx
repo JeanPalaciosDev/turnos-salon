@@ -16,7 +16,7 @@ import { useAppointmentForm } from '../../../src/appointments/useAppointmentForm
 export default function AppointmentNewScreen() {
   const { profile, syncNow } = useAuth();
   const [initialized, setInitialized] = useState(false);
-  const { draft, busy, errors, overlap, submit } = useAppointmentForm('No se pudo guardar el turno.');
+  const { draft, busy, errors, submit } = useAppointmentForm('No se pudo guardar el turno.');
 
   // Al abrir un turno nuevo, empezar con el borrador limpio (una sola vez).
   useEffect(() => {
@@ -47,7 +47,7 @@ export default function AppointmentNewScreen() {
       onSubmit={onSave}
       submitDisabled={!profile}
     >
-      <AppointmentDraftFields overlap={overlap} />
+      <AppointmentDraftFields />
       <FormHint text="El turno se crea con estado Creado." />
     </FormScreen>
   );

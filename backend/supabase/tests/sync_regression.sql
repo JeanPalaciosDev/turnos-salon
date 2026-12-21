@@ -166,22 +166,13 @@ BEGIN
   END;
   PERFORM pg_temp.expect(failed, 'service_ids rechaza un JSON que no es array');
 
-  -- 00027 (F6): Finalizado y Ausente liberan el horario; Creado lo ocupa.
-  BEGIN
-    INSERT INTO public.appointments (id, business_id, date, start_time, end_time, status, worker_id, client_id)
-    VALUES (gen_random_uuid(), '00000000-0000-4000-8000-0000000000b1', '2030-01-10', '10:30', '11:30', 'created', ana, clara);
-    failed := false;
-  EXCEPTION WHEN exclusion_violation THEN
-    failed := true;
-  END;
-  PERFORM pg_temp.expect(failed, 'dos turnos activos del mismo trabajador no se solapan');
-
-  UPDATE public.appointments SET status = 'done' WHERE id = e1;
+  -- 00034: un trabajador puede tener turnos activos solapados (atiende clientas intercaladas).
   INSERT INTO public.appointments (id, business_id, date, start_time, end_time, status, worker_id, client_id)
   VALUES ('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-0000000000b1', '2030-01-10', '10:30', '11:30', 'created', ana, clara);
-  PERFORM pg_temp.expect(true, 'un turno Finalizado libera el horario');
+  PERFORM public.assert_appointment_slot_available(
+    '00000000-0000-4000-8000-0000000000b1', ana, '2030-01-10', '10:15', '10:45', 'created');
+  PERFORM pg_temp.expect(true, 'dos turnos activos del mismo trabajador pueden solaparse');
   DELETE FROM public.appointments WHERE id = '00000000-0000-4000-8000-0000000000e3';
-  UPDATE public.appointments SET status = 'created' WHERE id = e1;
 
   -- 00024/00025: el trabajador cambia el estado de sus turnos, nunca a cancelado, y anon no puede.
   PERFORM pg_temp.expect(NOT has_function_privilege('anon', 'public.set_own_appointment_status(uuid,text)', 'EXECUTE'),

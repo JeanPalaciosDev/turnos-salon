@@ -1,87 +1,36 @@
-import type { Appointment, AppointmentStatus } from './types';
+import type { AppointmentStatus } from './types';
 
-const MINUTES_PER_DAY = 24 * 60;
-
-function minutesOf(time: string): number {
-  const [h, m] = time.split(':').map(Number);
-  return h * 60 + m;
-}
-
-function timeOf(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-}
+// Sin control de solapamiento desde 00034 (decisión de Jean, 2026-12-21): un trabajador
+// atiende varias clientas a la vez intercalándolas, así que los turnos pueden cruzarse.
 
 /**
- * Verifica que dos turnos no se solapen para el mismo trabajador.
- * Retorna true si hay conflicto (overlap).
- */
-export function hasTimeOverlap(
-  existing: Pick<Appointment, 'start_time' | 'end_time'>,
-  incoming: Pick<Appointment, 'start_time' | 'end_time'>
-): boolean {
-  const existingStart = minutesOf(existing.start_time);
-  const existingEnd = minutesOf(existing.end_time);
-  const incomingStart = minutesOf(incoming.start_time);
-  const incomingEnd = minutesOf(incoming.end_time);
-
-  // Overlap: incomingStart < existingEnd AND incomingEnd > existingStart
-  return incomingStart < existingEnd && incomingEnd > existingStart;
-}
-
-/**
- * Estados que NO ocupan el horario del trabajador: Cancelado, Finalizado y Ausente
- * (decisión 2026-12-15, F6). Debe coincidir con la restricción GiST
- * appointments_no_overlapping_active_slots y con assert_appointment_slot_available /
- * validate_appointment_slot (migración 00027).
+ * Estados de un turno ya resuelto: Cancelado, Finalizado y Ausente (decisión 2026-12-15, F6).
+ * Solo distingue los turnos todavía por atender (p. ej. para ofrecer el recordatorio).
  */
 export const SLOT_FREEING_STATUSES: readonly AppointmentStatus[] = ['cancelled', 'done', 'no_show'];
 
-/** True si un turno en este estado ocupa su horario (Creado, Pendiente, En curso). */
+/** True si el turno sigue por atender (Creado, Pendiente, En curso). */
 export function occupiesSlot(status: AppointmentStatus): boolean {
   return !SLOT_FREEING_STATUSES.includes(status);
 }
 
 /**
- * Valida que no haya solapamiento del nuevo turno con los existentes del mismo worker.
- * Retorna lista de appointments que generan conflicto.
+ * Duración de un servicio "sin duración fija" (00033): depende del cliente. Un turno con al
+ * menos uno de estos servicios no tiene fin determinado: se guarda con fin = inicio.
  */
-export function validateNoOverlap(
-  workerAppointments: Pick<Appointment, 'id' | 'start_time' | 'end_time' | 'status'>[],
-  incoming: Pick<Appointment, 'start_time' | 'end_time'>,
-  excludeId?: string
-): Pick<Appointment, 'id' | 'start_time' | 'end_time' | 'status'>[] {
-  return workerAppointments.filter(
-    (appt) =>
-      appt.id !== excludeId &&
-      occupiesSlot(appt.status) &&
-      hasTimeOverlap(appt, incoming)
-  );
+export const FLEXIBLE_DURATION_MINUTES = 0;
+
+/** true si el servicio no tiene duración fija. */
+export function isFlexibleDuration(durationMinutes: number): boolean {
+  return durationMinutes === FLEXIBLE_DURATION_MINUTES;
 }
 
-/**
- * Primer inicio libre a partir del pedido, con la misma duración y en el mismo día, para
- * sugerirlo cuando el horario elegido se solapa. Salta al final de los turnos que chocan
- * hasta encontrar un hueco. undefined si el turno ya no cabe antes de la medianoche.
- */
-export function findNextFreeStart(
-  workerAppointments: Pick<Appointment, 'id' | 'start_time' | 'end_time' | 'status'>[],
-  incoming: Pick<Appointment, 'start_time' | 'end_time'>,
-  excludeId?: string
-): string | undefined {
-  const duration = minutesOf(incoming.end_time) - minutesOf(incoming.start_time);
-  if (duration <= 0) return undefined;
-  let start = minutesOf(incoming.start_time);
-  while (start + duration <= MINUTES_PER_DAY) {
-    const candidate = { start_time: timeOf(start), end_time: timeOf(start + duration) };
-    const conflicts = validateNoOverlap(workerAppointments, candidate, excludeId);
-    if (conflicts.length === 0) return candidate.start_time;
-    start = Math.max(...conflicts.map((c) => minutesOf(c.end_time)));
-  }
-  return undefined;
-}
+/** Precio de un servicio "a definir" (00033): se fija al cobrar. */
+export const UNSET_PRICE_AMOUNT = 0;
 
 /**
- * Valida campos requeridos de un servicio.
+ * Valida campos requeridos de un servicio. La duración 0 es "sin duración fija" y el precio 0
+ * es "a definir" (00033); los negativos siguen prohibidos.
  */
 export function validateService(data: {
   name?: string;
@@ -93,11 +42,11 @@ export function validateService(data: {
   if (!data.name || data.name.trim().length === 0) {
     errors.push('El nombre del servicio es requerido');
   }
-  if (data.duration_minutes == null || data.duration_minutes <= 0) {
-    errors.push('La duración debe ser mayor a 0 minutos');
+  if (data.duration_minutes == null || data.duration_minutes < 0) {
+    errors.push('La duración no puede ser negativa');
   }
-  if (data.default_price_amount == null || data.default_price_amount <= 0) {
-    errors.push('El precio debe ser mayor a 0');
+  if (data.default_price_amount == null || data.default_price_amount < 0) {
+    errors.push('El precio no puede ser negativo');
   }
 
   return errors;

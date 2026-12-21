@@ -19,6 +19,7 @@ import { Button, IconButton, ServiceTag } from '../../../../src/components/atoms
 import { DetailRow, DetailStatusBanner, SectionHeading } from '../../../../src/components/detail';
 import { StatusPopover } from '../../../../src/components/agenda';
 import { toAppointmentStatus } from '../../../../src/appointments/status';
+import { formatTimeRange, hasOpenEnd } from '../../../../src/appointments/timeRange';
 import { useAppointmentStatusChange } from '../../../../src/appointments/useAppointmentStatusChange';
 import { createStyles, tabularNums } from '../../../../src/theme';
 
@@ -91,8 +92,10 @@ export default function AppointmentDetailScreen() {
           clientName,
           workerName,
           serviceNames: serviceNames.length > 0 ? serviceNames : ['Sin servicios'],
-          dateTime: `${formatIsoDateLong(appt.date)} · ${appt.startTime} – ${appt.endTime}`,
-          timeRange: `${appt.startTime}–${appt.endTime}`,
+          dateTime: hasOpenEnd(appt.startTime, appt.endTime)
+            ? `${formatIsoDateLong(appt.date)} · ${appt.startTime} · duración libre`
+            : `${formatIsoDateLong(appt.date)} · ${formatTimeRange(appt.startTime, appt.endTime, ' – ')}`,
+          timeRange: formatTimeRange(appt.startTime, appt.endTime),
           reminder: appointmentReminderMessage({
             clientName,
             date: appt.date,

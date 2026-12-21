@@ -23,8 +23,9 @@ Fuentes: `.kiro/steering/product.md`, `.kiro/steering/working-rules.md`,
   una con su tasa (`acceptedCurrencies` en `@turnos/core`). Precio de servicio y cobro eligen
   entre ellas (`MoneyField`); nunca reemplazar la moneda guardada por la base al editar.
 - **Soft deletes con `is_deleted`.** Desactivar un servicio/trabajador es `is_active=false`
-  (preserva historial), NO borrado logico. Cancelar un turno es `status='cancelled'` (libera
-  el slot en la exclusion GiST), NO `is_deleted`.
+  (preserva historial), NO borrado logico. Cancelar un turno es `status='cancelled'`,
+  NO `is_deleted`. Sin control de solapamiento desde 00034: un trabajador puede tener
+  turnos cruzados (atiende clientas intercaladas).
 - **Offline-first.** La app nunca bloquea por falta de red. Las altas offline usan UUID v7
   generado en cliente (`apps/mobile/src/auth/uuid.ts`) y viajan en el bucket `created`.
 - **Server-wins.** PostgreSQL asigna `sync_version` (cursor monotonico global del pull);
@@ -39,8 +40,7 @@ Fuentes: `.kiro/steering/product.md`, `.kiro/steering/working-rules.md`,
   `AppointmentStatus`). El worker completa via RPC `complete_own_appointment` (online).
 - Servicios multiples por turno: tabla puente `appointment_services` (snapshot de
   duracion/precio). `apps/mobile/src/appointments/appointmentServiceRepository.ts`.
-- `worker_id` opcional (turnos "Sin asignar"): la exclusion GiST `EXCLUDE (worker_id WITH =)`
-  ignora filas con `worker_id NULL`, asi que no compiten por la agenda de nadie.
+- `worker_id` opcional (turnos "Sin asignar").
 - Campos nuevos: `services.reapplication_days`, `workers.phone`, `clients.last_visit`.
 
 ## Permisos (revalidar SIEMPRE antes de escribir)

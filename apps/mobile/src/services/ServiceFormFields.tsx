@@ -1,7 +1,15 @@
 import { useCallback, useState } from 'react';
+import { isFlexibleDuration, UNSET_PRICE_AMOUNT } from '@turnos/core';
 
 import { MoneyField } from '../components/MoneyField';
-import { DurationField, FormGroup, FormHint, FormInput, FormLabel } from '../components/forms';
+import {
+  DurationField,
+  FormGroup,
+  FormHint,
+  FormInput,
+  FormLabel,
+  ToggleRow,
+} from '../components/forms';
 import type { ServiceModel } from '../database';
 import { formatMoneyInput, parseMoneyInput } from '../lib/money';
 import { ONLY_BASE_CURRENCY_HINT } from '../business/businessSettingsRepository';
@@ -12,6 +20,9 @@ export function useServiceFormState() {
   const [name, setName] = useState('');
   const [hours, setHours] = useState('0');
   const [minutes, setMinutes] = useState('0');
+  // "Sin duración fija": la duración depende del cliente y se guarda 0 (00033).
+  const [flexibleDuration, setFlexibleDuration] = useState(false);
+  // Vacío = precio a definir (se guarda 0 y se fija al cobrar).
   const [price, setPrice] = useState('');
   const [reapplication, setReapplication] = useState('');
   // Moneda del precio elegida; vacía = la moneda base del negocio. Puede diferir de la base.
@@ -20,9 +31,14 @@ export function useServiceFormState() {
   /** Precarga los campos con un servicio guardado. */
   const fill = useCallback((service: ServiceModel) => {
     setName(service.name);
+    setFlexibleDuration(isFlexibleDuration(service.durationMinutes));
     setHours(String(Math.floor(service.durationMinutes / 60)));
     setMinutes(String(service.durationMinutes % 60));
-    setPrice(formatMoneyInput(service.defaultPriceAmount));
+    setPrice(
+      service.defaultPriceAmount === UNSET_PRICE_AMOUNT
+        ? ''
+        : formatMoneyInput(service.defaultPriceAmount)
+    );
     setCurrency(service.defaultPriceCurrency);
     setReapplication(
       service.reapplicationDays !== undefined ? String(service.reapplicationDays) : ''
@@ -36,7 +52,8 @@ export function useServiceFormState() {
   const toDraft = (baseCurrency: string): ServiceDraft => ({
     name,
     durationMinutes: (Number.parseInt(hours, 10) || 0) * 60 + (Number.parseInt(minutes, 10) || 0),
-    defaultPriceAmount: parseMoneyInput(price),
+    flexibleDuration,
+    defaultPriceAmount: price.trim() === '' ? UNSET_PRICE_AMOUNT : parseMoneyInput(price),
     defaultPriceCurrency: currencyOr(baseCurrency),
     reapplicationDays: reapplication.trim() ? Number.parseInt(reapplication, 10) : undefined,
   });
@@ -48,6 +65,8 @@ export function useServiceFormState() {
     setHours,
     minutes,
     setMinutes,
+    flexibleDuration,
+    setFlexibleDuration,
     price,
     setPrice,
     reapplication,
@@ -90,12 +109,21 @@ export function ServiceFormFields({ form, baseCurrency, accepted }: ServiceFormF
 
       <FormGroup>
         <FormLabel label="Duración" />
-        <DurationField
-          hours={form.hours}
-          minutes={form.minutes}
-          onHoursChange={form.setHours}
-          onMinutesChange={form.setMinutes}
+        <ToggleRow
+          label="Sin duración fija"
+          value={form.flexibleDuration}
+          onValueChange={form.setFlexibleDuration}
         />
+        {form.flexibleDuration ? (
+          <FormHint text="Depende del cliente. Los turnos con este servicio no tienen hora de fin ni se controla si se cruzan con otros." />
+        ) : (
+          <DurationField
+            hours={form.hours}
+            minutes={form.minutes}
+            onHoursChange={form.setHours}
+            onMinutesChange={form.setMinutes}
+          />
+        )}
       </FormGroup>
 
       <FormGroup>
@@ -109,7 +137,7 @@ export function ServiceFormFields({ form, baseCurrency, accepted }: ServiceFormF
       </FormGroup>
 
       <FormGroup>
-        <FormLabel label="Precio" />
+        <FormLabel label="Precio" optional />
         <MoneyField
           value={form.price}
           onChangeText={form.setPrice}
@@ -119,7 +147,11 @@ export function ServiceFormFields({ form, baseCurrency, accepted }: ServiceFormF
           title="Moneda del precio"
         />
         <FormHint
-          text={currencyHint(currency, baseCurrency, accepted)}
+          text={
+            baseCurrency
+              ? `Déjalo vacío si el precio varía: se define al cobrar. ${currencyHint(currency, baseCurrency, accepted)}`
+              : currencyHint(currency, baseCurrency, accepted)
+          }
           variant={baseCurrency ? 'default' : 'error'}
         />
       </FormGroup>

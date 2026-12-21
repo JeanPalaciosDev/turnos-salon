@@ -6,9 +6,7 @@ import {
   canCreateAppointment,
   canEditAppointment,
   type UserProfile,
-  occupiesSlot,
-  findNextFreeStart,
-  validateNoOverlap,
+  isFlexibleDuration,
 } from '@turnos/core';
 import { TABLES } from '@turnos/models';
 
@@ -42,24 +40,8 @@ export class AppointmentValidationError extends ValidationError {
   }
 }
 
-/**
- * Se lanza cuando el turno se solapa con otro del mismo worker. Se detecta
- * localmente antes de escribir; el servidor revalida vía exclusión GiST al push.
- */
-export class AppointmentOverlapError extends Error {
-  constructor(
-    readonly conflicts: Pick<Appointment, 'id' | 'start_time' | 'end_time'>[],
-    /** Primer inicio libre del mismo día con la misma duración (findNextFreeStart). */
-    readonly suggestedStart?: string
-  ) {
-    super('El horario se superpone con otra cita del mismo profesional.');
-    this.name = 'AppointmentOverlapError';
-  }
-}
-
-/** Mensaje al reabrir un turno cuyo horario ya ocupa otro (F6: Finalizado y Ausente lo liberan). */
-export const REOPEN_OVERLAP_MESSAGE =
-  'Ese horario ya lo ocupa otro turno del mismo profesional. Cambia la hora del turno antes de reabrirlo.';
+// Sin control de solapamiento desde 00034 (decisión de Jean, 2026-12-21): un trabajador
+// atiende varias clientas a la vez intercalándolas, así que sus turnos pueden cruzarse.
 
 function getAppointmentsCollection() {
   return database.get<AppointmentModel>(TABLES.APPOINTMENTS);
@@ -105,6 +87,8 @@ function deriveEndTime(startTime: string, durationMinutes: number): string {
 /**
  * Hora de fin a partir de la suma de duraciones de los servicios del turno (30 minutos si no
  * suman nada, p. ej. servicios borrados). Rechaza si cruza medianoche.
+ * Si al menos un servicio no tiene duración fija (00033), todo el turno queda sin hora de fin:
+ * fin = inicio (decisión de Jean, 2026-12-21).
  */
 async function deriveEndTimeForServices(
   profile: UserProfile,
@@ -115,99 +99,12 @@ async function deriveEndTimeForServices(
     .query(Q.where('business_id', profile.business_id), Q.where('is_deleted', false))
     .fetch();
   const byId = new Map(services.map((s) => [s.id, s]));
-  const totalDuration = serviceIds.reduce(
-    (sum, id) => sum + (byId.get(id)?.durationMinutes ?? 0),
-    0
-  );
+  const selected = serviceIds.flatMap((id) => byId.get(id) ?? []);
+  if (selected.some((s) => isFlexibleDuration(s.durationMinutes))) {
+    return startTime;
+  }
+  const totalDuration = selected.reduce((sum, s) => sum + s.durationMinutes, 0);
   return deriveEndTime(startTime, totalDuration || 30);
-}
-
-type NormalizedDraft = {
-  date: string;
-  startTime: string;
-  endTime: string;
-  serviceId: string;
-  workerId: string;
-  clientId: string;
-  notes?: string;
-};
-
-function toOverlapShape(
-  record: AppointmentModel
-): Pick<Appointment, 'id' | 'start_time' | 'end_time' | 'status'> {
-  return {
-    id: record.id,
-    start_time: record.startTime,
-    end_time: record.endTime,
-    status: record.status,
-  };
-}
-
-/**
- * Validación local de solapamiento (R8.1) con los turnos del mismo worker en la
- * misma fecha. Ignora cancelados y el propio turno al editar (excludeId). El
- * servidor revalida transaccionalmente al push; esta comprobación es UX temprana.
- */
-async function assertNoLocalOverlap(
-  profile: UserProfile,
-  normalized: NormalizedDraft,
-  excludeId?: string
-): Promise<void> {
-  const sameWorkerSameDay = await getAppointmentsCollection()
-    .query(
-      Q.where('business_id', profile.business_id),
-      Q.where('worker_id', normalized.workerId),
-      Q.where('date', normalized.date),
-      Q.where('is_deleted', false)
-    )
-    .fetch();
-
-  const existing = sameWorkerSameDay.map(toOverlapShape);
-  const incoming = { start_time: normalized.startTime, end_time: normalized.endTime };
-  const conflicts = validateNoOverlap(existing, incoming, excludeId);
-
-  if (conflicts.length > 0) {
-    throw new AppointmentOverlapError(
-      conflicts.map((conflict) => ({
-        id: conflict.id,
-        start_time: conflict.start_time,
-        end_time: conflict.end_time,
-      })),
-      findNextFreeStart(existing, incoming, excludeId)
-    );
-  }
-}
-
-/**
- * Al pasar un turno de un estado que libera el horario (Finalizado, Ausente, Cancelado) a uno
- * que lo ocupa, el hueco pudo haberse usado para otro turno (F6). Se revisa en local antes de
- * escribir; el servidor lo revalida con la restricción GiST.
- */
-async function assertCanReopen(
-  profile: UserProfile,
-  appointment: AppointmentModel,
-  nextStatus: AppointmentStatus
-): Promise<void> {
-  if (!appointment.workerId || occupiesSlot(appointment.status) || !occupiesSlot(nextStatus)) {
-    return;
-  }
-  try {
-    await assertNoLocalOverlap(
-      profile,
-      {
-        date: appointment.date,
-        startTime: appointment.startTime,
-        endTime: appointment.endTime,
-        serviceId: appointment.serviceId ?? '',
-        workerId: appointment.workerId,
-        clientId: appointment.clientId,
-      },
-      appointment.id
-    );
-  } catch (error) {
-    if (error instanceof AppointmentOverlapError) throw new Error(REOPEN_OVERLAP_MESSAGE);
-    throw error;
-  }
 }
 
 function assertAppointmentBelongsToProfile(
@@ -275,8 +172,7 @@ export async function getAppointment(
 
 /**
  * Cancelar es una transición de estado (status='cancelled'), NO un soft delete.
- * Conserva el turno visible (tachado) en la agenda y libera el slot en la
- * exclusión GiST del servidor (el índice ignora status='cancelled').
+ * Conserva el turno visible (tachado) en la agenda.
  */
 export async function cancelAppointment(
   profile: UserProfile,
@@ -300,8 +196,6 @@ export async function cancelAppointment(
 /**
  * Crea un turno del modelo del rediseño: varios servicios (tabla puente) y
  * trabajador opcional. Deriva end_time de la suma de duraciones. Solo owner.
- * El anti-solapamiento local solo aplica cuando hay trabajador asignado (un
- * turno "Sin asignar" no compite por la agenda de nadie, igual que el GiST).
  */
 export async function createAppointmentWithServices(
   profile: UserProfile,
@@ -321,21 +215,6 @@ export async function createAppointmentWithServices(
 
   // Sumar duraciones de los servicios elegidos.
   const endTime = await deriveEndTimeForServices(profile, draft.serviceIds, startTime);
-
-  if (draft.workerId) {
-    await assertNoLocalOverlap(
-      profile,
-      {
-        date,
-        startTime,
-        endTime,
-        serviceId: draft.serviceIds[0],
-        workerId: draft.workerId,
-        clientId: draft.clientId,
-      },
-      undefined
-    );
-  }
 
   const id = generateUuidV7();
   const notes = draft.notes?.trim() || undefined;
@@ -377,22 +256,6 @@ export async function updateAppointmentWithServices(
   const startTime = draft.startTime.trim();
   const endTime = await deriveEndTimeForServices(profile, draft.serviceIds, startTime);
 
-  // Un turno Finalizado, Ausente o Cancelado no ocupa horario (F6): editarlo no compite.
-  if (draft.workerId && occupiesSlot(appointment.status)) {
-    await assertNoLocalOverlap(
-      profile,
-      {
-        date,
-        startTime,
-        endTime,
-        serviceId: draft.serviceIds[0] ?? '',
-        workerId: draft.workerId,
-        clientId: draft.clientId,
-      },
-      appointmentId
-    );
-  }
-
   await database.write(async () =>
     appointment.update((record) => {
       assertAppointmentBelongsToProfile(record, profile);
@@ -425,7 +288,6 @@ export async function setOwnAppointmentStatus(
   if (profile.role !== 'worker') throw new Error('Solo un trabajador usa esta acción.');
   if (status === 'cancelled') throw new Error('Solo el dueño puede cancelar turnos.');
   if (appointment.status === 'cancelled') throw new Error('El turno está cancelado.');
-  await assertCanReopen(profile, appointment, status);
 
   const { error } = await getSupabaseClient().rpc('set_own_appointment_status', {
     p_appointment_id: appointmentId,
@@ -435,8 +297,6 @@ export async function setOwnAppointmentStatus(
     const isNetwork =
       !error.code && /fetch|network|failed to fetch|timeout/i.test(error.message ?? '');
     if (isNetwork) throw new Error('Necesitas conexión para cambiar el estado del turno.');
-    // 23P01: la restricción GiST rechazó reabrir un turno sobre un horario ya ocupado (F6).
-    if (error.code === '23P01') throw new Error(REOPEN_OVERLAP_MESSAGE);
     throw new Error(`No se pudo cambiar el estado: ${error.message}`);
   }
   // Sin escritura local: el pull posterior (syncNow en el llamador) trae el estado del servidor.
@@ -452,7 +312,6 @@ export async function setAppointmentStatus(
   if (!canEditAppointment(profile, toAppointment(appointment))) {
     throw new Error('Solo la cuenta owner puede editar turnos.');
   }
-  await assertCanReopen(profile, appointment, status);
   return database.write(async () =>
     appointment.update((record) => {
       assertAppointmentBelongsToProfile(record, profile);
