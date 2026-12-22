@@ -133,11 +133,11 @@
     allí los CHECK nuevos, la GiST borrada y las funciones de horario. Bundle revisado. Vuelta
     atrás del JS: `eas update:republish --group 4dec4715-1258-4bf2-87b3-6cbf48231585`.
   - OTA del 2026-12-22 en `preview`: grupo `3df3591b-6378-465c-9b8f-534fab47cb44`, runtime 0.1.0,
-    "Formato de hora, teléfonos de clientes y altas desde el turno corregidas". Publicada desde
-    `d7ecbcd` con cambios sin commit (tareas 26 y 27 de `mvp-turnos`). Sin migraciones nuevas; el
+    "Formato de hora, teléfonos de clientes y altas desde el turno corregidas". Publicada antes
+    del commit que la contiene, `a742132` (tareas 26 y 27 de `mvp-turnos`). Sin migraciones nuevas; el
     host coincide en las 34. Bundle revisado antes de subirlo (`--skip-bundler`). Vuelta atrás:
-    `eas update:republish --group 9b780acd-4432-4b15-bb65-612d32a266da`. Falta confirmarla en un
-    teléfono con el APK `preview`.
+    `eas update:republish --group 9b780acd-4432-4b15-bb65-612d32a266da`. Confirmada por Jean en un
+    teléfono el 2026-12-22 (aparece "Formato de hora" en Ajustes).
   - Verificación: build de preview que reciba un `eas update` de prueba.
   - _RM1_
 
