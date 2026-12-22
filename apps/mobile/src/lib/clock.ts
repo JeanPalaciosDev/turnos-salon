@@ -26,6 +26,23 @@ export function nowHm(timeZone?: string): string {
   return at(timeZone).toFormat('HH:mm');
 }
 
+/** Formato de hora visible: 12 horas con AM/PM o 24 horas. */
+export type HourFormat = '12h' | '24h';
+
+/**
+ * Hora para mostrar: "15:30" → "3:30 PM" o "15:30". Solo para texto visible: en la base, el
+ * borrador y las comparaciones la hora sigue en "HH:mm" de 24 horas. En los componentes usar
+ * `useFormatTime` (hourFormat.ts), que aplica el formato elegido en Ajustes.
+ */
+export function formatTime(hm: string, format: HourFormat): string {
+  const [hour, minute] = hm.split(':').map(Number);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return hm;
+  const minutes = String(minute).padStart(2, '0');
+  if (format === '24h') return `${String(hour).padStart(2, '0')}:${minutes}`;
+  // % 24: el fin de un tramo horario puede llegar como "24:00".
+  return `${hour % 12 || 12}:${minutes} ${hour % 24 < 12 ? 'AM' : 'PM'}`;
+}
+
 /** Índice del día de la semana en la zona del negocio: 0 = domingo, 6 = sábado. */
 export function weekdayIndex(timeZone?: string): number {
   return at(timeZone).weekday % 7;

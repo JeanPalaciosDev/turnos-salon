@@ -1,22 +1,25 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { AppText } from './AppText';
 
 interface DividerProps {
   label?: string;
+  /** Separa grupos dentro de un menú o formulario: agrega un margen vertical chico. */
+  spaced?: boolean;
 }
 
-export function Divider({ label }: DividerProps) {
+export function Divider({ label, spaced = false }: DividerProps) {
   const styles = useStyles();
 
   if (!label) {
-    return <View style={styles.line} />;
+    return <View style={[styles.line, spaced && styles.spaced]} />;
   }
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, spaced && styles.spaced]}>
       <View style={styles.lineFlex} />
-      <Text style={styles.text}>{label}</Text>
+      <AppText variant="small" tone="muted">{label}</AppText>
       <View style={styles.lineFlex} />
     </View>
   );
@@ -27,6 +30,7 @@ const useStyles = createStyles((t) => ({
     height: 1,
     backgroundColor: t.palette.borderSubtle,
   },
+  spaced: { marginVertical: t.spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -36,11 +40,5 @@ const useStyles = createStyles((t) => ({
     flex: 1,
     height: 1,
     backgroundColor: t.palette.borderSubtle,
-  },
-  text: {
-    fontSize: t.typeScale.micro.fontSize,
-    lineHeight: t.typeScale.micro.lineHeight,
-    fontFamily: t.typeScale.micro.fontFamily,
-    color: t.palette.textMuted,
   },
 }));

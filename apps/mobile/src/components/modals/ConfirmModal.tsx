@@ -1,7 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { createStyles } from '../../theme';
-import { Button } from '../atoms';
+import { AppText, Button } from '../atoms';
 import { ModalPanel } from './ModalPanel';
 
 interface ConfirmModalProps {
@@ -35,8 +35,8 @@ export function ConfirmModal({
   return (
     <ModalPanel visible={visible} onClose={onCancel} placement="center">
       <View style={styles.content}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.message}>{message}</Text>
+        <AppText variant="h2">{title}</AppText>
+        <AppText tone="secondary">{message}</AppText>
         <View style={styles.actions}>
           <Button variant={confirmVariant} label={confirmLabel} onPress={onConfirm} />
           <Button variant="secondary" label={cancelLabel} onPress={onCancel} />
@@ -49,18 +49,6 @@ export function ConfirmModal({
 const useStyles = createStyles((t) => ({
   content: {
     gap: t.spacing.lg,
-  },
-  title: {
-    fontSize: t.typeScale.h2.fontSize,
-    lineHeight: t.typeScale.h2.lineHeight,
-    fontFamily: t.typeScale.h2.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  message: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textSecondary,
   },
   actions: {
     gap: t.spacing.sm,

@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { CurrencyAmounts, ExchangeRates } from '@turnos/core';
 
 import {
@@ -11,6 +11,7 @@ import { FormGroup, FormHint, FormInput, FormLabel, ToggleRow } from '../compone
 import { describeAmounts } from '../lib/currencyDisplay';
 import { createStyles } from '../theme';
 import type { DayClosingLineInput, DayClosingLineView } from './dayClosingRepository';
+import { AppText } from '../components/atoms';
 
 /** Línea de un trabajador mientras se edita: los montos como texto, una fila por moneda. */
 export type DayClosingLineForm = {
@@ -72,11 +73,10 @@ export function paidText(amounts: CurrencyAmounts, base: string, separator?: str
 
 /** Nombre del trabajador y una línea de datos, igual en el formulario y en el detalle. */
 export function DayClosingWorkerHeading({ name, meta }: { name: string; meta: string }) {
-  const styles = useStyles();
   return (
     <>
-      <Text style={styles.name}>{name}</Text>
-      <Text style={styles.meta}>{meta}</Text>
+      <AppText variant="h3">{name}</AppText>
+      <AppText variant="small" tone="secondary">{meta}</AppText>
     </>
   );
 }
@@ -156,17 +156,5 @@ const useStyles = createStyles((t) => ({
     borderBottomWidth: 1,
     borderBottomColor: t.palette.borderSubtle,
     backgroundColor: t.palette.bgSurface,
-  },
-  name: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  meta: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
   },
 }));

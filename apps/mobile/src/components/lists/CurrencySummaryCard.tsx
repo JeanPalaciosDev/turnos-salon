@@ -1,11 +1,10 @@
-import { Text } from 'react-native';
 import { currenciesOf, type CurrencyAmounts, type ExchangeRates } from '@turnos/core';
 
 import { describeAmounts } from '../../lib/currencyDisplay';
 import { formatMoney } from '../../lib/money';
 import { useCurrencyChoice } from '../../lib/useCurrencyChoice';
-import { createStyles } from '../../theme';
 import { FilterBar } from './FilterBar';
+import { ListNote } from './ListNote';
 import { SummaryCard } from './SummaryCard';
 
 export type CurrencySummaryRow = { label: string; amounts: CurrencyAmounts };
@@ -33,7 +32,6 @@ export function CurrencySummaryCard({
   rates,
   ratesSource,
 }: CurrencySummaryCardProps) {
-  const styles = useStyles();
   const base = baseCurrency.trim().toUpperCase();
   const choice = useCurrencyChoice(
     currenciesOf([...rows, total].map((row) => row.amounts), base),
@@ -64,18 +62,7 @@ export function CurrencySummaryCard({
         rows={rows.map((row) => ({ label: row.label, value: value(row.amounts) }))}
         total={{ label: total.label, value: value(total.amounts) }}
       />
-      {note ? <Text style={styles.note}>{note}</Text> : null}
+      {note ? <ListNote>{note}</ListNote> : null}
     </>
   );
 }
-
-const useStyles = createStyles((t) => ({
-  note: {
-    paddingHorizontal: t.spacing.xl,
-    paddingTop: t.spacing.sm,
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
-}));

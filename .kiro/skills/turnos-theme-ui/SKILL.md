@@ -41,6 +41,12 @@ export function Componente() {
   paleta activa).
 - Colores dinamicos por prop (estado de cita, color de persona): van INLINE con `palette`,
   no en el StyleSheet.
+- Texto: `<AppText variant="small" tone="secondary">` (`components/atoms`) en lugar de `<Text>` con
+  un estilo que solo repite la tipografia y el color. Si el estilo lleva algo mas, extender
+  `...t.typeScale.small`.
+- Antes de crear un estilo de tarjeta, fila, boton de icono, separador o nota: `Card`, `ListRow`,
+  `SquareButton`, `Divider`, `Chevron`, `ListNote`. Tabla completa en
+  `.kiro/knowledge/code-hygiene.md`, "Piezas compartidas".
 
 ## Tokens de color disponibles (`t.palette.*`)
 

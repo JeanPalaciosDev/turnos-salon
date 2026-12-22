@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { AppText } from '../atoms';
 
 interface FormLabelProps {
   label: string;
@@ -13,34 +14,16 @@ export function FormLabel({ label, required = false, optional = false }: FormLab
 
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      {required && <Text style={styles.required}> *</Text>}
-      {optional && <Text style={styles.optional}> (opcional)</Text>}
+      <AppText variant="small" tone="secondary">{label}</AppText>
+      {required && <AppText variant="small" tone="danger"> *</AppText>}
+      {optional && <AppText variant="small" tone="muted"> (opcional)</AppText>}
     </View>
   );
 }
 
-const useStyles = createStyles((t) => ({
+const useStyles = createStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'baseline',
-  },
-  label: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
-  required: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.statusCancelledBorder,
-  },
-  optional: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textMuted,
   },
 }));

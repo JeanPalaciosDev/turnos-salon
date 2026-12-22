@@ -34,7 +34,14 @@ interface PickerScreenProps {
   children: ReactNode;
 }
 
-/** Ruta modal de selección: encabezado, buscador, "Crear nuevo", opciones y botón de confirmar. */
+/**
+ * Ruta modal de selección: encabezado, buscador, "Crear nuevo", opciones y botón de confirmar.
+ *
+ * Va con `inRoute`, sin <Modal> nativo: en Android el <Modal> es una ventana aparte. Al abrir
+ * "Crear nuevo" se cerraba, reaparecía encima del formulario cuando la app volvía a primer plano
+ * (p. ej. tras el permiso de contactos) y, al volver, no se mostraba: quedaba la ruta transparente
+ * vacía bloqueando los toques.
+ */
 export function PickerScreen({
   title,
   subtitle,
@@ -48,7 +55,7 @@ export function PickerScreen({
   const styles = useStyles();
 
   return (
-    <ModalPanel visible onClose={() => router.back()}>
+    <ModalPanel visible inRoute onClose={() => router.back()}>
       <PickerModalHeader title={title} subtitle={subtitle} onClose={() => router.back()} />
       {search ? (
         <View style={styles.search}>
@@ -65,7 +72,10 @@ export function PickerScreen({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <PickerCreateRow label={createLabel} onPress={() => router.push(createHref)} />
+        <PickerCreateRow
+          label={createLabel}
+          onPress={() => router.push({ pathname: createHref, params: { fromPicker: '1' } })}
+        />
         {children}
         {search?.noResults ? (
           <ListEmptyState text="Ninguna opción coincide con la búsqueda." />

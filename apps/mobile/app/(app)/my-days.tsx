@@ -23,6 +23,7 @@ import { formatMoney } from '../../src/lib/money';
 import { useMonthPeriod } from '../../src/lib/useMonthPeriod';
 import { useObservable } from '../../src/lib/useObservable';
 import { createStyles, tabularNums } from '../../src/theme';
+import { AppText } from '../../src/components/atoms';
 
 /**
  * Montos por moneda real, sin convertir: el trabajador no recibe las tasas de cambio (R7.3).
@@ -130,9 +131,9 @@ export default function MyDaysScreen() {
               return (
                 <View key={line.id} style={styles.dayRow}>
                   <View style={styles.dayInfo}>
-                    <Text style={styles.dayDate} {...fitText()}>
+                    <AppText variant="h3" {...fitText()}>
                       {formatIsoDateLong(line.closingDate ?? '')}
-                    </Text>
+                    </AppText>
                     {/* Un renglón por concepto. Son detalles: con varias monedas pasan a otra línea en
                         lugar de achicarse, para que todos los días tengan la misma letra. */}
                     <Text style={styles.dayMeta}>Comisión {text(line.commissionPaid)}</Text>
@@ -159,9 +160,7 @@ const useStyles = createStyles((t) => ({
   scroll: { paddingBottom: t.spacing.xxl },
   empty: {
     paddingVertical: t.spacing.sm,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textMuted,
     textAlign: 'center',
   },
@@ -174,25 +173,15 @@ const useStyles = createStyles((t) => ({
     borderTopColor: t.palette.borderSubtle,
   },
   dayInfo: { flex: 1, gap: t.spacing.xs },
-  dayDate: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.textPrimary,
-  },
   dayMeta: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
+    ...t.typeScale.small,
     color: t.palette.textSecondary,
   },
   dayNote: { fontStyle: 'italic', color: t.palette.textMuted },
   dayTotal: {
     maxWidth: '45%',
     textAlign: 'right',
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.figure.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textPrimary,
     ...tabularNums,
   },

@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { AppText } from '../atoms';
 
 interface HomeHeaderProps {
   greeting: string;
@@ -12,9 +13,9 @@ export function HomeHeader({ greeting, subgreeting }: HomeHeaderProps) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.greeting}>{greeting}</Text>
+      <AppText variant="display">{greeting}</AppText>
       {subgreeting !== undefined && (
-        <Text style={styles.subgreeting}>{subgreeting}</Text>
+        <AppText tone="secondary">{subgreeting}</AppText>
       )}
     </View>
   );
@@ -26,17 +27,5 @@ const useStyles = createStyles((t) => ({
     paddingTop: t.spacing.lg,
     paddingBottom: t.spacing.sm,
     gap: t.spacing.xs,
-  },
-  greeting: {
-    fontSize: t.typeScale.display.fontSize,
-    lineHeight: t.typeScale.display.lineHeight,
-    fontFamily: t.typeScale.display.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  subgreeting: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textSecondary,
   },
 }));

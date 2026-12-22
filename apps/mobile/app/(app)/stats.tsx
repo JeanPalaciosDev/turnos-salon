@@ -10,9 +10,10 @@ import { LinkText } from '../../src/components/atoms';
 import { HomeHeader } from '../../src/components/detail';
 import { FormHint } from '../../src/components/forms';
 import { RankRow, StatSection, StatSectionHeader, StatTiles } from '../../src/components/stats';
-import { FilterBar, StatRow, SummaryCard } from '../../src/components/lists';
+import { FilterBar, ListNote, StatRow, SummaryCard } from '../../src/components/lists';
 import { useBusinessTimezone } from '../../src/lib/businessConfig';
 import { WEEKDAY_NAMES } from '../../src/lib/clock';
+import { useFormatTime } from '../../src/lib/hourFormat';
 import { openWhatsApp } from '../../src/lib/contactLinks';
 import { formatMoney } from '../../src/lib/money';
 import { useCurrencyChoice } from '../../src/lib/useCurrencyChoice';
@@ -60,6 +61,7 @@ export default function StatsScreen() {
     }, [profile, period, previous, today, inactive]),
   );
 
+  const formatTime = useFormatTime();
   const base = data?.base_currency ?? '';
   const choice = useCurrencyChoice(data?.currencies ?? [], base);
   const view = useMemo(() => (data ? statsFor(data, choice.only ?? undefined) : null), [data, choice.only]);
@@ -89,11 +91,11 @@ export default function StatsScreen() {
         {choice.several ? (
           <>
             <FilterBar filters={choice.filters} selected={choice.selected} onSelect={choice.onSelect} />
-            <Text style={styles.note}>
+            <ListNote>
               {choice.only
                 ? `Solo lo que se cobró y pagó en ${choice.only}, sin convertir.`
                 : `Convierte ${choice.othersText} a ${base}: los días cerrados con las tasas de cada día; clientes y servicios con las de Ajustes.`}
-            </Text>
+            </ListNote>
           </>
         ) : null}
         {error ? (
@@ -112,10 +114,10 @@ export default function StatsScreen() {
           total={{ label: 'Neto', value: money(c?.net ?? 0) }}
         />
         {c && c.skipped_days > 0 ? (
-          <Text style={styles.note}>
+          <ListNote>
             {c.skipped_days === 1 ? '1 día cerrado no entra' : `${c.skipped_days} días cerrados no entran`}: le
             falta una tasa de cambio o se cerró con otra moneda base.
-          </Text>
+          </ListNote>
         ) : null}
         {c && c.days > 0 && moved ? (
           <StatTiles
@@ -252,7 +254,7 @@ export default function StatsScreen() {
               <RankRow
                 key={h.hour}
                 rank={i + 1}
-                label={`${String(h.hour).padStart(2, '0')}:00 a ${String(h.hour + 1).padStart(2, '0')}:00`}
+                label={`${formatTime(`${h.hour}:00`)} a ${formatTime(`${h.hour + 1}:00`)}`}
                 value={`${h.count} ${h.count === 1 ? 'turno' : 'turnos'}`}
                 ratio={h.count / (a.peak_hours[0]?.count || 1)}
               />
@@ -279,10 +281,10 @@ export default function StatsScreen() {
         ) : null}
 
         {a && a.unconverted_currencies.length > 0 ? (
-          <Text style={styles.note}>
+          <ListNote>
             Los cobros en {a.unconverted_currencies.join(', ')} no suman en clientes ni servicios: falta su
             tasa de cambio en Ajustes.
-          </Text>
+          </ListNote>
         ) : null}
       </ScrollView>
     </AppScreen>
@@ -291,14 +293,6 @@ export default function StatsScreen() {
 
 const useStyles = createStyles((t) => ({
   scroll: { paddingBottom: t.spacing.xxl },
-  note: {
-    paddingHorizontal: t.spacing.xl,
-    paddingTop: t.spacing.sm,
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
   subheading: {
     paddingTop: t.spacing.sm,
     paddingBottom: t.spacing.xs,
@@ -310,16 +304,12 @@ const useStyles = createStyles((t) => ({
   empty: {
     paddingHorizontal: t.spacing.xl,
     paddingVertical: t.spacing.md,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textMuted,
   },
   emptyInCard: {
     paddingVertical: t.spacing.sm,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textMuted,
   },
   errorWrap: { paddingHorizontal: t.spacing.xl },

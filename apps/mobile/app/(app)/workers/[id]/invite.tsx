@@ -5,7 +5,7 @@ import {router, useLocalSearchParams} from 'expo-router';
 import {useAuth} from '../../../../src/auth/AuthProvider';
 import {generateInviteCode, type InviteCodeResult} from '../../../../src/workers/generateInviteCode';
 import {AppScreen} from '../../../../src/components';
-import {Button} from '../../../../src/components/atoms';
+import { AppText, Button } from '../../../../src/components/atoms';
 import {FormFooter, FormHeaderRow, FormHint} from '../../../../src/components/forms';
 import {createStyles, useTheme} from '../../../../src/theme';
 
@@ -84,9 +84,9 @@ export default function WorkerInviteScreen() {
 
         {result && !expired ? (
           <>
-            <Text style={styles.instruction}>
+            <AppText tone="secondary" align="center">
               Comparte este código con el profesional. Válido por {seconds} segundo{seconds !== 1 ? 's' : ''}.
-            </Text>
+            </AppText>
 
             <Text style={[styles.code, tabularNums]}>{result.code}</Text>
 
@@ -104,15 +104,15 @@ export default function WorkerInviteScreen() {
         {expired ? (
           <View style={styles.expiredBox}>
             <Text style={styles.expiredIcon}>⏱</Text>
-            <Text style={styles.expiredText}>El código expiró</Text>
-            <Text style={styles.expiredSub}>
+            <AppText variant="h3" tone="danger" align="center">El código expiró</AppText>
+            <AppText tone="secondary" align="center">
               Genera uno nuevo para que el profesional pueda vincularse.
-            </Text>
+            </AppText>
           </View>
         ) : null}
 
         {!result && !error && busy ? (
-          <Text style={styles.instruction}>Generando código…</Text>
+          <AppText tone="secondary" align="center">Generando código…</AppText>
         ) : null}
       </View>
 
@@ -143,13 +143,6 @@ const useStyles = createStyles((t) => ({
     gap: t.spacing.xl,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  instruction: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textSecondary,
-    textAlign: 'center',
   },
   code: {
     fontSize: 48,
@@ -185,19 +178,5 @@ const useStyles = createStyles((t) => ({
   expiredIcon: {
     fontSize: 32,
     lineHeight: 40,
-  },
-  expiredText: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.statusCancelledBorder,
-    textAlign: 'center',
-  },
-  expiredSub: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textSecondary,
-    textAlign: 'center',
   },
 }));

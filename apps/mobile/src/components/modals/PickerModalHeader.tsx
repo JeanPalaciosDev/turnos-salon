@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { AppText } from '../atoms';
 
 interface PickerModalHeaderProps {
   title: string;
@@ -20,11 +21,11 @@ export function PickerModalHeader({ title, subtitle, onClose, compact = false }:
   return (
     <View style={[styles.container, compact && styles.compact]}>
       <View style={styles.textBlock}>
-        <Text style={styles.title}>{title}</Text>
+        <AppText variant="h3">{title}</AppText>
         {subtitle !== undefined && (
-          <Text style={styles.subtitle} numberOfLines={1}>
+          <AppText variant="small" tone="muted" numberOfLines={1}>
             {subtitle}
-          </Text>
+          </AppText>
         )}
       </View>
       <Pressable
@@ -56,18 +57,6 @@ const useStyles = createStyles((t) => ({
   textBlock: {
     flex: 1,
     gap: t.spacing.xs,
-  },
-  title: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  subtitle: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textMuted,
   },
   closeBtn: {
     width: 28,

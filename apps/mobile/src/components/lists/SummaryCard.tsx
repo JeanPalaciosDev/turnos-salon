@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-import { createStyles, tabularNums, themedShadow, useTheme } from '../../theme';
+import { createStyles, tabularNums } from '../../theme';
 import { fitText } from '../../lib/fitText';
+import { Card } from '../atoms';
 
 export type SummaryCardRow = { label: string; value: string };
 
@@ -20,10 +21,9 @@ interface SummaryCardProps {
  */
 export function SummaryCard({ rows, total, header }: SummaryCardProps) {
   const styles = useStyles();
-  const shadow = themedShadow(useTheme(), 'card');
 
   return (
-    <View style={[styles.summary, shadow]}>
+    <Card style={styles.summary}>
       {header}
       {rows.map((row) => (
         <View key={row.label} style={styles.row}>
@@ -43,7 +43,7 @@ export function SummaryCard({ rows, total, header }: SummaryCardProps) {
           {total.value}
         </Text>
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -53,8 +53,6 @@ const useStyles = createStyles((t) => ({
     marginTop: t.spacing.sm,
     paddingHorizontal: t.spacing.lg,
     paddingVertical: t.spacing.sm,
-    borderRadius: t.radius.card,
-    backgroundColor: t.palette.bgSurface,
   },
   row: {
     flexDirection: 'row',
@@ -66,17 +64,13 @@ const useStyles = createStyles((t) => ({
   // Las etiquetas son cortas y se leen enteras; la que cede espacio es la cifra.
   label: {
     flexShrink: 0,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textSecondary,
   },
   value: {
     flexShrink: 1,
     textAlign: 'right',
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textPrimary,
     ...tabularNums,
   },
@@ -88,17 +82,13 @@ const useStyles = createStyles((t) => ({
   },
   totalLabel: {
     flexShrink: 0,
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textPrimary,
   },
   totalValue: {
     flexShrink: 1,
     textAlign: 'right',
-    fontSize: t.typeScale.figure.fontSize,
-    lineHeight: t.typeScale.figure.lineHeight,
-    fontFamily: t.typeScale.figure.fontFamily,
+    ...t.typeScale.figure,
     color: t.palette.textPrimary,
     ...tabularNums,
   },

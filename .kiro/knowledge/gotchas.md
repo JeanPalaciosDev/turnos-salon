@@ -58,6 +58,9 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 | Ningún color en `StyleSheet.create` de módulo: el tema se conmuta en caliente | [[ui-redesign-2026-09#Sistema de tema — la trampa técnica (lo más importante)]] y skill `turnos-theme-ui` |
 | Color de estado usado como color de texto no pasa contraste | [[design-audit-2026-11#El error de diseño de fondo: color de estado como color de TEXTO]] |
 | Popovers del header: orden de apilamiento | [[design-audit-2026-11#Popovers del header: orden de apilamiento]] |
+| Una ruta modal desde la que se navega no puede usar el `<Modal>` nativo: en Android se cierra al abrir otra pantalla, reaparece encima cuando la app vuelve a primer plano (permiso de contactos) y al volver deja una capa invisible que bloquea los toques. Usar `ModalPanel` con `inRoute` | `PickerScreen.tsx` |
+| La hora se guarda y compara en "HH:mm" de 24 horas; se muestra en 12 o 24 horas según Ajustes (preferencia del dispositivo) con `useFormatTime`; nunca mostrar `startTime` directo | `src/lib/hourFormat.ts` |
+| `observe()` de WatermelonDB no avisa cuando se edita un registro de la lista: usar `observeWithColumns` con los campos visibles | `clientRepository.ts` |
 | Doble modal rompía los buscadores en web | [[ui-redesign-2026-09#FIX importante: doble modal rompía los buscadores en web]] |
 | El glifo ⃠ se veía roto en Android: Ausente usa ⊘ | [[appointment-statuses#Valores y nombres visibles]] |
 

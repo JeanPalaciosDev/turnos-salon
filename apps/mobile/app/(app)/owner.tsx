@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { DateTime } from 'luxon';
 
@@ -12,10 +12,11 @@ import type { AppointmentModel } from '../../src/database';
 import { useObservable } from '../../src/lib/useObservable';
 import { useBusinessTimezone, useCommissionsEnabled } from '../../src/lib/businessConfig';
 import { nowHm, todayIso as todayIsoInZone } from '../../src/lib/clock';
+import { useFormatTime } from '../../src/lib/hourFormat';
 import { AppScreen } from '../../src/components';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
-import { StatCard } from '../../src/components/lists';
-import { NavIcon, type NavIconName } from '../../src/components/atoms';
+import { ListRow, StatCard } from '../../src/components/lists';
+import { AppText, Chevron, NavIcon, type NavIconName } from '../../src/components/atoms';
 import { createStyles } from '../../src/theme';
 
 function formatTodayDate(timeZone?: string): string {
@@ -26,17 +27,22 @@ function formatTodayDate(timeZone?: string): string {
 }
 
 /**
- * Próximo turno pendiente desde ahora: "15:30" si es hoy, "Vie 27 · 10:00" otro día.
+ * Próximo turno pendiente desde ahora: "3:30 PM" si es hoy, "Vie 27 · 10:00 AM" otro día.
  * Los turnos llegan ordenados por fecha y hora.
  */
-function nextTurnLabel(upcoming: AppointmentModel[], today: string, nowHM: string): string {
+function nextTurnLabel(
+  upcoming: AppointmentModel[],
+  today: string,
+  nowHM: string,
+  formatTime: (hm: string) => string,
+): string {
   const next = upcoming.find(
     (a) => a.date > today || (a.date === today && a.startTime > nowHM),
   );
   if (!next) return '—';
-  if (next.date === today) return next.startTime;
+  if (next.date === today) return formatTime(next.startTime);
   const day = DateTime.fromISO(next.date).setLocale('es').toFormat('ccc d');
-  return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${next.startTime}`;
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${formatTime(next.startTime)}`;
 }
 
 type QuickLink = { label: string; icon: NavIconName; href: string };
@@ -61,6 +67,7 @@ function buildQuickLinks(commissionsEnabled: boolean): QuickLink[] {
 export default function OwnerHomeScreen() {
   const { profile } = useAuth();
   const timeZone = useBusinessTimezone(profile);
+  const formatTime = useFormatTime();
   const commissionsEnabled = useCommissionsEnabled(profile);
   const styles = useStyles();
 
@@ -95,7 +102,7 @@ export default function OwnerHomeScreen() {
           <View style={styles.statCol}>
             <StatCard
               label="Próximo turno"
-              value={nextTurnLabel(upcoming, today, nowHm(timeZone))}
+              value={nextTurnLabel(upcoming, today, nowHm(timeZone), formatTime)}
               onPress={() => router.push('/(app)/agenda')}
             />
           </View>
@@ -114,18 +121,13 @@ function QuickLinks({ links }: { links: QuickLink[] }) {
   return (
     <View style={styles.list}>
       {links.map((item) => (
-        <Pressable
-          key={item.href}
-          onPress={() => router.push(item.href)}
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-          accessibilityRole="button"
-        >
+        <ListRow key={item.href} onPress={() => router.push(item.href)}>
           <View style={styles.icon}>
             <NavIcon name={item.icon} size={24} />
           </View>
-          <Text style={styles.label}>{item.label}</Text>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
+          <AppText style={styles.label}>{item.label}</AppText>
+          <Chevron />
+        </ListRow>
       ))}
     </View>
   );
@@ -147,35 +149,6 @@ const useLinkStyles = createStyles((t) => ({
     borderTopWidth: 1,
     borderTopColor: t.palette.borderSubtle,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.spacing.md,
-    paddingVertical: t.spacing.md,
-    paddingHorizontal: t.spacing.xl,
-    borderBottomWidth: 1,
-    borderBottomColor: t.palette.borderSubtle,
-    backgroundColor: t.palette.bgSurface,
-  },
-  rowPressed: {
-    backgroundColor: t.palette.bgSunken,
-  },
-  icon: {
-    fontSize: 18,
-    lineHeight: 22,
-    width: 24,
-    textAlign: 'center',
-  },
-  label: {
-    flex: 1,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  chevron: {
-    fontSize: 18,
-    lineHeight: 22,
-    color: t.palette.textMuted,
-  },
+  icon: { width: 24 },
+  label: { flex: 1 },
 }));

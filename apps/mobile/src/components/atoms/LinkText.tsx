@@ -21,9 +21,7 @@ export function LinkText({ label, onPress }: LinkTextProps) {
 
 const useStyles = createStyles((t) => ({
   text: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.brandPrimary,
     textDecorationLine: 'underline',
   },

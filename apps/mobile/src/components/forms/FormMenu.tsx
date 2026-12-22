@@ -3,7 +3,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { createStyles, themedShadow, useTheme } from '../../theme';
-import { NavIcon, type NavIconName } from '../atoms';
+import { Divider, NavIcon, type NavIconName } from '../atoms';
 
 /** Acción del menú ⋯ de un formulario (configurar, vincular, eliminar…). */
 export interface FormMenuAction {
@@ -95,7 +95,7 @@ export function MenuActionList({ actions, onClose }: { actions: readonly FormMen
   return (
     <>
       {regular.map(renderRow)}
-      {regular.length > 0 && danger.length > 0 ? <View style={styles.divider} /> : null}
+      {regular.length > 0 && danger.length > 0 ? <Divider spaced /> : null}
       {danger.map(renderRow)}
     </>
   );
@@ -126,13 +126,6 @@ const useStyles = createStyles((t) => ({
   rowDisabled: { opacity: 0.4 },
   label: {
     flex: 1,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: t.palette.borderSubtle,
-    marginVertical: t.spacing.xs,
+    ...t.typeScale.body,
   },
 }));

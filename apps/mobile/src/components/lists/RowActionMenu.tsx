@@ -104,9 +104,7 @@ const useStyles = createStyles((t) => ({
     color: t.palette.statusCancelledBorder,
   },
   actionText: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textPrimary,
   },
 }));

@@ -7,10 +7,10 @@ import { useAuth } from '../../src/auth/AuthProvider';
 import { useBusinessCurrencies } from '../../src/business/businessSettingsRepository';
 import { AppScreen } from '../../src/components';
 import { WeekNav } from '../../src/components/agenda';
-import { Button, LinkText } from '../../src/components/atoms';
+import { AppText, Button, LinkText } from '../../src/components/atoms';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
 import { FormFooter, FormHint, MenuActionList } from '../../src/components/forms';
-import { CurrencySummaryCard } from '../../src/components/lists';
+import { CurrencySummaryCard, ListNote } from '../../src/components/lists';
 import { Calendar, ModalPanel, PickerModalHeader } from '../../src/components/modals';
 import {
   closeDay,
@@ -28,6 +28,7 @@ import {
 import { DayClosingWorkerSummary } from '../../src/dayClosings/DayClosingWorkerSummary';
 import { useBusinessTimezone } from '../../src/lib/businessConfig';
 import { addDays, dateToIso, formatIsoDateLong, isoToDate, todayIso } from '../../src/lib/clock';
+import { useFormatTime } from '../../src/lib/hourFormat';
 import { sendWhatsAppMessage } from '../../src/lib/contactLinks';
 import { formatMoney } from '../../src/lib/money';
 import { useFormSubmit } from '../../src/lib/useFormSubmit';
@@ -58,6 +59,7 @@ export default function DayClosingScreen() {
   const [actionsOpen, setActionsOpen] = useState(false);
   /** Un día cerrado se abre en detalle; true mientras se editan sus datos. */
   const [editing, setEditing] = useState(false);
+  const formatTime = useFormatTime();
 
   const [view, setView] = useState<DayClosingView | null>(null);
   const [forms, setForms] = useState<DayClosingLineForm[]>([]);
@@ -190,16 +192,16 @@ export default function DayClosingScreen() {
 
         {pending.length > 0 ? (
           <View style={styles.notice}>
-            <Text style={styles.noticeText}>
+            <AppText>
               {pending.length === 1
                 ? 'Hay 1 turno sin terminar.'
                 : `Hay ${pending.length} turnos sin terminar.`}{' '}
               Para cerrar el día, todos deben estar Finalizados, Ausentes o Cancelados.
-            </Text>
+            </AppText>
             {pending.map((appointment) => (
               <LinkText
                 key={appointment.id}
-                label={`Ver turno de las ${appointment.startTime}`}
+                label={`Ver turno de las ${formatTime(appointment.startTime)}`}
                 onPress={() => router.push(`/(app)/appointments/${appointment.id}`)}
               />
             ))}
@@ -234,7 +236,7 @@ export default function DayClosingScreen() {
               />
             ))}
             {notWorked.length > 0 ? (
-              <Text style={styles.note}>No trabajaron: {notWorked.join(', ')}.</Text>
+              <ListNote>No trabajaron: {notWorked.join(', ')}.</ListNote>
             ) : null}
           </>
         ) : (
@@ -319,25 +321,9 @@ const useStyles = createStyles((t) => ({
     borderRadius: t.radius.card,
     backgroundColor: t.palette.brandSoft,
   },
-  noticeText: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  note: {
-    paddingHorizontal: t.spacing.xl,
-    paddingTop: t.spacing.sm,
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
   empty: {
     padding: t.spacing.xl,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textMuted,
     textAlign: 'center',
   },

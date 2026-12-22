@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { createStyles } from '../../theme';
 import { ConfirmCancelRow } from './ConfirmCancelRow';
 import { PeriodStepper } from './PeriodStepper';
+import { AppText } from '../atoms';
 
 interface CalendarProps {
   selected?: Date;
@@ -128,7 +129,7 @@ export function Calendar({
       <View style={styles.weekRow}>
         {DAY_NAMES.map((name) => (
           <View key={name} style={styles.weekCell}>
-            <Text style={styles.weekDayName}>{name}</Text>
+            <AppText variant="micro" tone="muted">{name}</AppText>
           </View>
         ))}
       </View>
@@ -198,12 +199,6 @@ const useStyles = createStyles((t) => ({
     alignItems: 'center',
     paddingVertical: t.spacing.xs,
   },
-  weekDayName: {
-    fontSize: t.typeScale.micro.fontSize,
-    lineHeight: t.typeScale.micro.lineHeight,
-    fontFamily: t.typeScale.micro.fontFamily,
-    color: t.palette.textMuted,
-  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -241,9 +236,7 @@ const useStyles = createStyles((t) => ({
     opacity: 0.4,
   },
   dayText: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textPrimary,
   },
   dayTextSelected: {
@@ -256,9 +249,7 @@ const useStyles = createStyles((t) => ({
     color: t.palette.textMuted,
   },
   hint: {
-    fontSize: t.typeScale.micro.fontSize,
-    lineHeight: t.typeScale.micro.lineHeight,
-    fontFamily: t.typeScale.micro.fontFamily,
+    ...t.typeScale.micro,
     color: t.palette.textMuted,
     textAlign: 'center',
     marginTop: t.spacing.xs,

@@ -3,6 +3,7 @@ import type { AppointmentStatus } from '@turnos/core';
 
 import { APPOINTMENT_STATUS_ORDER, statusColors, statusIcon, statusLabel } from '../../appointments/status';
 import { createStyles, useTheme } from '../../theme';
+import { Divider } from '../atoms';
 import { ModalPanel, PickerModalHeader } from '../modals';
 
 /** Estados elegibles; Cancelado va aparte, separado del resto. */
@@ -62,7 +63,7 @@ export function StatusPopover({ visible, subtitle, current, onSelect, onClose, a
       {OPTIONS.map(renderRow)}
       {allowCancel ? (
         <>
-          <View style={styles.divider} />
+          <Divider spaced />
           {renderRow('cancelled')}
         </>
       ) : null}
@@ -93,14 +94,7 @@ const useStyles = createStyles((t) => ({
   icon: { fontSize: 18, lineHeight: 22, color: t.palette.textPrimary },
   label: {
     flex: 1,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textPrimary,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: t.palette.borderSubtle,
-    marginVertical: t.spacing.xs,
   },
 }));

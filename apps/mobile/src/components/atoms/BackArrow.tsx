@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { SquareButton } from './SquareButton';
 
 interface BackArrowProps {
   onPress?: () => void;
@@ -12,31 +13,13 @@ export function BackArrow({ onPress }: BackArrowProps) {
   const styles = useStyles();
 
   return (
-    <Pressable
-      onPress={onPress ?? (() => router.back())}
-      style={({ pressed }) => [styles.base, pressed && styles.pressed]}
-      accessibilityLabel="Volver"
-      accessibilityRole="button"
-    >
+    <SquareButton onPress={onPress ?? (() => router.back())} accessibilityLabel="Volver">
       <Text style={styles.arrow}>←</Text>
-    </Pressable>
+    </SquareButton>
   );
 }
 
 const useStyles = createStyles((t) => ({
-  base: {
-    width: 44,
-    height: 44,
-    borderRadius: t.radius.control,
-    backgroundColor: t.palette.bgSunken,
-    borderWidth: 1,
-    borderColor: t.palette.borderSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: {
-    backgroundColor: t.palette.borderSubtle,
-  },
   arrow: {
     fontSize: 24,
     color: t.palette.textPrimary,

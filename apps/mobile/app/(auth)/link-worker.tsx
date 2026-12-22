@@ -1,11 +1,11 @@
 import {useState} from 'react';
-import {Text, View} from 'react-native';
+import { View } from 'react-native';
 import {router} from 'expo-router';
 
 import {useAuth} from '../../src/auth/AuthProvider';
 import {redeemInviteCode} from '../../src/auth/redeemInviteCode';
 import {AppScreen} from '../../src/components';
-import {Button} from '../../src/components/atoms';
+import { AppText, Button } from '../../src/components/atoms';
 import {CodeInput, FormFooter, FormGroup, FormHeaderRow, FormHint, FormLabel} from '../../src/components/forms';
 import {createStyles} from '../../src/theme';
 
@@ -40,9 +40,9 @@ export default function LinkWorkerScreen() {
       <FormHeaderRow title="Vincular cuenta" onBack={() => router.push('/(auth)/choose-role')}/>
 
       <View style={styles.body}>
-        <Text style={styles.description}>
+        <AppText tone="secondary">
           Ingresa el código de 6 dígitos que te dio el dueño del salón.
-        </Text>
+        </AppText>
 
         <FormGroup>
           <FormLabel label="Código de vinculación" required/>
@@ -82,11 +82,5 @@ const useStyles = createStyles((t) => ({
     paddingHorizontal: t.spacing.xl,
     paddingTop: t.spacing.xl,
     gap: t.spacing.lg,
-  },
-  description: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textSecondary,
   },
 }));

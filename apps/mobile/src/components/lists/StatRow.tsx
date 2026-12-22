@@ -62,9 +62,7 @@ export const useStatTextStyles = createStyles((t) => ({
   value: {
     flexShrink: 1,
     textAlign: 'right',
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.figure.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textPrimary,
     ...tabularNums,
   },

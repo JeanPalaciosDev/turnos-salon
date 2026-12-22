@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { createStyles, useTheme } from '../../theme';
+import { AppText } from '../atoms';
 
 interface OptionRowProps {
   label: string;
@@ -43,7 +44,7 @@ export function OptionRow({
       {control}
       {leading}
       <View style={styles.textBlock}>
-        <Text style={styles.label}>{label}</Text>
+        <AppText>{label}</AppText>
         {detail ? (
           <Text style={[styles.detail, tabularDetail && tabularNums]} numberOfLines={1}>
             {detail}
@@ -69,16 +70,8 @@ const useStyles = createStyles((t) => ({
     flex: 1,
     gap: t.spacing.xs,
   },
-  label: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textPrimary,
-  },
   detail: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
+    ...t.typeScale.small,
     color: t.palette.textSecondary,
   },
 }));

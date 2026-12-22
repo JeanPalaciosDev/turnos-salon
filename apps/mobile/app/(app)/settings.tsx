@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import {
@@ -8,11 +8,12 @@ import {
 } from '../../src/business/businessSettingsRepository';
 import { setCommissionsEnabled } from '../../src/commissions/commissionRepository';
 import { useCommissionsEnabled } from '../../src/lib/businessConfig';
+import { setHourFormat, useHourFormat } from '../../src/lib/hourFormat';
 import { errorMessages } from '../../src/lib/errors';
 import { AppScreen, BusinessLocaleFields, ThemePanel } from '../../src/components';
 import { AccountPanel } from '../../src/components/AccountPanel';
 import { ExchangeRatesPanel } from '../../src/components/ExchangeRatesPanel';
-import { Button } from '../../src/components/atoms';
+import { AppText, Button, SegmentedControl } from '../../src/components/atoms';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
 import {
   FormGroup,
@@ -23,14 +24,20 @@ import {
 } from '../../src/components/forms';
 import { createStyles } from '../../src/theme';
 
+const HOUR_FORMATS = [
+  { value: '12h', label: '3:30 PM' },
+  { value: '24h', label: '15:30' },
+] as const;
+
 /**
- * Ajustes. Apariencia (tema del dispositivo) para cualquier rol. Solo el owner ve
+ * Ajustes. Apariencia (tema y formato de hora del dispositivo) para cualquier rol. Solo el owner ve
  * los datos del negocio y el interruptor de comisiones, que se guardan por RPC
  * (online) y disparan un sync para confirmar el valor.
  */
 export default function SettingsScreen() {
   const { profile, syncNow, syncStatus, syncErrorMessage } = useAuth();
   const commissionsEnabled = useCommissionsEnabled(profile);
+  const hourFormat = useHourFormat();
   const styles = useStyles();
   const [saving, setSaving] = useState(false);
 
@@ -110,7 +117,13 @@ export default function SettingsScreen() {
         <SectionHeading title="Apariencia" />
         <View style={styles.section}>
           <ThemePanel />
-          <Text style={styles.hint}>El tema se guarda solo en este dispositivo.</Text>
+          <FormGroup>
+            <FormLabel label="Formato de hora" />
+            <SegmentedControl options={HOUR_FORMATS} selected={hourFormat} onSelect={setHourFormat} />
+          </FormGroup>
+          <AppText variant="small" tone="secondary">
+            El tema y el formato de hora se guardan solo en este dispositivo.
+          </AppText>
         </View>
 
         {isOwner ? (
@@ -183,10 +196,10 @@ export default function SettingsScreen() {
             value={commissionsEnabled}
             onValueChange={(value) => void onToggleCommissions(value)}
           />
-          <Text style={styles.hint}>
+          <AppText variant="small" tone="secondary">
             Activa el cálculo de comisiones por trabajador y el panel de ingresos
             del negocio. Puedes desactivarlo cuando quieras.
-          </Text>
+          </AppText>
         </View>
         </>
         ) : null}
@@ -200,11 +213,5 @@ const useStyles = createStyles((t) => ({
   section: {
     paddingHorizontal: t.spacing.xl,
     gap: t.spacing.xs,
-  },
-  hint: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
   },
 }));

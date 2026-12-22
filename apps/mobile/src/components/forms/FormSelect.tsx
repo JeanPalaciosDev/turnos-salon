@@ -1,7 +1,7 @@
 import { Pressable, Text } from 'react-native';
 
 import { createStyles } from '../../theme';
-import { Avatar } from '../atoms';
+import { Avatar, Chevron } from '../atoms';
 
 interface FormSelectProps {
   value: string;
@@ -28,7 +28,7 @@ export function FormSelect({ value, placeholder, onPress, avatar }: FormSelectPr
       >
         {hasValue ? value : (placeholder ?? '')}
       </Text>
-      <Text style={styles.chevron}>›</Text>
+      <Chevron />
     </Pressable>
   );
 }
@@ -50,17 +50,10 @@ const useStyles = createStyles((t) => ({
   },
   value: {
     flex: 1,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textPrimary,
   },
   placeholder: {
-    color: t.palette.textMuted,
-  },
-  chevron: {
-    fontSize: 18,
-    lineHeight: 22,
     color: t.palette.textMuted,
   },
 }));

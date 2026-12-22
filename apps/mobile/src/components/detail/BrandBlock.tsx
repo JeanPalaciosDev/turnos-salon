@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { AppText } from '../atoms';
 
 interface BrandBlockProps {
   name?: string;
@@ -19,8 +20,8 @@ export function BrandBlock({
       <View style={styles.logoBox}>
         <Text style={styles.initial}>{initial}</Text>
       </View>
-      <Text style={styles.name}>{name}</Text>
-      <Text style={styles.tagline}>{tagline}</Text>
+      <AppText variant="display">{name}</AppText>
+      <AppText tone="secondary" align="center">{tagline}</AppText>
     </View>
   );
 }
@@ -43,18 +44,5 @@ const useStyles = createStyles((t) => ({
     lineHeight: 44,
     fontFamily: 'Fraunces-SemiBold',
     color: t.palette.brandPrimary,
-  },
-  name: {
-    fontSize: t.typeScale.display.fontSize,
-    lineHeight: t.typeScale.display.lineHeight,
-    fontFamily: t.typeScale.display.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  tagline: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textSecondary,
-    textAlign: 'center',
   },
 }));

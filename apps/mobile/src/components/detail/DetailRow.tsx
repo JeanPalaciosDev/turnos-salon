@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { AppText } from '../atoms';
 
 interface DetailRowProps {
   label: string;
@@ -17,7 +18,7 @@ export function DetailRow({ label, value, muted = false, children }: DetailRowPr
 
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
+      <AppText variant="small" tone="muted">{label}</AppText>
       {value !== undefined && (
         <Text style={[styles.value, muted && styles.valueMuted]}>{value}</Text>
       )}
@@ -34,16 +35,8 @@ const useStyles = createStyles((t) => ({
     borderBottomColor: t.palette.borderSubtle,
     gap: t.spacing.xs,
   },
-  label: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textMuted,
-  },
   value: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textPrimary,
   },
   valueMuted: {

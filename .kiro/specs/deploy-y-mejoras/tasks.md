@@ -127,6 +127,17 @@
     Bundle revisado: apunta al host, no a `127.0.0.1`. Vuelta atrás: `eas update:republish --group
     dc115517-322e-4682-b3b9-3f5dabb0e534` (el OTA anterior del 18-12). Los APK `0.0.1` de noviembre
     no tienen OTA y necesitan el APK nuevo.
+  - Segunda OTA del 2026-12-21 en `preview`: grupo `9b780acd-4432-4b15-bb65-612d32a266da`,
+    "Duración y precio opcionales; turnos solapados permitidos" (commit `d7ecbcd`, árbol limpio).
+    Antes se subieron `00033` y `00034` al host con `supabase db push --linked` y se verificaron
+    allí los CHECK nuevos, la GiST borrada y las funciones de horario. Bundle revisado. Vuelta
+    atrás del JS: `eas update:republish --group 4dec4715-1258-4bf2-87b3-6cbf48231585`.
+  - OTA del 2026-12-22 en `preview`: grupo `3df3591b-6378-465c-9b8f-534fab47cb44`, runtime 0.1.0,
+    "Formato de hora, teléfonos de clientes y altas desde el turno corregidas". Publicada desde
+    `d7ecbcd` con cambios sin commit (tareas 26 y 27 de `mvp-turnos`). Sin migraciones nuevas; el
+    host coincide en las 34. Bundle revisado antes de subirlo (`--skip-bundler`). Vuelta atrás:
+    `eas update:republish --group 9b780acd-4432-4b15-bb65-612d32a266da`. Falta confirmarla en un
+    teléfono con el APK `preview`.
   - Verificación: build de preview que reciba un `eas update` de prueba.
   - _RM1_
 

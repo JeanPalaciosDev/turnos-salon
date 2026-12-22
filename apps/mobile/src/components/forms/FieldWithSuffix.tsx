@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, TextInput, Text, View, type KeyboardTypeOptions } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { Chevron } from '../atoms';
 
 interface FieldWithSuffixProps {
   value: string;
@@ -48,7 +49,7 @@ export function FieldWithSuffix({
           hitSlop={4}
         >
           <Text style={[styles.suffixText, styles.suffixTextPressable]}>{suffix}</Text>
-          <Text style={styles.chevron}>›</Text>
+          <Chevron small />
         </Pressable>
       ) : (
         <View style={styles.suffixBox}>
@@ -77,9 +78,7 @@ const useStyles = createStyles((t) => ({
     flex: 1,
     height: '100%',
     paddingHorizontal: t.spacing.md,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textPrimary,
     backgroundColor: t.palette.bgSurface,
   },
@@ -103,15 +102,8 @@ const useStyles = createStyles((t) => ({
   suffixTextPressable: {
     color: t.palette.textPrimary,
   },
-  chevron: {
-    fontSize: 14,
-    lineHeight: 18,
-    color: t.palette.textMuted,
-  },
   suffixText: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
+    ...t.typeScale.small,
     color: t.palette.textSecondary,
   },
   placeholder: {

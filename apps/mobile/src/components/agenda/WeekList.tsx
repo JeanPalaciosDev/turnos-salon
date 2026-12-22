@@ -12,6 +12,7 @@ interface WeekListItem {
   /** Hora de fin, para mostrar el rango en la tarjeta. */
   endTime?: string;
   clientName: string;
+  clientPhone?: string;
   serviceName: string;
   workerName?: string;
   status: AppointmentStatus;
@@ -59,6 +60,7 @@ export function WeekList({ items, onItemPress, onStatusPress, nowIndex }: WeekLi
             time={item.time}
             endTime={item.endTime}
             clientName={item.clientName}
+            clientPhone={item.clientPhone}
             serviceName={item.serviceName}
             status={item.status}
             workerName={item.workerName}

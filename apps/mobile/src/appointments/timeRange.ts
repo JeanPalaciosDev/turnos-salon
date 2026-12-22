@@ -6,7 +6,16 @@ export function hasOpenEnd(startTime: string, endTime: string): boolean {
   return startTime === endTime;
 }
 
-/** "10:00–11:00", o solo "10:30" si el turno no tiene hora de fin. */
-export function formatTimeRange(startTime: string, endTime: string, separator = '–'): string {
-  return hasOpenEnd(startTime, endTime) ? startTime : `${startTime}${separator}${endTime}`;
+/**
+ * "10:00 AM – 11:00 AM", o solo "10:30 AM" si el turno no tiene hora de fin. `formatTime` viene de
+ * `useFormatTime`.
+ */
+export function formatTimeRange(
+  startTime: string,
+  endTime: string,
+  formatTime: (hm: string) => string,
+): string {
+  return hasOpenEnd(startTime, endTime)
+    ? formatTime(startTime)
+    : `${formatTime(startTime)} – ${formatTime(endTime)}`;
 }

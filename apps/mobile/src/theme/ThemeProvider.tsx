@@ -58,7 +58,6 @@ export interface ResolvedTheme {
 interface ThemeContextValue extends ResolvedTheme {
   setMode: (mode: PaletteMode) => void;
   setColor: (color: PaletteColor) => void;
-  toggleMode: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -123,19 +122,13 @@ export function ThemeProvider({
     setColorState(next);
   }, []);
 
-  const toggleMode = useCallback(() => {
-    userChanged.current = true;
-    setModeState((m) => (m === 'light' ? 'dark' : 'light'));
-  }, []);
-
   const value = useMemo<ThemeContextValue>(
     () => ({
       ...buildResolvedTheme(color, mode),
       setMode,
       setColor,
-      toggleMode,
     }),
-    [color, mode, setMode, setColor, toggleMode],
+    [color, mode, setMode, setColor],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

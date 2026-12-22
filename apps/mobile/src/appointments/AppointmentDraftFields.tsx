@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 
 import { FormGroup, FormLabel, FormSelect } from '../components/forms';
 import { formatIsoDateLong } from '../lib/clock';
+import { useFormatTime } from '../lib/hourFormat';
 import { useAppointmentDraft } from './appointmentDraft';
 
 /**
@@ -10,6 +11,7 @@ import { useAppointmentDraft } from './appointmentDraft';
  */
 export function AppointmentDraftFields() {
   const draft = useAppointmentDraft();
+  const formatTime = useFormatTime();
 
   return (
     <>
@@ -52,7 +54,7 @@ export function AppointmentDraftFields() {
       <FormGroup>
         <FormLabel label="Hora" required />
         <FormSelect
-          value={draft.time ?? ''}
+          value={draft.time ? formatTime(draft.time) : ''}
           placeholder="Elegir hora"
           onPress={() => router.push('/(app)/appointments/pick-time')}
         />

@@ -14,8 +14,9 @@ import { useObservable } from '../../../../src/lib/useObservable';
 import { describeAmounts } from '../../../../src/lib/currencyDisplay';
 import { formatMoney } from '../../../../src/lib/money';
 import { formatIsoDateLong } from '../../../../src/lib/clock';
+import { useFormatTime } from '../../../../src/lib/hourFormat';
 import { AppScreen } from '../../../../src/components';
-import { Button, IconButton, ServiceTag } from '../../../../src/components/atoms';
+import { AppText, Button, IconButton, ServiceTag } from '../../../../src/components/atoms';
 import { DetailRow, DetailStatusBanner, SectionHeading } from '../../../../src/components/detail';
 import { StatusPopover } from '../../../../src/components/agenda';
 import { toAppointmentStatus } from '../../../../src/appointments/status';
@@ -46,6 +47,7 @@ interface DetailData {
 /** Pantalla 12 — Turno, Detalle (§8.8). Conectada a datos reales. */
 export default function AppointmentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const formatTime = useFormatTime();
   const { profile } = useAuth();
   const [data, setData] = useState<DetailData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -93,13 +95,13 @@ export default function AppointmentDetailScreen() {
           workerName,
           serviceNames: serviceNames.length > 0 ? serviceNames : ['Sin servicios'],
           dateTime: hasOpenEnd(appt.startTime, appt.endTime)
-            ? `${formatIsoDateLong(appt.date)} · ${appt.startTime} · duración libre`
-            : `${formatIsoDateLong(appt.date)} · ${formatTimeRange(appt.startTime, appt.endTime, ' – ')}`,
-          timeRange: formatTimeRange(appt.startTime, appt.endTime),
+            ? `${formatIsoDateLong(appt.date)} · ${formatTime(appt.startTime)} · duración libre`
+            : `${formatIsoDateLong(appt.date)} · ${formatTimeRange(appt.startTime, appt.endTime, formatTime)}`,
+          timeRange: formatTimeRange(appt.startTime, appt.endTime, formatTime),
           reminder: appointmentReminderMessage({
             clientName,
             date: appt.date,
-            startTime: appt.startTime,
+            time: formatTime(appt.startTime),
             serviceNames,
             businessName: businessName || undefined,
           }),
@@ -112,7 +114,7 @@ export default function AppointmentDetailScreen() {
     return () => {
       alive = false;
     };
-    }, [profile, id, businessName]),
+    }, [profile, id, businessName, formatTime]),
   );
 
   const bannerStatus = toAppointmentStatus(data?.statusKey);
@@ -150,8 +152,8 @@ export default function AppointmentDetailScreen() {
                 {payments.map((p) => (
                   <View key={p.id} style={styles.paymentRow}>
                     <View style={styles.paymentInfo}>
-                      <Text style={styles.paymentAmount}>{formatMoney(p.amount, p.currency)}</Text>
-                      <Text style={styles.paymentMeta}>{METHOD_LABEL[p.method] ?? p.method}</Text>
+                      <AppText>{formatMoney(p.amount, p.currency)}</AppText>
+                      <AppText variant="small" tone="secondary">{METHOD_LABEL[p.method] ?? p.method}</AppText>
                     </View>
                     <IconButton
                       icon="✕"
@@ -164,14 +166,14 @@ export default function AppointmentDetailScreen() {
                 ))}
                 {/* F9: el total va en la moneda base; si no se puede convertir, por moneda. */}
                 <View style={styles.totalBox}>
-                  <Text style={styles.totalLabel}>Total cobrado</Text>
+                  <AppText variant="small" tone="secondary">Total cobrado</AppText>
                   <Text style={styles.totalValue}>{collected.baseTotal ?? collected.text}</Text>
                   {collected.baseTotalIsApprox ? (
-                    <Text style={styles.totalNote}>
+                    <AppText variant="micro" tone="secondary">
                       Aproximado, con las tasas de cambio de Ajustes.
-                    </Text>
+                    </AppText>
                   ) : null}
-                  {collected.note ? <Text style={styles.totalNote}>{collected.note}</Text> : null}
+                  {collected.note ? <AppText variant="micro" tone="secondary">{collected.note}</AppText> : null}
                 </View>
               </>
             ) : (
@@ -242,18 +244,6 @@ const useStyles = createStyles((t) => ({
     borderBottomColor: t.palette.borderSubtle,
   },
   paymentInfo: { gap: t.spacing.xs },
-  paymentAmount: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  paymentMeta: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
   totalBox: {
     marginHorizontal: t.spacing.xl,
     marginTop: t.spacing.md,
@@ -262,31 +252,15 @@ const useStyles = createStyles((t) => ({
     borderRadius: t.radius.card,
     backgroundColor: t.palette.brandSoft,
   },
-  totalLabel: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
   totalValue: {
-    fontSize: t.typeScale.figure.fontSize,
-    lineHeight: t.typeScale.figure.lineHeight,
-    fontFamily: t.typeScale.figure.fontFamily,
+    ...t.typeScale.figure,
     color: t.palette.textPrimary,
     ...tabularNums,
-  },
-  totalNote: {
-    fontSize: t.typeScale.micro.fontSize,
-    lineHeight: t.typeScale.micro.lineHeight,
-    fontFamily: t.typeScale.micro.fontFamily,
-    color: t.palette.textSecondary,
   },
   paymentsEmpty: {
     paddingHorizontal: t.spacing.xl,
     paddingVertical: t.spacing.md,
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
+    ...t.typeScale.small,
     color: t.palette.textMuted,
   },
 }));

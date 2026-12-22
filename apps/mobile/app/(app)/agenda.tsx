@@ -18,6 +18,7 @@ import type {
   WorkerModel,
 } from '../../src/database';
 import { useObservable } from '../../src/lib/useObservable';
+import { useFormatTime } from '../../src/lib/hourFormat';
 import { useBusinessTimezone } from '../../src/lib/businessConfig';
 import {
   addDays,
@@ -64,6 +65,7 @@ export default function AgendaScreen() {
   // El trabajador cambia por RPC y sin cancelar; finalizar sin cobro pide confirmación.
   const { changeStatus, confirmModal } = useAppointmentStatusChange();
   const timeZone = useBusinessTimezone(profile);
+  const formatTime = useFormatTime();
   const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
   const target = useMemo(() => {
     if (!dateParam || !/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) return undefined;
@@ -141,8 +143,8 @@ export default function AgendaScreen() {
     [] as ServiceModel[],
   );
 
-  const clientNames = useMemo(
-    () => new Map(clients.map((c) => [c.id, c.name])),
+  const clientsById = useMemo(
+    () => new Map(clients.map((c) => [c.id, c])),
     [clients],
   );
   const workerNames = useMemo(
@@ -159,7 +161,8 @@ export default function AgendaScreen() {
     time: a.startTime,
     // Sin duración fija (fin = inicio): la tarjeta muestra solo la hora de inicio.
     endTime: hasOpenEnd(a.startTime, a.endTime) ? undefined : a.endTime,
-    clientName: clientNames.get(a.clientId) ?? 'Cliente',
+    clientName: clientsById.get(a.clientId)?.name ?? 'Cliente',
+    clientPhone: clientsById.get(a.clientId)?.phone,
     serviceName: a.serviceId ? serviceNames.get(a.serviceId) ?? '' : '',
     // El trabajador ya sabe que los turnos son suyos: no mostramos "Sin asignar" ni su propio nombre.
     workerName: isWorker
@@ -231,11 +234,11 @@ export default function AgendaScreen() {
                 (id) => {
                   const appt = appointments.find((a) => a.id === id);
                   if (!appt) return;
-                  const client = clientNames.get(appt.clientId) ?? 'Cliente';
+                  const client = clientsById.get(appt.clientId)?.name ?? 'Cliente';
                   setStatusTarget({
                     id,
                     status: appt.status,
-                    subtitle: `${client} · ${formatTimeRange(appt.startTime, appt.endTime)}`,
+                    subtitle: `${client} · ${formatTimeRange(appt.startTime, appt.endTime, formatTime)}`,
                   });
                 }
               }
@@ -275,9 +278,7 @@ export default function AgendaScreen() {
 const useStyles = createStyles((t) => ({
   container: { flex: 1 },
   dayLabel: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textPrimary,
     paddingHorizontal: t.spacing.md,
     paddingTop: t.spacing.md,

@@ -70,9 +70,7 @@ const useStyles = createStyles((t) => ({
     borderColor: t.palette.brandPrimary,
   },
   dayName: {
-    fontSize: t.typeScale.micro.fontSize,
-    lineHeight: t.typeScale.micro.lineHeight,
-    fontFamily: t.typeScale.micro.fontFamily,
+    ...t.typeScale.micro,
     color: t.palette.textMuted,
   },
   dayNameToday: {
@@ -83,9 +81,7 @@ const useStyles = createStyles((t) => ({
     color: t.palette.btnPrimaryText,
   },
   dayNumber: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textSecondary,
   },
   dayNumberSelected: {

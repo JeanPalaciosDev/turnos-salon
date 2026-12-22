@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
 import { useAuth } from '../../../src/auth/AuthProvider';
@@ -19,7 +19,7 @@ import {
   type RowAnchor,
 } from '../../../src/components/lists';
 import { AppScreen } from '../../../src/components';
-import { FabButton, NavIcon, type NavIconName } from '../../../src/components/atoms';
+import { AppText, FabButton, NavIcon, type NavIconName } from '../../../src/components/atoms';
 import { SearchInputBar } from '../../../src/components/forms';
 import { matchesSearch } from '../../../src/lib/search';
 import { observeServices } from '../../../src/services/serviceRepository';
@@ -170,7 +170,7 @@ function LegendItem({ icon, color, label }: { icon: NavIconName; color: string; 
   return (
     <View style={styles.legendItem}>
       <NavIcon name={icon} size={16} color={color} />
-      <Text style={styles.legendText}>{label}</Text>
+      <AppText variant="small" tone="secondary">{label}</AppText>
     </View>
   );
 }
@@ -187,11 +187,5 @@ const useStyles = createStyles((t) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: t.spacing.xs,
-  },
-  legendText: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
   },
 }));

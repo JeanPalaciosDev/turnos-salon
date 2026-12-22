@@ -4,8 +4,8 @@ interface ReminderInput {
   clientName: string;
   /** "YYYY-MM-DD" */
   date: string;
-  /** "HH:mm" o "HH:mm:ss" */
-  startTime: string;
+  /** Hora ya formateada para mostrar ("3:30 PM"). */
+  time: string;
   serviceNames: string[];
   businessName?: string;
 }
@@ -17,12 +17,12 @@ interface ReminderInput {
 export function appointmentReminderMessage({
   clientName,
   date,
-  startTime,
+  time,
   serviceNames,
   businessName,
 }: ReminderInput): string {
   const day = formatIsoDateLong(date);
-  const when = `el ${day.charAt(0).toLowerCase()}${day.slice(1)} a las ${startTime.slice(0, 5)}`;
+  const when = `el ${day.charAt(0).toLowerCase()}${day.slice(1)} a las ${time}`;
   const what = serviceNames.length > 0 ? ` de ${serviceNames.join(', ')}` : '';
   const where = businessName ? ` en ${businessName}` : '';
   return (

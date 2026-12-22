@@ -9,7 +9,7 @@ import {
 } from '../business/businessSettingsRepository';
 import { formatRate, parseRateInput } from '../lib/rates';
 import { createStyles, fontFamilies } from '../theme';
-import { Button, IconButton } from './atoms';
+import { AppText, Button, IconButton } from './atoms';
 import { FieldWithSuffix, FormHint } from './forms';
 import { SelectModal } from './modals';
 import { CURRENCY_OPTIONS } from './modals/currencyOptions';
@@ -108,11 +108,11 @@ export function ExchangeRatesPanel({
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.hint}>
+      <AppText variant="small" tone="secondary">
         Además de {baseLabel}, puedes aceptar hasta {MAX_EXTRA_CURRENCIES} monedas. Son las que se
         ofrecen en el precio de los servicios y en los cobros. La tasa solo sirve para mostrar
         totales aproximados en {baseLabel}: cada cobro se guarda en su moneda.
-      </Text>
+      </AppText>
 
       <Text style={styles.currency}>{base ? `${base} · moneda base` : 'Moneda base sin definir'}</Text>
 
@@ -146,7 +146,7 @@ export function ExchangeRatesPanel({
       ))}
 
       {rows.length === 0 ? (
-        <Text style={styles.hint}>Por ahora solo se acepta {baseLabel}.</Text>
+        <AppText variant="small" tone="secondary">Por ahora solo se acepta {baseLabel}.</AppText>
       ) : null}
 
       {errors.map((msg) => (
@@ -194,10 +194,4 @@ const useStyles = createStyles((t) => ({
     color: t.palette.textPrimary,
   },
   field: { flex: 1 },
-  hint: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
 }));

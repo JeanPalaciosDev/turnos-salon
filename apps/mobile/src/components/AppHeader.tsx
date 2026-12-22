@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { usePathname } from 'expo-router';
 
@@ -8,7 +8,7 @@ import { goHome, isHomePath } from '../navigation/navigate';
 import { createStyles } from '../theme';
 import { SideNav } from './SideNav';
 import { SyncIndicator } from './SyncIndicator';
-import { NavIcon } from './atoms';
+import { NavIcon, SquareButton } from './atoms';
 
 /**
  * Header real de la app (§6.1): botón de inicio a la izquierda fuera de la pantalla principal
@@ -26,29 +26,25 @@ export function AppHeader() {
     <View style={styles.bar}>
       <View style={styles.leftGroup}>
         {!isHome && (
-          <Pressable
-            style={styles.iconBtn}
+          <SquareButton
             onPress={() => goHome(profile?.role)}
             accessibilityLabel="Ir a la pantalla principal"
-            accessibilityRole="button"
             hitSlop={6}
           >
             <NavIcon name="home-outline" size={22} />
-          </Pressable>
+          </SquareButton>
         )}
       </View>
 
       <View style={styles.rightGroup}>
         <SyncIndicator />
-        <Pressable
-          style={styles.navBtn}
+        <SquareButton
           onPress={() => setNavOpen(true)}
           accessibilityLabel="Menú de navegación"
-          accessibilityRole="button"
           hitSlop={6}
         >
           <NavIcon name="menu-outline" size={24} />
-        </Pressable>
+        </SquareButton>
       </View>
 
       <SideNav visible={navOpen} onClose={() => setNavOpen(false)} />
@@ -71,26 +67,4 @@ const useStyles = createStyles((t) => ({
   leftGroup: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, minHeight: 44 },
   // El indicador de sincronización tiene su espacio fijo junto al menú: no desplaza nada.
   rightGroup: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
-  iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: t.radius.control,
-    borderWidth: 1,
-    borderColor: t.palette.borderSubtle,
-    backgroundColor: t.palette.bgSunken,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brush: { fontSize: 22 },
-  navBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: t.radius.control,
-    borderWidth: 1,
-    borderColor: t.palette.borderSubtle,
-    backgroundColor: t.palette.bgSunken,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dots: { fontSize: 16, color: t.palette.textPrimary, letterSpacing: 2 },
 }));

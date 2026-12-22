@@ -102,9 +102,7 @@ const useStyles = createStyles((t) => ({
   // 44px de alto: el área táctil mínima.
   add: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   addText: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.brandPrimary,
   },
   addTextPressed: { color: t.palette.brandPrimaryPressed },

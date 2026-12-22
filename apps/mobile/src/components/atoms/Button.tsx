@@ -93,9 +93,7 @@ const useStyles = createStyles((t) => ({
     opacity: 0.5,
   },
   label: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     fontWeight: '600' as const,
   },
   labelPrimary: {

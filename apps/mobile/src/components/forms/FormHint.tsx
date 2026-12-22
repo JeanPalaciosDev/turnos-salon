@@ -17,9 +17,7 @@ export function FormHint({ text, variant = 'default' }: FormHintProps) {
 
 const useStyles = createStyles((t) => ({
   hint: {
-    fontSize: t.typeScale.micro.fontSize,
-    lineHeight: t.typeScale.micro.lineHeight,
-    fontFamily: t.typeScale.micro.fontFamily,
+    ...t.typeScale.micro,
     color: t.palette.textSecondary,
   },
   hintError: {

@@ -13,7 +13,7 @@ import {
   RowActionMenu,
   type RowAnchor,
 } from '../../../src/components/lists';
-import { matchesSearch } from '../../../src/lib/search';
+import { matchesNameOrPhone } from '../../../src/lib/search';
 import { AppScreen } from '../../../src/components';
 import { FabButton } from '../../../src/components/atoms';
 import { SearchInputBar } from '../../../src/components/forms';
@@ -30,8 +30,8 @@ export default function ClientsListScreen() {
     [profile?.id],
     [] as ClientModel[],
   );
-  // Búsqueda sin tildes ni mayúsculas.
-  const shown = clients.filter((c) => matchesSearch(c.name, query));
+  // Por nombre (sin tildes ni mayúsculas) o por teléfono.
+  const shown = clients.filter((c) => matchesNameOrPhone(c.name, c.phone, query));
 
   return (
     <AppScreen fab={<FabButton onPress={() => router.push('/(app)/clients/new')} />}>
@@ -41,7 +41,7 @@ export default function ClientsListScreen() {
           count={clients.length}
           countLabel={clients.length === 1 ? 'cliente' : 'clientes'}
         />
-        <SearchInputBar placeholder="Buscar clientes..." value={query} onChangeText={setQuery} />
+        <SearchInputBar placeholder="Buscar por nombre o teléfono..." value={query} onChangeText={setQuery} />
         {!clientsLoaded ? null : clients.length === 0 ? (
           <ListEmptyState text="Aún no tienes clientes. Crea el primero con +." />
         ) : shown.length === 0 ? (
@@ -52,7 +52,7 @@ export default function ClientsListScreen() {
               key={c.id}
               avatar={{ name: c.name }}
               title={c.name}
-              subtitle={c.lastVisit ? `Última visita: ${c.lastVisit}` : 'Sin visitas'}
+              subtitle={`${c.phone ?? 'Sin teléfono'} · ${c.lastVisit ? `Última visita: ${c.lastVisit}` : 'Sin visitas'}`}
               onMenu={(anchor) => setMenu({ client: c, anchor })}
             />
           ))

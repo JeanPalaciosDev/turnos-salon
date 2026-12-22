@@ -1,9 +1,9 @@
-import {Pressable, Text, View} from 'react-native';
+import { Pressable, View } from 'react-native';
 import {router} from 'expo-router';
 
 import {AppScreen} from '../../src/components';
 import {BrandBlock} from '../../src/components/detail';
-import {NavIcon} from '../../src/components/atoms';
+import { AppText, NavIcon } from '../../src/components/atoms';
 import {createStyles} from '../../src/theme';
 
 /**
@@ -26,10 +26,10 @@ export default function ChooseRoleScreen() {
             accessibilityRole="button"
           >
             <NavIcon name="storefront-outline" size={36} />
-            <Text style={styles.cardTitle}>Soy dueño de un salón</Text>
-            <Text style={styles.cardSubtitle}>
+            <AppText variant="h3" align="center">Soy dueño de un salón</AppText>
+            <AppText tone="secondary" align="center">
               Crea tu salón, agrega trabajadores y gestiona la agenda.
-            </Text>
+            </AppText>
           </Pressable>
 
           <Pressable
@@ -38,10 +38,10 @@ export default function ChooseRoleScreen() {
             accessibilityRole="button"
           >
             <NavIcon name="cut-outline" size={36} />
-            <Text style={styles.cardTitle}>Soy profesional</Text>
-            <Text style={styles.cardSubtitle}>
+            <AppText variant="h3" align="center">Soy profesional</AppText>
+            <AppText tone="secondary" align="center">
               Ingresa el código que te dio el dueño del salón para vincularte.
-            </Text>
+            </AppText>
           </Pressable>
         </View>
       </View>
@@ -76,24 +76,5 @@ const useStyles = createStyles((t) => ({
   cardPressed: {
     backgroundColor: t.palette.bgSunken,
     borderColor: t.palette.borderStrong,
-  },
-  cardIcon: {
-    fontSize: 36,
-    lineHeight: 44,
-    textAlign: 'center',
-  },
-  cardTitle: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.textPrimary,
-    textAlign: 'center',
-  },
-  cardSubtitle: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textSecondary,
-    textAlign: 'center',
   },
 }));

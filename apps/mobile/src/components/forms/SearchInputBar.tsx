@@ -48,9 +48,7 @@ const useStyles = createStyles((t) => ({
   },
   input: {
     flex: 1,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textPrimary,
   },
   placeholder: {

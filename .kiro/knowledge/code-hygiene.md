@@ -2,7 +2,7 @@
 area: Proceso y plataforma
 tipo: Canónico
 resumen: "Lint del proyecto (npm run verify), errores de las inspecciones del IDE, piezas compartidas contra duplicados y qué avisos son falsos positivos."
-actualizado: 2026-12-16
+actualizado: 2026-12-22
 ---
 
 # Higiene de código: inspecciones del IDE
@@ -161,6 +161,13 @@ Antes de copiar una pantalla parecida, revisa si ya existe la pieza:
 
 | Necesitas | Usa |
 |---|---|
+| Texto con la tipografía y el color del tema | `AppText` (`variant`, `tone`, `align`); si el estilo lleva algo más, `...t.typeScale.x` en `createStyles`, nunca `fontSize`/`lineHeight`/`fontFamily` por separado |
+| Tarjeta (superficie, esquinas y sombra) | `Card` |
+| Botón cuadrado de un ícono (volver, menú, flechas, recargar) | `SquareButton` (`filled` o `plain`) |
+| Flecha › de fila o campo tocable | `Chevron` |
+| Línea separadora | `Divider` (`spaced` dentro de menús, `label` para "o") |
+| Fila de listado a todo el ancho | `ListRow` (con `onPress` es un botón); con avatar y menú ⋯, `ListItem` |
+| Aclaración bajo una tarjeta o listado | `ListNote`; bajo un campo, `FormHint` |
 | Formulario de alta o edición (encabezado, cuerpo con scroll, errores, Cancelar y Guardar) | `FormScreen` + `useFormSubmit` (`src/lib/useFormSubmit.ts`) |
 | Nombre y teléfono de una persona | `ContactFields`, `PhoneField` (`components/forms`); clientes: `ClientFormFields` |
 | Campos de servicio o de turno | `ServiceFormFields` + `useServiceFormState`; `AppointmentDraftFields` |

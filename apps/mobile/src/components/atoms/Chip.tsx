@@ -45,9 +45,7 @@ const useStyles = createStyles((t) => ({
     borderColor: t.palette.brandPrimary,
   },
   label: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
+    ...t.typeScale.small,
   },
   labelUnselected: {
     color: t.palette.textSecondary,

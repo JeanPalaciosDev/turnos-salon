@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { AppText, SquareButton } from '../atoms';
 
 interface PeriodStepperProps {
   /** Lo que se muestra entre las flechas: "Diciembre 2026" o "2026". */
@@ -25,25 +26,27 @@ export function PeriodStepper({
   const styles = useStyles();
   return (
     <View style={styles.header}>
-      <Pressable
+      <SquareButton
+        variant="plain"
+        size={36}
         onPress={onPrev}
-        style={({ pressed }) => [styles.navBtn, pressed && styles.navBtnPressed]}
         accessibilityLabel={prevLabel}
         hitSlop={8}
       >
-        <Text style={styles.navArrow}>‹</Text>
-      </Pressable>
-      <Text style={styles.title}>{label}</Text>
-      <Pressable
-        onPress={nextDisabled ? undefined : onNext}
+        <AppText variant="h2" tone="secondary">‹</AppText>
+      </SquareButton>
+      <AppText variant="h3">{label}</AppText>
+      <SquareButton
+        variant="plain"
+        size={36}
+        onPress={onNext}
         disabled={nextDisabled}
-        style={({ pressed }) => [styles.navBtn, pressed && styles.navBtnPressed, nextDisabled && styles.disabled]}
+        dimmed={nextDisabled}
         accessibilityLabel={nextLabel}
-        accessibilityState={{ disabled: nextDisabled }}
         hitSlop={8}
       >
-        <Text style={styles.navArrow}>›</Text>
-      </Pressable>
+        <AppText variant="h2" tone="secondary">›</AppText>
+      </SquareButton>
     </View>
   );
 }
@@ -55,28 +58,5 @@ const useStyles = createStyles((t) => ({
     justifyContent: 'space-between',
     paddingHorizontal: t.spacing.sm,
     marginBottom: t.spacing.xs,
-  },
-  navBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: t.radius.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navBtnPressed: {
-    backgroundColor: t.palette.bgSunken,
-  },
-  disabled: { opacity: 0.3 },
-  navArrow: {
-    fontSize: t.typeScale.h2.fontSize,
-    lineHeight: t.typeScale.h2.lineHeight,
-    fontFamily: t.typeScale.h2.fontFamily,
-    color: t.palette.textSecondary,
-  },
-  title: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.textPrimary,
   },
 }));

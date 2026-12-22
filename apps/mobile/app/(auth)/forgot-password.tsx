@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 
 import {
@@ -10,7 +10,7 @@ import {
   verifyPasswordResetCode,
 } from '../../src/auth/passwordRecovery';
 import { AppScreen } from '../../src/components';
-import { Button, LinkText } from '../../src/components/atoms';
+import { AppText, Button, LinkText } from '../../src/components/atoms';
 import {
   CodeInput,
   FormGroup,
@@ -104,10 +104,10 @@ export default function ForgotPasswordScreen() {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {step === 'email' ? (
           <>
-            <Text style={styles.intro}>
+            <AppText tone="secondary">
               Escribe el correo de tu cuenta y te enviaremos un código para crear una contraseña
               nueva.
-            </Text>
+            </AppText>
 
             <FormGroup>
               <FormLabel label="Email" />
@@ -134,11 +134,11 @@ export default function ForgotPasswordScreen() {
           </>
         ) : (
           <>
-            <Text style={styles.intro}>
+            <AppText tone="secondary">
               {codeSent
                 ? `Si ${email.trim().toLowerCase()} tiene una cuenta, te llegará un código. Revisa también la carpeta de spam.`
                 : `Escribe el código que te dio soporte para ${email.trim().toLowerCase()} y tu contraseña nueva.`}
-            </Text>
+            </AppText>
 
             {codeVerified ? null : (
               <FormGroup>
@@ -208,12 +208,6 @@ const useStyles = createStyles((t) => ({
     gap: t.spacing.lg,
     paddingHorizontal: t.spacing.xl,
     paddingVertical: t.spacing.xl,
-  },
-  intro: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textSecondary,
   },
   links: {
     alignItems: 'center',

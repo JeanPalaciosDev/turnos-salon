@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { useHourFormat } from '../../lib/hourFormat';
 import { createStyles, useTheme } from '../../theme';
-import { Chip } from '../atoms';
+import { AppText, Chip } from '../atoms';
 import { ConfirmCancelRow } from './ConfirmCancelRow';
 
 interface ClockProps {
@@ -18,7 +19,9 @@ type AmPm = 'AM' | 'PM';
 const CLOCK_SIZE = 240;
 const CLOCK_RADIUS = CLOCK_SIZE / 2; // 120
 const NUMBER_RADIUS = 95; // radio al centro de cada número
+const INNER_NUMBER_RADIUS = 62; // anillo interior del reloj de 24 horas
 const NUMBER_BOX = 36;
+const INNER_NUMBER_BOX = 30; // más chico: en el anillo interior hay menos espacio
 
 /** Genera los 12 posiciones para hora (1-12) o minuto (0,5,10,...55). */
 function getClockNumbers(step: Step): string[] {
@@ -29,12 +32,22 @@ function getClockNumbers(step: Step): string[] {
 }
 
 /** Calcula top/left para el centro de cada número (position absolute). */
-function numberPosition(index: number): { top: number; left: number } {
+function numberPosition(index: number, radius: number, box: number): { top: number; left: number } {
   // El ángulo 0° apunta arriba (12 en punto); giramos en sentido horario.
   const angle = (index * 30 - 90) * (Math.PI / 180);
-  const cx = CLOCK_RADIUS + NUMBER_RADIUS * Math.cos(angle) - NUMBER_BOX / 2;
-  const cy = CLOCK_RADIUS + NUMBER_RADIUS * Math.sin(angle) - NUMBER_BOX / 2;
+  const cx = CLOCK_RADIUS + radius * Math.cos(angle) - box / 2;
+  const cy = CLOCK_RADIUS + radius * Math.sin(angle) - box / 2;
   return { left: cx, top: cy };
+}
+
+/** Hora 0–23 de una posición del reloj (0 = arriba) en la mitad AM o PM. */
+function toHour24(index: number, amPm: AmPm): number {
+  return index + (amPm === 'PM' ? 12 : 0);
+}
+
+/** Mitad AM/PM de cada anillo en 24 horas: afuera 1–12, adentro 13–23 y 00. */
+function ringHalf(index: number, inner: boolean): AmPm {
+  return (index === 0) === inner ? 'AM' : 'PM';
 }
 
 /** Ángulo (grados) de la manecilla para el índice dado (0 = arriba, CW). */
@@ -44,6 +57,7 @@ function handAngle(index: number): number {
 
 /**
  * Reloj analógico de dos pasos. Paso 1: elegir hora (1-12 + AM/PM).
+ * Con formato de 24 horas no hay AM/PM: dos anillos, 1–12 afuera y 13–00 adentro.
  * Paso 2: elegir minutos (00, 05, 10, ..., 55). Al confirmar devuelve
  * la hora en formato 24h.
  */
@@ -67,6 +81,7 @@ export function Clock({ hour, minute, onConfirm, onCancel }: ClockProps) {
 
   const styles = useStyles();
   const { tabularNums } = useTheme();
+  const is24h = useHourFormat() === '24h';
 
   const numbers = getClockNumbers(step);
 
@@ -75,22 +90,37 @@ export function Clock({ hour, minute, onConfirm, onCancel }: ClockProps) {
   /** Número visible en el readout para los minutos. */
   const displayMinute = selectedMinuteIndex * 5;
 
-  const readoutHH = String(displayHour).padStart(2, '0');
+  const hour24 = toHour24(selectedHourIndex, amPm);
+  const readoutHH = String(is24h ? hour24 : displayHour).padStart(2, '0');
   const readoutMM = String(displayMinute).padStart(2, '0');
 
   const activeIndex = step === 'hour' ? selectedHourIndex : selectedMinuteIndex;
   const handDeg = handAngle(activeIndex);
   // Longitud de la manecilla: del centro al borde del número
-  const handLength = NUMBER_RADIUS;
+  const showRings = is24h && step === 'hour';
+  const innerActive = showRings && amPm === ringHalf(selectedHourIndex, true);
+  const handLength = innerActive ? INNER_NUMBER_RADIUS : NUMBER_RADIUS;
+
+  /** Números de la cara: un anillo, o dos al elegir la hora en 24 horas. */
+  const marks = numbers.map((num, index) => ({
+    index,
+    label: step === 'minute' ? num.padStart(2, '0') : num,
+    radius: NUMBER_RADIUS,
+    box: NUMBER_BOX,
+    half: showRings ? ringHalf(index, false) : undefined,
+  }));
+  if (showRings) {
+    marks.push(
+      ...numbers.map((_, index) => {
+        const half = ringHalf(index, true);
+        const label = String(toHour24(index, half)).padStart(2, '0');
+        return { index, label, radius: INNER_NUMBER_RADIUS, box: INNER_NUMBER_BOX, half };
+      }),
+    );
+  }
 
   const handleConfirm = () => {
-    let h = displayHour;
-    if (amPm === 'AM') {
-      h = h === 12 ? 0 : h;
-    } else {
-      h = h === 12 ? 12 : h + 12;
-    }
-    onConfirm(h, displayMinute);
+    onConfirm(hour24, displayMinute);
   };
 
   return (
@@ -102,20 +132,24 @@ export function Clock({ hour, minute, onConfirm, onCancel }: ClockProps) {
             {readoutHH}
           </Text>
         </Pressable>
-        <Text style={styles.readoutColon}>:</Text>
+        <AppText variant="figureLarge" tone="muted">:</AppText>
         <Pressable onPress={() => setStep('minute')}>
           <Text style={[styles.readoutSegment, tabularNums, step === 'minute' && styles.readoutActive]}>
             {readoutMM}
           </Text>
         </Pressable>
-        <Text style={[styles.readoutSegment, styles.readoutAmPm]}>{amPm}</Text>
+        {is24h ? null : (
+          <Text style={[styles.readoutSegment, styles.readoutAmPm]}>{amPm}</Text>
+        )}
       </View>
 
       {/* Toggle AM/PM */}
-      <View style={styles.amPmRow}>
-        <Chip label="AM" selected={amPm === 'AM'} onPress={() => setAmPm('AM')} />
-        <Chip label="PM" selected={amPm === 'PM'} onPress={() => setAmPm('PM')} />
-      </View>
+      {is24h ? null : (
+        <View style={styles.amPmRow}>
+          <Chip label="AM" selected={amPm === 'AM'} onPress={() => setAmPm('AM')} />
+          <Chip label="PM" selected={amPm === 'PM'} onPress={() => setAmPm('PM')} />
+        </View>
+      )}
 
       {/* Cara analógica */}
       <View style={styles.clockFace}>
@@ -125,6 +159,8 @@ export function Clock({ hour, minute, onConfirm, onCancel }: ClockProps) {
             styles.hand,
             {
               height: handLength,
+              top: CLOCK_RADIUS - handLength,
+              transformOrigin: `1px ${handLength}px`,
               transform: [{ rotate: `${handDeg + 90}deg` }],
             },
           ]}
@@ -133,27 +169,28 @@ export function Clock({ hour, minute, onConfirm, onCancel }: ClockProps) {
         <View style={styles.centerDot} />
 
         {/* Números */}
-        {numbers.map((num, index) => {
-          const pos = numberPosition(index);
-          const isSelected = index === activeIndex;
+        {marks.map(({ index, label, radius, box, half }) => {
+          const pos = numberPosition(index, radius, box);
+          const isSelected = index === activeIndex && (half === undefined || half === amPm);
           return (
             <Pressable
-              key={num}
+              key={label}
               style={[
                 styles.numberBtn,
-                { top: pos.top, left: pos.left },
+                { top: pos.top, left: pos.left, width: box, height: box, borderRadius: box / 2 },
                 isSelected && styles.numberBtnSelected,
               ]}
               onPress={() => {
                 if (step === 'hour') {
                   setSelectedHourIndex(index);
+                  if (half) setAmPm(half);
                   // Auto-avanzar al paso de minutos al elegir hora
                   setStep('minute');
                 } else {
                   setSelectedMinuteIndex(index);
                 }
               }}
-              accessibilityLabel={num}
+              accessibilityLabel={label}
             >
               <Text
                 style={[
@@ -161,7 +198,7 @@ export function Clock({ hour, minute, onConfirm, onCancel }: ClockProps) {
                   isSelected && styles.numberTextSelected,
                 ]}
               >
-                {step === 'minute' ? num.padStart(2, '0') : num}
+                {label}
               </Text>
             </Pressable>
           );
@@ -186,19 +223,11 @@ const useStyles = createStyles((t) => ({
     gap: t.spacing.xs,
   },
   readoutSegment: {
-    fontSize: t.typeScale.figureLarge.fontSize,
-    lineHeight: t.typeScale.figureLarge.lineHeight,
-    fontFamily: t.typeScale.figureLarge.fontFamily,
+    ...t.typeScale.figureLarge,
     color: t.palette.textMuted,
   },
   readoutActive: {
     color: t.palette.brandPrimary,
-  },
-  readoutColon: {
-    fontSize: t.typeScale.figureLarge.fontSize,
-    lineHeight: t.typeScale.figureLarge.lineHeight,
-    fontFamily: t.typeScale.figureLarge.fontFamily,
-    color: t.palette.textMuted,
   },
   readoutAmPm: {
     fontSize: t.typeScale.h3.fontSize,
@@ -229,9 +258,7 @@ const useStyles = createStyles((t) => ({
     position: 'absolute',
     width: 2,
     backgroundColor: t.palette.brandPrimary,
-    top: CLOCK_RADIUS - NUMBER_RADIUS,
     left: CLOCK_RADIUS - 1,
-    transformOrigin: `1px ${NUMBER_RADIUS}px`,
     borderRadius: 1,
   },
 
@@ -249,9 +276,6 @@ const useStyles = createStyles((t) => ({
   // Números en la cara
   numberBtn: {
     position: 'absolute',
-    width: NUMBER_BOX,
-    height: NUMBER_BOX,
-    borderRadius: NUMBER_BOX / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -259,9 +283,7 @@ const useStyles = createStyles((t) => ({
     backgroundColor: t.palette.brandPrimary,
   },
   numberText: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
+    ...t.typeScale.small,
     color: t.palette.textPrimary,
   },
   numberTextSelected: {

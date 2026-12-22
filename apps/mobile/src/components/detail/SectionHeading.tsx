@@ -5,13 +5,15 @@ import { createStyles } from '../../theme';
 interface SectionHeadingProps {
   title: string;
   action?: { label: string; onPress: () => void };
+  /** Dentro de un contenedor que ya tiene margen lateral: no agrega el propio. */
+  flush?: boolean;
 }
 
-export function SectionHeading({ title, action }: SectionHeadingProps) {
+export function SectionHeading({ title, action, flush = false }: SectionHeadingProps) {
   const styles = useStyles();
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, flush && styles.flush]}>
       <Text style={styles.title}>{title}</Text>
       {action && (
         <Pressable onPress={action.onPress} hitSlop={8}>
@@ -33,17 +35,14 @@ const useStyles = createStyles((t) => ({
     paddingHorizontal: t.spacing.xl,
     paddingVertical: t.spacing.md,
   },
+  flush: { paddingHorizontal: 0 },
   title: {
     flex: 1,
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textPrimary,
   },
   action: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
+    ...t.typeScale.small,
     color: t.palette.brandPrimary,
   },
   actionPressed: {

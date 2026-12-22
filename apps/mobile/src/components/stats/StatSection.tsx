@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-import { createStyles, themedShadow, useTheme } from '../../theme';
+import { createStyles, useTheme } from '../../theme';
 import { fitText } from '../../lib/fitText';
-import { NavIcon, type NavIconName } from '../atoms';
+import { AppText, Card, NavIcon, type NavIconName } from '../atoms';
 
 interface StatSectionHeaderProps {
   title: string;
@@ -38,13 +38,12 @@ interface StatSectionProps extends StatSectionHeaderProps {
  */
 export function StatSection({ title, icon, children, note }: StatSectionProps) {
   const styles = useStyles();
-  const shadow = themedShadow(useTheme(), 'card');
   return (
-    <View style={[styles.card, shadow]}>
+    <Card style={styles.card}>
       <StatSectionHeader title={title} icon={icon} />
       {children}
-      {note ? <Text style={styles.note}>{note}</Text> : null}
-    </View>
+      {note ? <AppText variant="small" tone="secondary" style={styles.note}>{note}</AppText> : null}
+    </Card>
   );
 }
 
@@ -54,8 +53,6 @@ const useStyles = createStyles((t) => ({
     marginTop: t.spacing.lg,
     paddingHorizontal: t.spacing.lg,
     paddingVertical: t.spacing.md,
-    borderRadius: t.radius.card,
-    backgroundColor: t.palette.bgSurface,
   },
   header: {
     flexDirection: 'row',
@@ -73,16 +70,10 @@ const useStyles = createStyles((t) => ({
   },
   title: {
     flex: 1,
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textPrimary,
   },
   note: {
     paddingTop: t.spacing.sm,
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
   },
 }));

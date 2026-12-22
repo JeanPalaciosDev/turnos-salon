@@ -3,13 +3,18 @@ import { Pressable, Text, View } from 'react-native';
 import type { AppointmentStatus } from '@turnos/core';
 
 import { statusColors, statusIcon, statusLabel } from '../../appointments/status';
+import { useFormatTime } from '../../lib/hourFormat';
 import { createStyles, themedShadow, useTheme } from '../../theme';
+import { AppText } from '../atoms';
 
 interface AppointmentCardProps {
+  /** "HH:mm" (24 h); la tarjeta la muestra en el formato elegido. */
   time: string;
   /** Hora de fin; con ella la tarjeta muestra el rango (design.md §4). */
   endTime?: string;
   clientName: string;
+  /** Teléfono del cliente, para distinguir nombres repetidos. El trabajador no lo recibe. */
+  clientPhone?: string;
   serviceName: string;
   status: AppointmentStatus;
   workerName?: string;
@@ -23,6 +28,7 @@ export function AppointmentCard({
   time,
   endTime,
   clientName,
+  clientPhone,
   serviceName,
   status,
   workerName,
@@ -31,6 +37,7 @@ export function AppointmentCard({
   onStatusPress,
 }: AppointmentCardProps) {
   const styles = useStyles();
+  const formatTime = useFormatTime();
   const { palette, personColors, tabularNums } = useTheme();
   const { border, bg } = statusColors(palette, status);
   const personColor = personColors[colorIndex % 3];
@@ -40,10 +47,10 @@ export function AppointmentCard({
       <View style={[styles.statusCircle, { borderColor: border }]}>
         <Text style={styles.statusIcon}>{statusIcon(status)}</Text>
       </View>
-      <Text style={styles.statusLabel} numberOfLines={1}>
+      <AppText variant="small" align="center" numberOfLines={1}>
         {statusLabel(status)}
         {onStatusPress ? ' ▾' : ''}
-      </Text>
+      </AppText>
     </>
   );
 
@@ -57,20 +64,25 @@ export function AppointmentCard({
     >
       <View style={styles.info}>
         <Text style={[styles.time, tabularNums]} numberOfLines={1}>
-          {endTime ? `${time} – ${endTime}` : time}
+          {endTime ? `${formatTime(time)} – ${formatTime(endTime)}` : formatTime(time)}
         </Text>
-        <Text style={styles.clientName} numberOfLines={2}>
+        <AppText variant="h3" numberOfLines={2}>
           {clientName}
-        </Text>
-        <Text style={styles.serviceName} numberOfLines={1}>
+        </AppText>
+        {clientPhone ? (
+          <Text style={[styles.time, tabularNums]} numberOfLines={1}>
+            {clientPhone}
+          </Text>
+        ) : null}
+        <AppText tone="secondary" numberOfLines={1}>
           {serviceName}
-        </Text>
+        </AppText>
         {workerName ? (
           <View style={styles.workerRow}>
             <View style={[styles.personDot, { backgroundColor: personColor }]} />
-            <Text style={styles.workerName} numberOfLines={1}>
+            <AppText variant="small" tone="secondary" numberOfLines={1}>
               {workerName}
-            </Text>
+            </AppText>
           </View>
         ) : null}
       </View>
@@ -132,21 +144,7 @@ const useStyles = createStyles((t) => ({
     justifyContent: 'center',
   },
   time: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
-  clientName: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  serviceName: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.small,
     color: t.palette.textSecondary,
   },
   workerRow: {
@@ -159,12 +157,6 @@ const useStyles = createStyles((t) => ({
     width: 6,
     height: 6,
     borderRadius: 3,
-  },
-  workerName: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
   },
   // Barra vertical que separa la información del estado.
   separator: {
@@ -194,12 +186,5 @@ const useStyles = createStyles((t) => ({
     fontSize: 28,
     lineHeight: 34,
     color: t.palette.textPrimary,
-  },
-  statusLabel: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textPrimary,
-    textAlign: 'center',
   },
 }));

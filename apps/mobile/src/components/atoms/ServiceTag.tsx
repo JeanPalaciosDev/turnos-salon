@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { AppText } from './AppText';
 
 interface ServiceTagProps {
   label: string;
@@ -13,7 +14,7 @@ export function ServiceTag({ label, removable = false, onRemove }: ServiceTagPro
 
   return (
     <View style={styles.pill}>
-      <Text style={styles.label}>{label}</Text>
+      <AppText variant="small">{label}</AppText>
       {removable && (
         <Pressable onPress={onRemove} hitSlop={6} accessibilityLabel="Quitar">
           <Text style={styles.remove}>×</Text>
@@ -33,12 +34,6 @@ const useStyles = createStyles((t) => ({
     paddingHorizontal: t.spacing.md,
     paddingVertical: t.spacing.xs,
     gap: t.spacing.xs,
-  },
-  label: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textPrimary,
   },
   remove: {
     fontSize: 14,

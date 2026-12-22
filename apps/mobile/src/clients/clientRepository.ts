@@ -68,6 +68,7 @@ function assignEditableFields(client: ClientModel, draft: ClientDraft): void {
 /**
  * Observa los clientes activos del negocio actual, ordenados por nombre.
  * El aislamiento por business_id vive en la query y en el assert de pertenencia.
+ * También emite al editar los campos que muestran los listados (observe() solo avisa altas y bajas).
  */
 export function observeClients(profile: UserProfile) {
   // El worker solo lee (nombres de clientes de sus turnos; el pull ya omite phone/notes).
@@ -81,7 +82,7 @@ export function observeClients(profile: UserProfile) {
       Q.where('is_deleted', false),
       Q.sortBy('name', Q.asc)
     )
-    .observe();
+    .observeWithColumns(['name', 'phone', 'last_visit']);
 }
 
 export async function getClient(profile: UserProfile, clientId: string): Promise<ClientModel> {

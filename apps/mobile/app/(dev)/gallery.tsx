@@ -1,24 +1,27 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { createStyles, useTheme, COLOR_FAMILIES } from '../../src/theme';
+import { createStyles } from '../../src/theme';
+import { ThemePanel } from '../../src/components';
 import {
+  AppText,
   Avatar,
   BackArrow,
   Button,
   Chip,
-  ColorSwatch,
+  Card,
+  Chevron,
   Divider,
   FabButton,
   IconButton,
   LinkText,
-  ServiceCountPill,
+  NavIcon,
   ServiceTag,
+  SquareButton,
   StatusChip,
   ToggleSwitch,
 } from '../../src/components/atoms';
 import {
-  CurrencySelect,
   DurationField,
   FieldWithSuffix,
   FormGroup,
@@ -32,9 +35,9 @@ import {
 import {
   FilterBar,
   ListItem,
+  ListNote,
+  ListRow,
   ListScreenHeader,
-  QuickGrid,
-  QuickList,
   StatCard,
 } from '../../src/components/lists';
 import {
@@ -61,6 +64,13 @@ import {
   SectionHeading,
 } from '../../src/components/detail';
 
+const BUTTONS = [
+  { variant: 'primary', label: 'Primario' },
+  { variant: 'secondary', label: 'Secundario' },
+  { variant: 'danger', label: 'Peligro' },
+  { variant: 'danger-ghost', label: 'Peligro sin fondo' },
+] as const;
+
 /**
  * Fase 6 — Galería interna de componentes (/(dev)/gallery).
  * Todos los componentes y sus variantes en una sola pantalla, con controles de
@@ -68,7 +78,6 @@ import {
  * (Fase 5.3) sin recorrer las 27 rutas.
  */
 export default function GalleryScreen() {
-  const { mode, color, toggleMode, setColor } = useTheme();
   const styles = useStyles();
 
   // Estado local de demo para los componentes controlados.
@@ -87,32 +96,23 @@ export default function GalleryScreen() {
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       {/* Controles de tema */}
       <View style={styles.themeBar}>
-        <Text style={styles.title}>Galería de componentes</Text>
-        <View style={styles.themeControls}>
-          <Chip label={mode === 'light' ? 'Claro' : 'Oscuro'} selected onPress={toggleMode} />
-          <View style={styles.swatchRow}>
-            {COLOR_FAMILIES.map((f) => (
-              <ColorSwatch
-                key={f.key}
-                color={f.swatch}
-                active={f.key === color}
-                onPress={() => setColor(f.key)}
-              />
-            ))}
-          </View>
-        </View>
+        <AppText variant="display">Galería de componentes</AppText>
+        <ThemePanel />
       </View>
 
       {/* Átomos */}
       <Section title="Átomos · Botones">
-        <Button variant="primary" label="Primario" onPress={() => {}} />
-        <Button variant="secondary" label="Secundario" onPress={() => {}} />
-        <Button variant="danger-ghost" label="Peligro" onPress={() => {}} />
+        {BUTTONS.map((button) => (
+          <Button key={button.variant} {...button} onPress={() => {}} />
+        ))}
         <Button variant="primary" label="Deshabilitado" onPress={() => {}} disabled />
         <Row>
           <IconButton icon="✎" onPress={() => {}} />
           <IconButton icon="🗑" variant="danger" onPress={() => {}} />
           <BackArrow onPress={() => {}} />
+          <SquareButton variant="plain" accessibilityLabel="Recargar" onPress={() => {}}>
+            <NavIcon name="reload" size={20} />
+          </SquareButton>
         </Row>
       </Section>
 
@@ -136,7 +136,6 @@ export default function GalleryScreen() {
           <ToggleSwitch value={toggle} onValueChange={setToggle} />
           <Avatar name="Sol Medina" colorIndex={0} />
           <Avatar name="Nico Alba" colorIndex={1} />
-          <ServiceCountPill count={3} />
         </Row>
         <Row wrap>
           <ServiceTag label="Corte + Color" />
@@ -159,9 +158,6 @@ export default function GalleryScreen() {
         <FormLabel label="Duración" />
         <DurationField hours={hours} minutes={minutes} onHoursChange={setHours} onMinutesChange={setMinutes} />
         <FieldWithSuffix value={text} onChangeText={setText} suffix="USD" placeholder="0,00" />
-        <Row>
-          <CurrencySelect value="USD" onPress={() => {}} />
-        </Row>
         <FormSelect value="" placeholder="Selector vacío" onPress={() => {}} />
         <FormSelect value="Sol Medina" onPress={() => {}} avatar={{ name: 'Sol Medina', colorIndex: 0 }} />
         <SearchInputBar placeholder="Buscar..." />
@@ -179,6 +175,11 @@ export default function GalleryScreen() {
           onMenu={() => {}}
         />
         <ListItem title="Manicura" subtitle="40 min · $18,00 USD" onMenu={() => {}} />
+        <ListRow onPress={() => {}}>
+          <AppText style={styles.flex1}>Fila tocable</AppText>
+          <Chevron />
+        </ListRow>
+        <ListNote>Aclaración debajo de un listado.</ListNote>
       </Section>
 
       <Section title="Listas · Home">
@@ -190,18 +191,9 @@ export default function GalleryScreen() {
             <StatCard label="Próximo" value="14:30" />
           </View>
         </Row>
-        <QuickGrid
-          items={[
-            { label: 'Agenda', icon: '📅', onPress: () => {} },
-            { label: 'Servicios', icon: '✂️', onPress: () => {} },
-          ]}
-        />
-        <QuickList
-          items={[
-            { label: 'Trabajadores', icon: '💇', onPress: () => {} },
-            { label: 'Clientes', icon: '🧑', onPress: () => {} },
-          ]}
-        />
+        <Card style={styles.card}>
+          <AppText>Tarjeta</AppText>
+        </Card>
       </Section>
 
       {/* Agenda */}
@@ -326,22 +318,13 @@ const useStyles = createStyles((t) => ({
     borderBottomWidth: 1,
     borderBottomColor: t.palette.borderSubtle,
   },
-  title: {
-    fontSize: t.typeScale.display.fontSize,
-    lineHeight: t.typeScale.display.lineHeight,
-    fontFamily: t.typeScale.display.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  themeControls: { gap: t.spacing.sm },
-  swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
+  card: { padding: t.spacing.lg },
   section: {
     marginTop: t.spacing.xl,
     gap: t.spacing.sm,
   },
   sectionTitle: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
+    ...t.typeScale.small,
     color: t.palette.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1,

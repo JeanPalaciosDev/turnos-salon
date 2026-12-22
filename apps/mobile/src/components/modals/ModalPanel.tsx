@@ -9,6 +9,11 @@ interface ModalPanelProps {
   children: ReactNode;
   /** bottom: hoja desde abajo (por defecto). center: popover centrado en la pantalla. */
   placement?: 'bottom' | 'center';
+  /**
+   * El panel ES la ruta (presentation: 'transparentModal'): se dibuja sin <Modal>. Obligatorio si
+   * desde el panel se navega a otra pantalla (ver PickerScreen).
+   */
+  inRoute?: boolean;
 }
 
 /**
@@ -16,9 +21,15 @@ interface ModalPanelProps {
  * placement="center", un popover centrado. En nativo se monta en un <Modal> de
  * react-native para cubrir toda la pantalla sin depender del contenedor padre; en
  * web usa Views normales porque un <Modal> anidado en una ruta modal rompe el
- * foco/aria-hidden.
+ * foco/aria-hidden. Con `inRoute` también usa Views en nativo.
  */
-export function ModalPanel({ visible, onClose, children, placement = 'bottom' }: ModalPanelProps) {
+export function ModalPanel({
+  visible,
+  onClose,
+  children,
+  placement = 'bottom',
+  inRoute = false,
+}: ModalPanelProps) {
   const styles = useStyles();
 
   if (!visible) return null;
@@ -36,7 +47,7 @@ export function ModalPanel({ visible, onClose, children, placement = 'bottom' }:
     </Pressable>
   );
 
-  if (Platform.OS === 'web') return sheet;
+  if (inRoute || Platform.OS === 'web') return sheet;
 
   return (
     <Modal

@@ -56,9 +56,7 @@ const useStyles = createStyles((t) => ({
   // Ese color sobre su propio fondo tenue caía a 2,44:1.
   label: {
     flex: 1,
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textPrimary,
   },
 }));

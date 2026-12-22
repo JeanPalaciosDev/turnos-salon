@@ -18,7 +18,7 @@ import type { ServiceModel, WorkerServiceCommissionModel } from '../../../../src
 import { useObservable } from '../../../../src/lib/useObservable';
 import { formatMoney } from '../../../../src/lib/money';
 import { AppScreen } from '../../../../src/components';
-import { Button, Chip } from '../../../../src/components/atoms';
+import { AppText, Button, Chevron, Chip } from '../../../../src/components/atoms';
 import {
   FieldWithSuffix,
   FormGroup,
@@ -178,11 +178,11 @@ export default function WorkerCommissionScreen() {
             suffix={defaultType === 'percentage' ? '%' : (baseCurrency ?? '')}
             placeholder="0"
           />
-          <Text style={styles.hint}>
+          <AppText variant="small" tone="secondary">
             {defaultType === 'percentage'
               ? 'Porcentaje de lo recaudado en cada turno.'
               : 'Monto fijo por cada servicio que preste, sin importar lo recaudado.'}
-          </Text>
+          </AppText>
           <Button
             variant="primary"
             label={busy ? 'Guardando…' : 'Guardar comisión por defecto'}
@@ -191,7 +191,7 @@ export default function WorkerCommissionScreen() {
           />
         </FormGroup>
 
-        <SectionHeading title="Por servicio" />
+        <SectionHeading title="Por servicio" flush />
         <Text style={styles.sectionHint}>
           Toca un servicio para que cobre una comisión distinta a la de por defecto.
         </Text>
@@ -217,13 +217,13 @@ export default function WorkerCommissionScreen() {
                   accessibilityRole="button"
                 >
                   <View style={styles.serviceInfo}>
-                    <Text style={styles.serviceName}>{service.name}</Text>
-                    <Text style={styles.serviceMeta}>
+                    <AppText variant="h3">{service.name}</AppText>
+                    <AppText variant="small" tone="secondary">
                       {ruleLabel(effectiveType, effectiveValue, effectiveCurrency)}
                       {override ? '  ·  excepción' : '  ·  por defecto'}
-                    </Text>
+                    </AppText>
                   </View>
-                  <Text style={styles.chevron}>{isOpen ? '⌃' : '›'}</Text>
+                  <Chevron open={isOpen} />
                 </Pressable>
 
                 {isOpen ? (
@@ -278,23 +278,13 @@ export default function WorkerCommissionScreen() {
 const useStyles = createStyles((t) => ({
   body: { padding: t.spacing.xl, paddingBottom: t.spacing.xxl, gap: t.spacing.sm },
   typeRow: { flexDirection: 'row', gap: t.spacing.sm },
-  hint: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
   sectionHint: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
+    ...t.typeScale.small,
     color: t.palette.textSecondary,
     paddingBottom: t.spacing.sm,
   },
   empty: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textMuted,
     paddingVertical: t.spacing.lg,
   },
@@ -313,19 +303,6 @@ const useStyles = createStyles((t) => ({
   },
   serviceRowPressed: { backgroundColor: t.palette.bgSunken },
   serviceInfo: { flex: 1, gap: t.spacing.xs },
-  serviceName: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  serviceMeta: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
-  chevron: { fontSize: 18, lineHeight: 22, color: t.palette.textMuted },
   editor: {
     gap: t.spacing.sm,
     padding: t.spacing.md,

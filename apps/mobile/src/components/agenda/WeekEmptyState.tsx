@@ -1,7 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { createStyles, useTheme } from '../../theme';
-import { NavIcon } from '../atoms';
+import { AppText, NavIcon } from '../atoms';
 
 export function WeekEmptyState() {
   const styles = useStyles();
@@ -10,7 +10,7 @@ export function WeekEmptyState() {
   return (
     <View style={styles.container}>
       <NavIcon name="calendar-outline" size={32} color={palette.textMuted} />
-      <Text style={styles.message}>No hay turnos agendados para este día</Text>
+      <AppText tone="muted" align="center">No hay turnos agendados para este día</AppText>
     </View>
   );
 }
@@ -22,12 +22,5 @@ const useStyles = createStyles((t) => ({
     justifyContent: 'center',
     padding: t.spacing.xl,
     gap: t.spacing.lg,
-  },
-  message: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textMuted,
-    textAlign: 'center',
   },
 }));

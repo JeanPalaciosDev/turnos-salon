@@ -1,6 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { fitText } from '../../lib/fitText';
 import { createStyles, themedShadow, useTheme } from '../../theme';
+import { AppText } from '../atoms';
 
 interface StatCardProps {
   label: string;
@@ -19,16 +21,16 @@ export function StatCard({ label, value, onPress }: StatCardProps) {
         onPress={onPress}
         style={({ pressed }) => [styles.card, shadow, pressed && styles.cardPressed]}
       >
-        <Text style={styles.value}>{value}</Text>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={styles.value} {...fitText(String(value))}>{value}</Text>
+        <AppText variant="small" tone="secondary">{label}</AppText>
       </Pressable>
     );
   }
 
   return (
     <View style={[styles.card, shadow]}>
-      <Text style={styles.value}>{value}</Text>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value} {...fitText(String(value))}>{value}</Text>
+      <AppText variant="small" tone="secondary">{label}</AppText>
     </View>
   );
 }
@@ -44,16 +46,8 @@ const useStyles = createStyles((t) => ({
     backgroundColor: t.palette.bgSunken,
   },
   value: {
-    fontSize: t.typeScale.figure.fontSize,
-    lineHeight: t.typeScale.figure.lineHeight,
-    fontFamily: t.typeScale.figure.fontFamily,
+    ...t.typeScale.figure,
     ...t.tabularNums,
     color: t.palette.textPrimary,
-  },
-  label: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
   },
 }));

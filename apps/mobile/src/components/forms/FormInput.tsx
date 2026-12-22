@@ -55,9 +55,7 @@ const useStyles = createStyles((t) => ({
     borderRadius: t.radius.control,
     height: 44,
     paddingHorizontal: t.spacing.md,
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textPrimary,
   },
   inputMultiline: {

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { AppScreen } from '../../src/components';
-import { Button, LinkText } from '../../src/components/atoms';
+import { Button, LinkText, Divider } from '../../src/components/atoms';
 import { FormGroup, FormHint, FormInput, FormLabel } from '../../src/components/forms';
 import { BrandBlock } from '../../src/components/detail';
 import { createStyles } from '../../src/theme';
@@ -73,11 +73,7 @@ export default function LoginScreen() {
             />
           </View>
 
-          <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>o</Text>
-            <View style={styles.dividerLine} />
-          </View>
+          <Divider label="o" spaced />
 
           <View style={styles.linkRow}>
             <LinkText
@@ -100,21 +96,4 @@ const useStyles = createStyles((t) => ({
   },
   form: { gap: t.spacing.lg },
   linkRow: { alignItems: 'center' },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.spacing.sm,
-    marginVertical: t.spacing.xs,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: t.palette.borderSubtle,
-  },
-  dividerText: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textMuted,
-  },
 }));

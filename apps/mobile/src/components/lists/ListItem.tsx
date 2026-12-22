@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Avatar, NavIcon, type NavIconName } from '../atoms';
+import { AppText, Avatar, NavIcon, type NavIconName } from '../atoms';
 import { createStyles, useTheme } from '../../theme';
 import type { RowAnchor } from './RowActionMenu';
 
@@ -52,9 +52,9 @@ export function ListItem({ avatar, title, subtitle, onMenu, inactive = false, ba
           ) : null}
         </View>
         {subtitleText ? (
-          <Text style={styles.subtitle} numberOfLines={1}>
+          <AppText variant="small" tone="secondary" numberOfLines={1}>
             {subtitleText}
-          </Text>
+          </AppText>
         ) : null}
       </View>
       {onMenu ? (
@@ -90,9 +90,7 @@ const useStyles = createStyles((t) => ({
     gap: 2,
   },
   title: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textPrimary,
   },
   titleInactive: {
@@ -108,12 +106,6 @@ const useStyles = createStyles((t) => ({
   },
   dimmed: {
     opacity: 0.5,
-  },
-  subtitle: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
   },
   menuButton: {
     width: 48,

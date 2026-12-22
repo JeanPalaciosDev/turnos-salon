@@ -384,3 +384,30 @@
   - Fases 1–5 de `docs/plan-correcciones-diseno.md` hechas (iconos Ionicons, márgenes, áreas de
     toque, avatares, contadores, estados de carga/vacío/error con `SyncNotice`).
   - _Pendiente: los 10 hallazgos de la "Revisión final crítica" del mismo documento._
+
+## Correcciones de uso real (2026-12-22)
+
+- [x] 26. Creación rápida desde el turno, teléfonos y formato de hora
+  - Navegación: los selectores de cliente, trabajador y servicios (`PickerScreen`) ya no usan el
+    `<Modal>` nativo dentro de su ruta. Era la causa de que "Crear nuevo…" se tapara al importar
+    un contacto y de que la pantalla dejara de responder al volver.
+  - Clientes: la búsqueda del listado incluye el teléfono; el número se ve en el listado y en las
+    tarjetas de la agenda (solo dueño), y se actualiza al editar.
+  - Hora: 12 horas (AM/PM, por defecto) o 24 horas, a elección en Ajustes → Apariencia. Decisión de
+    Jean (2026-12-22): configurable. Se guarda por dispositivo (`src/lib/hourFormat.ts`), también
+    para el trabajador; el reloj del selector sigue el mismo formato. La base sigue en 24 horas.
+  - Validado por Jean en el S25 (development build, 2026-12-22). A raíz de esa prueba, las altas
+    abiertas desde un selector entran con fundido: la animación lateral daba un salto.
+  - Animación nueva confirmada por Jean (2026-12-22).
+
+- [x] 27. Componentes visuales comunes
+  - Piezas nuevas: `AppText`, `Card`, `SquareButton`, `Chevron`, `ListRow` y `ListNote`; `Divider`
+    ahora se usa en los menús y en el inicio de sesión. Cuándo usar cada una:
+    `.kiro/knowledge/code-hygiene.md`, "Piezas compartidas".
+  - Sin cambios de aspecto en las pantallas principales: capturas del S25 idénticas antes y después
+    (2026-12-22). Detalle, edición y cobro del turno, comisión del trabajador y día cerrado solo se
+    revisaron después del cambio. Inicio de sesión, invitación y vista del trabajador: revisados por
+    Jean, correctos.
+  - Título "Por servicio" de la comisión del trabajador alineado (`SectionHeading flush`).
+  - Borrados por no usarse fuera de la galería: `ColorSwatch`, `CurrencySelect`, `QuickGrid`,
+    `QuickList` y `ServiceCountPill`. La galería usa `ThemePanel` y muestra las piezas nuevas.

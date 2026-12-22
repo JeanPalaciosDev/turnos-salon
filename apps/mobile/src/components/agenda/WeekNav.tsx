@@ -1,7 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
-import { NavIcon } from '../atoms';
+import { AppText, NavIcon, SquareButton } from '../atoms';
 
 interface WeekNavProps {
   title: string;
@@ -29,14 +29,14 @@ export function WeekNav({
 
   return (
     <View style={styles.bar}>
-      <Pressable
+      <SquareButton
+        variant="plain"
         onPress={onPrev}
-        style={({ pressed }) => [styles.navBtn, pressed && styles.navBtnPressed]}
         accessibilityLabel={`${unitLabel} anterior`}
         hitSlop={8}
       >
-        <Text style={styles.navArrow}>‹</Text>
-      </Pressable>
+        <AppText variant="h2" tone="secondary">‹</AppText>
+      </SquareButton>
 
       <Text
         style={styles.title}
@@ -47,37 +47,35 @@ export function WeekNav({
         {title}
       </Text>
 
-      <Pressable
+      <SquareButton
+        variant="plain"
         onPress={onNext}
-        style={({ pressed }) => [styles.navBtn, pressed && styles.navBtnPressed]}
         accessibilityLabel={`${unitLabel} siguiente`}
         hitSlop={8}
       >
-        <Text style={styles.navArrow}>›</Text>
-      </Pressable>
+        <AppText variant="h2" tone="secondary">›</AppText>
+      </SquareButton>
 
       {onReload ? (
-        <Pressable
+        <SquareButton
+          variant="plain"
           onPress={onReload}
           disabled={reloading}
-          style={({ pressed }) => [styles.calendarBtn, pressed && styles.navBtnPressed]}
-          accessibilityRole="button"
           accessibilityLabel="Recargar desde el servidor"
           hitSlop={8}
         >
           <NavIcon name="reload" size={20} />
-        </Pressable>
+        </SquareButton>
       ) : null}
 
-      <Pressable
+      <SquareButton
+        variant="plain"
         onPress={onCalendar}
-        style={({ pressed }) => [styles.calendarBtn, pressed && styles.navBtnPressed]}
-        accessibilityRole="button"
         accessibilityLabel="Ir a una fecha"
         hitSlop={8}
       >
         <NavIcon name="calendar-outline" size={20} />
-      </Pressable>
+      </SquareButton>
     </View>
   );
 }
@@ -90,42 +88,10 @@ const useStyles = createStyles((t) => ({
     paddingHorizontal: t.spacing.md,
     gap: t.spacing.xs,
   },
-  navBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: t.radius.control,
-    minWidth: 44,
-    minHeight: 44,
-    paddingHorizontal: t.spacing.sm,
-    paddingVertical: t.spacing.xs,
-  },
-  calendarBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: t.radius.control,
-    minWidth: 44,
-    minHeight: 44,
-    paddingHorizontal: t.spacing.sm,
-    paddingVertical: t.spacing.xs,
-  },
-  navBtnPressed: {
-    backgroundColor: t.palette.bgSunken,
-  },
-  navArrow: {
-    fontSize: t.typeScale.h2.fontSize,
-    lineHeight: t.typeScale.h2.lineHeight,
-    fontFamily: t.typeScale.h2.fontFamily,
-    color: t.palette.textSecondary,
-  },
   title: {
     flex: 1,
     textAlign: 'center',
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
+    ...t.typeScale.h3,
     color: t.palette.textPrimary,
-  },
-  calendarIcon: {
-    fontSize: 18,
   },
 }));

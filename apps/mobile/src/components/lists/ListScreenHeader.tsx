@@ -1,8 +1,8 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useAuth } from '../../auth/AuthProvider';
 import { createStyles, useTheme } from '../../theme';
-import { NavIcon } from '../atoms';
+import { AppText, NavIcon } from '../atoms';
 
 interface ListScreenHeaderProps {
   title: string;
@@ -20,9 +20,9 @@ export function ListScreenHeader({ title, count, countLabel }: ListScreenHeaderP
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
+      <AppText variant="display">{title}</AppText>
       {count !== undefined ? (
-        <Text style={styles.count}>{countLabel ? `${count} ${countLabel}` : count}</Text>
+        <AppText variant="small" tone="muted">{countLabel ? `${count} ${countLabel}` : count}</AppText>
       ) : null}
       <View style={styles.spacer} />
       <Pressable
@@ -46,18 +46,6 @@ const useStyles = createStyles((t) => ({
     gap: t.spacing.sm,
     paddingHorizontal: t.spacing.xl,
     paddingVertical: t.spacing.lg,
-  },
-  title: {
-    fontSize: t.typeScale.display.fontSize,
-    lineHeight: t.typeScale.display.lineHeight,
-    fontFamily: t.typeScale.display.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  count: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textMuted,
   },
   spacer: {
     flex: 1,

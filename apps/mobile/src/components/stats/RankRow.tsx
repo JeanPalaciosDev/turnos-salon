@@ -49,9 +49,7 @@ const useStyles = createStyles((t) => ({
   line: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   rank: {
     width: 16,
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
+    ...t.typeScale.small,
     color: t.palette.textMuted,
     ...t.tabularNums,
   },

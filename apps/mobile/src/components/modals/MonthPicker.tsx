@@ -89,9 +89,7 @@ const useStyles = createStyles((t) => ({
   monthPressed: { backgroundColor: t.palette.bgSunken },
   monthFuture: { opacity: 0.35 },
   monthText: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
+    ...t.typeScale.body,
     color: t.palette.textPrimary,
   },
   monthTextSelected: { color: t.palette.btnPrimaryText },

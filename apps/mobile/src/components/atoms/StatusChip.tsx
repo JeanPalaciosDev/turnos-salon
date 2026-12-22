@@ -1,9 +1,10 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { AppointmentStatus } from '@turnos/core';
 
 import { statusColors, statusLabel } from '../../appointments/status';
 import { createStyles, useTheme } from '../../theme';
+import { AppText } from './AppText';
 
 interface StatusChipProps {
   status: AppointmentStatus;
@@ -25,7 +26,7 @@ export function StatusChip({ status, active = false }: StatusChipProps) {
       ]}
     >
       <View style={[styles.dot, { backgroundColor: border }]} />
-      <Text style={styles.label}>{statusLabel(status)}</Text>
+      <AppText variant="small">{statusLabel(status)}</AppText>
     </View>
   );
 }
@@ -44,15 +45,5 @@ const useStyles = createStyles((t) => ({
     width: 6,
     height: 6,
     borderRadius: 3,
-  },
-  // La etiqueta usa textPrimary y no el color del estado: ese color sobre el
-  // fondo tenue del mismo estado daba hasta 2,44:1, muy por debajo del 4,5:1
-  // que pide design.md §2.4. La identidad del estado la sostiene el punto de
-  // color, que no transporta texto.
-  label: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textPrimary,
   },
 }));

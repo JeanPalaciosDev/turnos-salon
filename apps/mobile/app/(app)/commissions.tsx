@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Redirect, useFocusEffect } from 'expo-router';
 
 import { useAuth } from '../../src/auth/AuthProvider';
@@ -12,8 +12,9 @@ import { endOfMonthIso, monthLabel, startOfMonthIso } from '../../src/lib/clock'
 import { type AmountsDisplay, describeAmounts } from '../../src/lib/currencyDisplay';
 import { AppScreen } from '../../src/components';
 import { HomeHeader, SectionHeading } from '../../src/components/detail';
-import { SummaryCard } from '../../src/components/lists';
+import { ListEmptyState, ListNote, ListRow, SummaryCard } from '../../src/components/lists';
 import { createStyles } from '../../src/theme';
+import { AppText } from '../../src/components/atoms';
 
 /**
  * Comisiones y dashboard del owner (tarea 15). Visible solo cuando el negocio
@@ -101,27 +102,20 @@ export default function CommissionsScreen() {
           total={{ label: 'Neto', value: valueOf(net) }}
         />
 
-        {conversionNote ? <Text style={styles.note}>{conversionNote}</Text> : null}
+        {conversionNote ? <ListNote>{conversionNote}</ListNote> : null}
 
         <SectionHeading title="Por trabajador" />
 
         {loading ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>Cargando comisiones...</Text>
-          </View>
+          <ListEmptyState text="Cargando comisiones..." />
         ) : workers.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>
-              No hay comisiones para este período. Aparecen cuando hay turnos
-              finalizados con un profesional asignado.
-            </Text>
-          </View>
+          <ListEmptyState text="No hay comisiones para este período. Aparecen cuando hay turnos finalizados con un profesional asignado." />
         ) : (
           workers.map((w) => (
-            <View key={w.worker_id} style={styles.workerRow}>
+            <ListRow key={w.worker_id}>
               <View style={styles.workerInfo}>
-                <Text style={styles.workerName}>{w.worker_name}</Text>
-                <Text style={styles.workerMeta}>
+                <AppText variant="h3">{w.worker_name}</AppText>
+                <AppText variant="small" tone="secondary">
                   {w.commission_type === 'percentage'
                     ? `${w.commission_value}% por defecto`
                     : 'Monto fijo por defecto'}
@@ -134,12 +128,12 @@ export default function CommissionsScreen() {
                     : ''}
                   {'  ·  '}
                   {w.lines.length} {w.lines.length === 1 ? 'turno' : 'turnos'}
-                </Text>
+                </AppText>
               </View>
               <View style={styles.workerAmounts}>
-                <Text style={styles.workerAmount}>{valueOf(w.total)}</Text>
+                <AppText variant="h3" align="right">{valueOf(w.total)}</AppText>
               </View>
-            </View>
+            </ListRow>
           ))
         )}
       </ScrollView>
@@ -149,51 +143,6 @@ export default function CommissionsScreen() {
 
 const useStyles = createStyles((t) => ({
   scroll: { paddingBottom: t.spacing.xxl },
-  empty: { padding: t.spacing.xxl, alignItems: 'center' },
-  emptyText: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.textMuted,
-    textAlign: 'center',
-  },
-  workerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.spacing.md,
-    paddingVertical: t.spacing.md,
-    paddingHorizontal: t.spacing.xl,
-    borderBottomWidth: 1,
-    borderBottomColor: t.palette.borderSubtle,
-    backgroundColor: t.palette.bgSurface,
-  },
   workerInfo: { flex: 1, gap: t.spacing.xs },
-  workerName: {
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.textPrimary,
-  },
-  workerMeta: {
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
   workerAmounts: { alignItems: 'flex-end', gap: t.spacing.xs },
-  note: {
-    paddingHorizontal: t.spacing.xl,
-    paddingTop: t.spacing.sm,
-    fontSize: t.typeScale.small.fontSize,
-    lineHeight: t.typeScale.small.lineHeight,
-    fontFamily: t.typeScale.small.fontFamily,
-    color: t.palette.textSecondary,
-  },
-  workerAmount: {
-    textAlign: 'right',
-    fontSize: t.typeScale.h3.fontSize,
-    lineHeight: t.typeScale.h3.lineHeight,
-    fontFamily: t.typeScale.h3.fontFamily,
-    color: t.palette.textPrimary,
-  },
 }));

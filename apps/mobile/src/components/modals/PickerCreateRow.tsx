@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { createStyles } from '../../theme';
+import { AppText } from '../atoms';
 
 interface PickerCreateRowProps {
   label: string;
@@ -25,7 +26,7 @@ export function PickerCreateRow({ label, onPress, icon = '+' }: PickerCreateRowP
       <View style={styles.iconCircle}>
         <Text style={styles.iconPlus}>{icon}</Text>
       </View>
-      <Text style={styles.label}>{label}</Text>
+      <AppText tone="brand">{label}</AppText>
     </Pressable>
   );
 }
@@ -54,11 +55,5 @@ const useStyles = createStyles((t) => ({
     lineHeight: 22,
     color: t.palette.brandPrimary,
     fontWeight: '600' as const,
-  },
-  label: {
-    fontSize: t.typeScale.body.fontSize,
-    lineHeight: t.typeScale.body.lineHeight,
-    fontFamily: t.typeScale.body.fontFamily,
-    color: t.palette.brandPrimary,
   },
 }));
