@@ -26,6 +26,7 @@ te afecta y el enlace a la explicación. Antes de tocar un área, lee su bloque.
 | Una RPC con `GRANT ... TO authenticated` da 404 con la anon key (PostgREST la oculta) | [[android-device-live-testing#Sync caído: síntomas engañosos]] |
 | Estado del servidor por RPC (vinculación) en vez de por sync, para no tocar el gate | [[worker-link-management#Decisiones]] |
 | Una RPC creada sin `REVOKE`/`GRANT` queda ejecutable por `anon` (pasó con `00024`) | [[migrations-catalog#Al agregar una migración]] |
+| `REVOKE ... FROM PUBLIC` no alcanza en el host: concede `EXECUTE` aparte a `anon` y `authenticated`. Revocar a los tres en las funciones internas y verificar con `has_function_privilege` en el host, porque en local no se nota (`00036`) | [[migrations-catalog#Al agregar una migración]] |
 | Cerrar sesión sin red: `auth.signOut()` devuelve error y la base local no se limpia (S2, corregido) | Etapa 2 de `specs/revision-integral/tasks.md` |
 | No tomar el access token del estado de React: puede estar vencido al volver de segundo plano (F4). Pedirlo al cliente con `getSession()` | `getSyncAccessToken` en `AuthProvider.tsx` |
 | No hacer `await syncNow()` en formularios: nunca lanza y solo bloquea; el error se ve en `SyncIndicator` del encabezado (F3) | Etapa 3 de `specs/revision-integral/tasks.md` |

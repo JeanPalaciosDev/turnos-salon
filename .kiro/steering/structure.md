@@ -20,7 +20,7 @@ apps/
     eas.json     Perfiles EAS: development, preview, production.
 backend/
   supabase/
-    migrations/  00001–00035: schema, RLS, RPCs, sync, privacidad de workers, modelo del rediseño,
+    migrations/  00001–00036: schema, RLS, RPCs, sync, privacidad de workers, modelo del rediseño,
                  invite codes, comisiones, ajustes, soft delete en sync, RPCs del worker,
                  endurecimiento de permisos, cierre del día, pagos en varias monedas,
                  duración y precio opcionales en servicios, turnos solapados y varios

@@ -441,9 +441,10 @@
   - El precio no se muestra ni se edita al crear o editar el turno: al agendar no se puede estimar
     (decisión de Jean, 2026-12-23). Se guarda el del catálogo.
   - No se puede quitar un servicio con cobros. Cambiar su trabajador mueve lo cobrado.
-  - Migración `00035` y schema local v10. Aplicada solo en la base local. El S25 pasó a v10 sin perder datos
+  - Migración `00035` y schema local v10. Aplicada en la base local y en el host. El S25 pasó a v10 sin perder datos
     (2026-12-23): turnos, servicios y cobros coinciden con el servidor local.
   - Revisado en Expo web contra Supabase local: alta, reparto, cobros, anulación, cierre,
     comisiones, estadísticas y vista del trabajador.
   - Validado por Jean en el S25 (development build, 2026-12-23).
-  - _Despliegue pendiente: subir `00035` al host y después publicar la OTA, en ese orden._
+  - Desplegado el 2026-12-23: `00035` en el host y OTA en `preview` (detalle en
+    `.kiro/specs/deploy-y-mejoras/tasks.md`).

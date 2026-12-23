@@ -173,7 +173,7 @@ Verificacion final obligatoria, en este orden:
 ## Reglas inamovibles
 
 - Migraciones numeradas INMUTABLES: no editar una aplicada, agregar la siguiente
-  (hoy la ultima es `00035`).
+  (hoy la ultima es `00036`).
 - Que una migracion exista en el repo NO significa que este desplegada. No afirmar deploy sin
   verificarlo contra el destino real (`npx supabase migration list`).
 - Sin service-role en el bundle: la autorizacion la aplican RLS y las RPCs `SECURITY DEFINER`

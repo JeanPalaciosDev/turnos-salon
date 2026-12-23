@@ -1,7 +1,7 @@
 ---
 area: Sync y backend
 tipo: Canónico
-resumen: "Catálogo de las migraciones 00001–00035: qué hace cada una y dónde está aplicada."
+resumen: "Catálogo de las migraciones 00001–00036: qué hace cada una y dónde está aplicada."
 actualizado: 2026-12-21
 ---
 
@@ -11,9 +11,8 @@ Una línea por migración de `backend/supabase/migrations/`. Las migraciones son
 verdad del schema: no se editan las aplicadas, se agrega la siguiente numerada. Antes de
 escribir una, lee la skill `turnos-supabase-migrations` y [[sync-schema-pitfalls]].
 
-**Estado de aplicación (as of 2026-12-23):** la base local tiene hasta `00035`. El host de
-Supabase tiene hasta `00034` según `.kiro/specs/deploy-y-mejoras/tasks.md` (2026-12-22); `00035`
-está pendiente de subir. Que una migración exista en el repo no significa que esté
+**Estado de aplicación (as of 2026-12-23):** la base local y el host de
+Supabase tienen hasta `00036` (`supabase migration list`, 2026-12-23). Que una migración exista en el repo no significa que esté
 desplegada.
 
 | N.º | Qué hace | Toca sync | Notas |
@@ -53,6 +52,7 @@ desplegada.
 | 00033 | Duración y precio opcionales en servicios: `CHECK` relajados a `>= 0` (`services_duration_nonnegative`, `services_price_nonnegative`; 0 = sin duración fija / precio a definir) y `appointments_time_order` a `start_time <= end_time`. Un turno con fin = inicio (algún servicio sin duración fija) no ocupa rango: `assert_appointment_slot_available` y `validate_appointment_slot` no lo validan y lo ignoran como conflicto; la GiST no cambia (un `int4range` vacío no se solapa) | — | Sin datos ni `SCHEMA_VERSION` (sigue 9). Probada con `ROLLBACK` en local. Su lógica de solapamiento la reemplaza `00034` |
 | 00034 | Se permiten turnos solapados del mismo trabajador (atiende clientas intercaladas): se borra la GiST `appointments_no_overlapping_active_slots`; `assert_appointment_slot_available` solo valida formato y orden de fecha/hora (conserva la firma, la llaman `sync_apply_record` y las RPC del trabajador); `validate_appointment_slot` conserva los controles de acceso y nunca devuelve conflictos | — | Sin datos ni `SCHEMA_VERSION` (sigue 9). La app deja de validar en local (`packages/core`, `appointmentRepository`). Cubierta por `npm run test:sql` |
 | 00035 | Varios trabajadores por turno y cobros por servicio: `appointment_services.worker_id`, `payments.appointment_service_id` y `payments.payment_group_id`. RLS, `sync_pull` y RPC del trabajador pasan a "participa en el turno" (`worker_in_appointment`): recibe solo sus servicios y la marca `is_shared`, y no puede poner ni sacar Finalizado/Ausente en un turno compartido | Sí | `SCHEMA_VERSION` 10. Subirla antes que la OTA. Un cliente anterior que no manda las columnas nuevas no las borra; al pasar a v10 el pull reenvía las filas que las usan. Cubierta por `npm run test:sql` |
+| 00036 | Permisos de ejecución: las funciones internas del sync dejan de ser ejecutables por `anon` y `authenticated`, las RPC se quitan a `anon` y las funciones nuevas ya no reciben ese permiso por defecto. Se comprueba sola y falla si algo sigue abierto | No | El host concedía `EXECUTE` aparte de `PUBLIC`; en local no pasa |
 
 ## Al agregar una migración
 

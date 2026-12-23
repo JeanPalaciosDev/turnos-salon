@@ -138,6 +138,16 @@
     host coincide en las 34. Bundle revisado antes de subirlo (`--skip-bundler`). Vuelta atrás:
     `eas update:republish --group 9b780acd-4432-4b15-bb65-612d32a266da`. Confirmada por Jean en un
     teléfono el 2026-12-22 (aparece "Formato de hora" en Ajustes).
+  - OTA del 2026-12-23 en `preview`: grupo `533e2d78-69f2-4e99-8b11-2d39682012be`, runtime 0.1.0,
+    "Varios trabajadores por turno, cobros por servicio y cierre sin salarios automáticos" (commit
+    `80e8e35`). Antes se subió `00035` al host con `supabase db push --linked`: las 35 coinciden, sus
+    funciones, columnas, policies, índices y triggers son iguales a los locales y la cantidad de
+    turnos, servicios y cobros no cambió. Bundle revisado. Vuelta atrás del JS:
+    `eas update:republish --group 3df3591b-6378-465c-9b8f-534fab47cb44` (sin probar con teléfonos que
+    ya pasaron al schema local v10). Pendiente: confirmarla en un teléfono de cliente.
+  - `00036` (permisos de ejecución) subida al host el 2026-12-23, sin OTA. Verificado allí: los
+    permisos de las 31 funciones son iguales a los locales y, con la clave pública y sin sesión,
+    `sync_apply_soft_delete` y `sync_push` responden "permission denied".
   - Verificación: build de preview que reciba un `eas update` de prueba.
   - _RM1_
 
