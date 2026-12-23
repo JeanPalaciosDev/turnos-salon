@@ -14,7 +14,7 @@ import type { AppointmentFullDraft } from './appointmentRepository';
 export interface AppointmentDraftState {
   clientId?: string;
   clientName?: string;
-  workerId?: string; // undefined = "Sin asignar"
+  workerId?: string;
   workerName?: string;
   serviceIds: string[];
   serviceNames: string[];
@@ -64,7 +64,7 @@ export function draftToAppointment(draft: AppointmentDraftState): AppointmentFul
     date: draft.date ?? '',
     startTime: draft.time ?? '',
     serviceIds: draft.serviceIds,
-    workerId: draft.workerId,
+    workerId: draft.workerId ?? '',
     clientId: draft.clientId ?? '',
   };
 }

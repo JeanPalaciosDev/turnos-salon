@@ -17,19 +17,20 @@ import { setAppointmentServices } from './appointmentServiceRepository';
 import { ValidationError } from '../lib/errors';
 
 /**
- * Borrador de turno del rediseño: varios servicios y trabajador OPCIONAL
- * ("Sin asignar"). La hora de fin se deriva de la suma de duraciones de los
- * servicios elegidos.
+ * Borrador de turno: varios servicios y trabajador obligatorio (decisión de Jean, 2026-12-23; en
+ * la base la columna sigue opcional por los turnos anteriores). La hora de fin se deriva de la suma
+ * de duraciones de los servicios elegidos.
  */
 export type AppointmentFullDraft = {
   date: string; // "YYYY-MM-DD"
   startTime: string; // "HH:mm"
   serviceIds: string[];
-  workerId?: string; // undefined = sin asignar
+  workerId: string;
   clientId: string;
   notes?: string;
 };
 
+const WORKER_REQUIRED_MESSAGE = 'Elige un trabajador.';
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -195,7 +196,7 @@ export async function cancelAppointment(
 
 /**
  * Crea un turno del modelo del rediseño: varios servicios (tabla puente) y
- * trabajador opcional. Deriva end_time de la suma de duraciones. Solo owner.
+ * trabajador obligatorio. Deriva end_time de la suma de duraciones. Solo owner.
  */
 export async function createAppointmentWithServices(
   profile: UserProfile,
@@ -210,6 +211,7 @@ export async function createAppointmentWithServices(
   if (!TIME_PATTERN.test(startTime))
     {errors.push('La hora de inicio debe tener el formato HH:mm.');}
   if (!draft.clientId) errors.push('Elige un cliente.');
+  if (!draft.workerId) errors.push(WORKER_REQUIRED_MESSAGE);
   if (draft.serviceIds.length === 0) errors.push('Elige al menos un servicio.');
   if (errors.length > 0) throw new AppointmentValidationError([...new Set(errors)]);
 
@@ -251,6 +253,7 @@ export async function updateAppointmentWithServices(
   if (!canEditAppointment(profile, toAppointment(appointment))) {
     throw new Error('Solo la cuenta owner puede editar turnos.');
   }
+  if (!draft.workerId) throw new AppointmentValidationError([WORKER_REQUIRED_MESSAGE]);
 
   const date = draft.date.trim();
   const startTime = draft.startTime.trim();

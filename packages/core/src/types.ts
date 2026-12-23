@@ -90,7 +90,7 @@ export type Appointment = {
   status: AppointmentStatus;
   /** Opcional: la fuente de verdad de servicios es la tabla puente. */
   service_id?: string;
-  /** Opcional: turnos "Sin asignar". */
+  /** Obligatorio en la app; opcional aquí por los turnos anteriores a 2026-12-23. */
   worker_id?: string;
   client_id: string;
   notes?: string;

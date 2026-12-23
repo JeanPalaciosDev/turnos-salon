@@ -124,7 +124,7 @@ export const schemaDefinition = {
         // service_id opcional: la fuente de verdad de servicios pasa a la tabla
         // puente appointment_services (varios servicios por turno).
         { name: 'service_id', type: 'string' as const, isOptional: true },
-        // worker_id opcional: turnos "Sin asignar".
+        // worker_id obligatorio en la app; opcional aquí por los turnos anteriores a 2026-12-23.
         { name: 'worker_id', type: 'string' as const, isOptional: true },
         { name: 'client_id', type: 'string' as const },
         { name: 'notes', type: 'string' as const, isOptional: true },

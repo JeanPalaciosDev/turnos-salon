@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
 
+import { announceCreated } from '../../../src/appointments/pickerCreation';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { Button } from '../../../src/components/atoms';
 import { ContactFields, FormScreen } from '../../../src/components/forms';
@@ -32,7 +33,7 @@ export default function WorkerNewScreen() {
   const onSave = () =>
     submit(async () => {
       if (!profile) return;
-      await createWorker(profile, {
+      const { id } = await createWorker(profile, {
         name,
         commissionType: 'percentage',
         commissionValue: 0,
@@ -40,6 +41,7 @@ export default function WorkerNewScreen() {
         phone: phone.trim() || undefined,
         salary: baseCurrency ? salary.toDraft(baseCurrency) : null,
       });
+      announceCreated('worker', id);
       void syncNow();
       router.back();
     });

@@ -312,7 +312,7 @@ export class AppointmentModel extends SyncedModel {
     this.writeOptional('service_id', value);
   }
 
-  /** worker_id opcional: turnos "Sin asignar". */
+  /** worker_id obligatorio en la app; opcional aquí por los turnos anteriores a 2026-12-23. */
   get workerId(): string | undefined {
     return this.readOptional('worker_id');
   }

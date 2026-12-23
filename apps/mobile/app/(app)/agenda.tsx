@@ -168,7 +168,7 @@ export default function AgendaScreen() {
     workerName: isWorker
       ? undefined
       : a.workerId
-        ? workerNames.get(a.workerId) ?? 'Sin asignar'
+        ? workerNames.get(a.workerId) ?? 'Trabajador no disponible'
         : 'Sin asignar',
     status: toAppointmentStatus(a.status),
   }));

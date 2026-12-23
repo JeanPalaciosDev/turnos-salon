@@ -244,7 +244,7 @@ export default function GalleryScreen() {
       <Section title="Pickers (filas)" flush>
         <PickerCreateRow label="Crear nuevo cliente" onPress={() => {}} />
         <PickerOptionRow label="Rocío Fernández" avatar={{ name: 'Rocío Fernández', colorIndex: 0 }} selected={pickSel === 'a'} onPress={() => setPickSel('a')} />
-        <PickerOptionRow label="Sin asignar" selected={pickSel === 'b'} onPress={() => setPickSel('b')} />
+        <PickerOptionRow label="Carla Ruiz" avatar={{ name: 'Carla Ruiz', colorIndex: 1 }} isNew selected={pickSel === 'b'} onPress={() => setPickSel('b')} />
         <ServiceOptionRow label="Corte + Color" price="$45,00 USD" duration="45 min" selected={svcSel} onPress={() => setSvcSel((v) => !v)} />
       </Section>
 

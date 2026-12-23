@@ -411,3 +411,16 @@
   - Título "Por servicio" de la comisión del trabajador alineado (`SectionHeading flush`).
   - Borrados por no usarse fuera de la galería: `ColorSwatch`, `CurrencySelect`, `QuickGrid`,
     `QuickList` y `ServiceCountPill`. La galería usa `ThemePanel` y muestra las piezas nuevas.
+
+- [-] 28. Selectores del turno: confirmar solo con algo elegido
+  - `PickerScreen`: sin selección, el botón queda desactivado y dice qué falta. Cambia el aspecto de
+    todos los botones principales desactivados (`Button`).
+  - Los tres selectores abren con lo ya elegido. Antes, confirmar en Trabajadores sin tocar nada
+    borraba al trabajador asignado.
+  - Trabajador obligatorio al crear y editar un turno; se quitó la opción "Sin asignar" (decisión de
+    Jean, 2026-12-23). Se valida en la app; la columna sigue opcional para no romper el sync de
+    turnos anteriores ni de versiones ya instaladas. Esos turnos se siguen viendo como "Sin asignar".
+  - Lo creado desde un selector vuelve elegido, primero y con la etiqueta "Nuevo"
+    (`src/appointments/pickerCreation.ts`); en Servicios se suma a los ya elegidos.
+  - _Pendiente: probar en dispositivo (alta desde los tres selectores, con y sin búsqueda escrita, y
+    edición de un turno con trabajador)._

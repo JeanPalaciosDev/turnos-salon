@@ -10,11 +10,11 @@ interface PickerOptionRowProps {
   selected: boolean;
   onPress: () => void;
   avatar?: { name: string; colorIndex?: number };
+  isNew?: boolean;
 }
 
 /**
  * Fila de opción con radio button para buscadores de clientes y trabajadores.
- * Cuando no hay avatar (caso "Sin asignar") muestra solo el label.
  */
 export function PickerOptionRow({
   label,
@@ -22,6 +22,7 @@ export function PickerOptionRow({
   selected,
   onPress,
   avatar,
+  isNew,
 }: PickerOptionRowProps) {
   const styles = useStyles();
 
@@ -32,6 +33,7 @@ export function PickerOptionRow({
       selected={selected}
       onPress={onPress}
       role="radio"
+      isNew={isNew}
       control={
         <View style={[styles.radio, selected && styles.radioSelected]}>
           {selected && <View style={styles.radioInner} />}

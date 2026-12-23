@@ -27,6 +27,10 @@ interface PickerScreenProps {
   createHref: string;
   /** Texto del botón de confirmar. */
   confirmLabel?: string;
+  /** Hay algo elegido. Sin selección, el botón queda desactivado y muestra `emptyLabel`. */
+  canConfirm: boolean;
+  /** Texto del botón sin selección: dice qué falta ("Elige un cliente"). */
+  emptyLabel: string;
   /** Guarda la selección (en el borrador); después se vuelve atrás. */
   onConfirm: () => void;
   search?: PickerSearch;
@@ -48,6 +52,8 @@ export function PickerScreen({
   createLabel,
   createHref,
   confirmLabel = 'Confirmar selección',
+  canConfirm,
+  emptyLabel,
   onConfirm,
   search,
   children,
@@ -84,7 +90,8 @@ export function PickerScreen({
       <View style={styles.footer}>
         <Button
           variant="primary"
-          label={confirmLabel}
+          label={canConfirm ? confirmLabel : emptyLabel}
+          disabled={!canConfirm}
           onPress={() => {
             onConfirm();
             router.back();

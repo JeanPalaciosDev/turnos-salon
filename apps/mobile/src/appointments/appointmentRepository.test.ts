@@ -12,11 +12,11 @@ import {
 } from './appointmentRepository';
 import { getAppointmentServices } from './appointmentServiceRepository';
 
-const draft = (startTime: string, serviceIds = [CORTE], workerId: string | null = ANA) => ({
+const draft = (startTime: string, serviceIds = [CORTE], workerId = ANA) => ({
   date: '2030-01-10',
   startTime,
   serviceIds,
-  workerId: workerId ?? undefined,
+  workerId,
   clientId: CLARA,
 });
 
@@ -37,14 +37,15 @@ describe('createAppointmentWithServices', () => {
     expect(lines.find((l) => l.serviceId === COLOR)?.priceAmount).toBe(900000);
   });
 
-  it('valida formato de fecha y hora, cliente y servicios', async () => {
-    const bad = { date: '10/01/2030', startTime: '9', serviceIds: [], clientId: '' };
+  it('valida formato de fecha y hora, cliente, trabajador y servicios', async () => {
+    const bad = { date: '10/01/2030', startTime: '9', serviceIds: [], workerId: '', clientId: '' };
     await expect(createAppointmentWithServices(owner, bad)).rejects.toBeInstanceOf(AppointmentValidationError);
     await expect(createAppointmentWithServices(owner, bad)).rejects.toMatchObject({
       messages: [
         'La fecha debe tener el formato AAAA-MM-DD.',
         'La hora de inicio debe tener el formato HH:mm.',
         'Elige un cliente.',
+        'Elige un trabajador.',
         'Elige al menos un servicio.',
       ],
     });
@@ -76,6 +77,15 @@ describe('updateAppointmentWithServices', () => {
     expect(saved.endTime).toBe('11:00');
     const lines = await getAppointmentServices(owner, appt.id);
     expect(lines.map((l) => l.serviceId)).toEqual([COLOR]);
+  });
+
+  it('no deja un turno sin trabajador', async () => {
+    const appt = await createAppointmentWithServices(owner, draft('10:00'));
+
+    await expect(
+      updateAppointmentWithServices(owner, appt.id, draft('10:00', [CORTE], '')),
+    ).rejects.toMatchObject({ messages: ['Elige un trabajador.'] });
+    expect((await getAppointment(owner, appt.id)).workerId).toBe(ANA);
   });
 
   it('permite mover un turno sobre otro del mismo trabajador', async () => {

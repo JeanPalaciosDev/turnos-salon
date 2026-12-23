@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 
+import { announceCreated } from '../../../src/appointments/pickerCreation';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { ClientFormFields, useClientFormState } from '../../../src/clients/ClientFormFields';
 import { createClient } from '../../../src/clients/clientRepository';
@@ -23,7 +24,8 @@ export default function ClientNewScreen() {
   const onSave = () =>
     submit(async () => {
       if (!profile) return;
-      await createClient(profile, form.toDraft());
+      const { id } = await createClient(profile, form.toDraft());
+      announceCreated('client', id);
       void syncNow();
       router.back();
     });

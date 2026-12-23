@@ -9,6 +9,7 @@ interface ServiceOptionRowProps {
   duration?: string;
   selected: boolean;
   onPress: () => void;
+  isNew?: boolean;
 }
 
 /**
@@ -20,6 +21,7 @@ export function ServiceOptionRow({
   duration,
   selected,
   onPress,
+  isNew,
 }: ServiceOptionRowProps) {
   const styles = useStyles();
   const detail = [price, duration].filter(Boolean).join(' · ');
@@ -32,6 +34,7 @@ export function ServiceOptionRow({
       selected={selected}
       onPress={onPress}
       role="checkbox"
+      isNew={isNew}
       control={
         <View style={[styles.checkbox, selected && styles.checkboxSelected]}>
           {selected && <Text style={styles.checkmark}>✓</Text>}

@@ -25,10 +25,10 @@ export function AppointmentDraftFields() {
       </FormGroup>
 
       <FormGroup>
-        <FormLabel label="Trabajador" />
+        <FormLabel label="Trabajador" required />
         <FormSelect
           value={draft.workerName ?? ''}
-          placeholder="Sin asignar"
+          placeholder="Elegir trabajador"
           onPress={() => router.push('/(app)/appointments/pick-worker')}
         />
       </FormGroup>

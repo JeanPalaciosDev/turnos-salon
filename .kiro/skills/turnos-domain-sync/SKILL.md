@@ -40,7 +40,8 @@ Fuentes: `.kiro/steering/product.md`, `.kiro/steering/working-rules.md`,
   `AppointmentStatus`). El worker completa via RPC `complete_own_appointment` (online).
 - Servicios multiples por turno: tabla puente `appointment_services` (snapshot de
   duracion/precio). `apps/mobile/src/appointments/appointmentServiceRepository.ts`.
-- `worker_id` opcional (turnos "Sin asignar").
+- `worker_id` obligatorio al crear o editar un turno en la app (2026-12-23). La columna sigue opcional:
+  hay turnos anteriores sin trabajador y versiones instaladas que aún pueden enviarlos.
 - Campos nuevos: `services.reapplication_days`, `workers.phone`, `clients.last_visit`.
 
 ## Permisos (revalidar SIEMPRE antes de escribir)

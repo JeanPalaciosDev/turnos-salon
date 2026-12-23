@@ -34,7 +34,8 @@ export default function AppointmentEditScreen() {
           clientId: appt.clientId,
           clientName,
           workerId: appt.workerId,
-          workerName,
+          // Un turno anterior sin trabajador abre el campo vacío: hay que elegir uno para guardar.
+          workerName: appt.workerId ? workerName : undefined,
           serviceIds,
           serviceNames,
           date: appt.date,

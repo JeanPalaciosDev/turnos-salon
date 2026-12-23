@@ -11,9 +11,10 @@ import {
   getAppointmentDraft,
   patchAppointmentDraft,
 } from '../../../src/appointments/appointmentDraft';
+import { createdFirst, useCreatedInPicker } from '../../../src/appointments/pickerCreation';
 import { PickerCreateRow, PickerScreen, ServiceOptionRow } from '../../../src/components/modals';
 
-/** Concuerda el sustantivo con la cantidad: 1 servicio, 0 o 2+ servicios. */
+/** Concuerda el sustantivo con la cantidad: 1 elegido, 0 o 2+ elegidos. */
 function pluralize(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
@@ -45,22 +46,29 @@ export default function PickServicesModal() {
     };
   }, [profile]);
   const [query, setQuery] = useState('');
+  // Lo recién creado se suma a lo elegido, y sin una búsqueda que pueda ocultarlo.
+  const createdIds = useCreatedInPicker('service', (id) => {
+    setSelected((prev) => [...prev, id]);
+    setQuery('');
+  });
   const workerServiceIds = !showAll && worker ? worker.serviceIds : [];
   const restricted = workerServiceIds.length > 0;
   // La búsqueda se aplica sobre todo el catálogo; la lista del trabajador decide qué se ve y qué
   // queda detrás de "Ver todos". El filtro solo oculta filas: confirmar usa la lista completa.
-  const matching = services.filter((s) => matchesSearch(s.name, query));
+  const matching = createdFirst(services, createdIds).filter((s) => matchesSearch(s.name, query));
   const visible = restricted
-    ? matching.filter((s) => workerServiceIds.includes(s.id) || selected.includes(s.id))
+    ? matching.filter((s) =>
+        [workerServiceIds, selected, createdIds].some((ids) => ids.includes(s.id)),
+      )
     : matching;
   const hiddenCount = matching.length - visible.length;
-  const chosenCount = pluralize(selected.length, 'elegido', 'elegidos');
+  const chosen = services.filter((s) => selected.includes(s.id));
+  const chosenCount = pluralize(chosen.length, 'elegido', 'elegidos');
 
   const toggle = (id: string) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const confirm = () => {
-    const chosen = services.filter((s) => selected.includes(s.id));
     patchAppointmentDraft({
       serviceIds: chosen.map((s) => s.id),
       serviceNames: chosen.map((s) => s.name),
@@ -73,7 +81,9 @@ export default function PickServicesModal() {
       subtitle={restricted && worker ? `Los que hace ${worker.name} · ${chosenCount}` : chosenCount}
       createLabel="Crear nuevo servicio"
       createHref="/(app)/services/new"
-      confirmLabel={`Agregar ${pluralize(selected.length, 'servicio', 'servicios')}`}
+      confirmLabel={`Agregar ${pluralize(chosen.length, 'servicio', 'servicios')}`}
+      canConfirm={chosen.length > 0}
+      emptyLabel="Elige al menos un servicio"
       onConfirm={confirm}
       search={{
         query,
@@ -89,6 +99,7 @@ export default function PickServicesModal() {
           price={servicePriceLabel(s.defaultPriceAmount, s.defaultPriceCurrency)}
           duration={serviceDurationLabel(s.durationMinutes)}
           selected={selected.includes(s.id)}
+          isNew={createdIds.includes(s.id)}
           onPress={() => toggle(s.id)}
         />
       ))}

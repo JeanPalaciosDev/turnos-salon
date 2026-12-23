@@ -195,7 +195,8 @@ solo presentación; formatear al render, nunca almacenar flotantes.
 
 | Componente | Notas de estilo |
 |---|---|
-| Botón primario | `brandPrimary`, radio 8, texto blanco, sombra suave `shadowColor #3A2E28`, opacidad ~0.12 |
+| Botón primario | `brandPrimary`, radio 8, texto blanco, sombra suave `shadowColor #3A2E28`, opacidad ~0.12. Desactivado: fondo `bgSunken`, texto `textSecondary`, sin sombra (se lee, porque el texto puede decir qué falta) |
+| Selector (`PickerScreen`) | Abre con lo ya elegido marcado. Sin selección, el botón queda desactivado y dice qué falta ("Elige un cliente"). Lo creado desde el selector vuelve elegido, primero y con la etiqueta "Nuevo" |
 | Botón secundario | Borde `borderStrong`, fondo transparente, texto `textPrimary` |
 | Badge de estado | Fondo tenue del estado + punto del color de borde + texto en `textPrimary`, radio full (píldora) |
 | Input de formulario | Fondo `bgSurface`, borde `borderSubtle`, foco `accentWarm` 2px |

@@ -28,7 +28,7 @@ export function Button({ variant, label, onPress, disabled = false }: ButtonProp
         variant === 'danger' && pressed && styles.dangerPressed,
         variant === 'danger-ghost' && styles.dangerGhost,
         variant === 'danger-ghost' && pressed && styles.dangerGhostPressed,
-        disabled && styles.disabled,
+        disabled && (variant === 'primary' ? styles.primaryDisabled : styles.disabled),
       ]}
     >
       {({ pressed }) => (
@@ -36,6 +36,7 @@ export function Button({ variant, label, onPress, disabled = false }: ButtonProp
           style={[
             styles.label,
             variant === 'primary' && styles.labelPrimary,
+            variant === 'primary' && disabled && styles.labelPrimaryDisabled,
             variant === 'secondary' && styles.labelSecondary,
             variant === 'danger' && styles.labelOnDanger,
             variant === 'danger-ghost' && styles.labelDanger,
@@ -64,6 +65,12 @@ const useStyles = createStyles((t) => ({
   },
   primaryPressed: {
     backgroundColor: t.palette.brandPrimaryPressed,
+  },
+  // Fondo tenue sin sombra y texto legible: desactivado, el texto puede decir qué falta.
+  primaryDisabled: {
+    backgroundColor: t.palette.bgSunken,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   secondary: {
     backgroundColor: 'transparent',
@@ -98,6 +105,9 @@ const useStyles = createStyles((t) => ({
   },
   labelPrimary: {
     color: t.palette.btnPrimaryText,
+  },
+  labelPrimaryDisabled: {
+    color: t.palette.textSecondary,
   },
   labelSecondary: {
     color: t.palette.textPrimary,

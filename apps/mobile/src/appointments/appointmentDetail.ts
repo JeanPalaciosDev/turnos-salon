@@ -55,7 +55,7 @@ export async function loadAppointmentDetail(
     try {
       workerName = (await getWorker(profile, appointment.workerId)).name;
     } catch {
-      // Profesional no disponible: queda "Sin asignar".
+      workerName = 'Trabajador no disponible';
     }
   }
 

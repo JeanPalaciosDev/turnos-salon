@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 
+import { announceCreated } from '../../../src/appointments/pickerCreation';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { useBusinessCurrencies } from '../../../src/business/businessSettingsRepository';
 import { FormScreen } from '../../../src/components/forms';
@@ -22,7 +23,8 @@ export default function ServiceNewScreen() {
   const onSave = () =>
     submit(async () => {
       if (!profile || !baseCurrency) return;
-      await createService(profile, form.toDraft(baseCurrency));
+      const { id } = await createService(profile, form.toDraft(baseCurrency));
+      announceCreated('service', id);
       void syncNow();
       router.back();
     });

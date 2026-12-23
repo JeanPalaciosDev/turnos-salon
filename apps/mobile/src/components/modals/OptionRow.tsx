@@ -18,6 +18,8 @@ interface OptionRowProps {
   control: ReactNode;
   /** Entre el indicador y el texto (avatar). */
   leading?: ReactNode;
+  /** Recién creado desde el selector: fondo tenue y etiqueta "Nuevo". */
+  isNew?: boolean;
 }
 
 /** Estructura común de las filas de los selectores: indicador, avatar opcional y texto. */
@@ -30,6 +32,7 @@ export function OptionRow({
   role,
   control,
   leading,
+  isNew = false,
 }: OptionRowProps) {
   const styles = useStyles();
   const { tabularNums } = useTheme();
@@ -37,7 +40,7 @@ export function OptionRow({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      style={({ pressed }) => [styles.row, isNew && styles.rowNew, pressed && styles.rowPressed]}
       accessibilityRole={role}
       accessibilityState={role === 'radio' ? { selected } : { checked: selected }}
     >
@@ -51,6 +54,11 @@ export function OptionRow({
           </Text>
         ) : null}
       </View>
+      {isNew ? (
+        <View style={styles.newTag}>
+          <AppText variant="small">Nuevo</AppText>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -63,12 +71,21 @@ const useStyles = createStyles((t) => ({
     paddingVertical: t.spacing.md,
     paddingHorizontal: t.spacing.xl,
   },
+  rowNew: {
+    backgroundColor: t.palette.bgBase,
+  },
   rowPressed: {
     backgroundColor: t.palette.bgSunken,
   },
   textBlock: {
     flex: 1,
     gap: t.spacing.xs,
+  },
+  newTag: {
+    backgroundColor: t.palette.brandSoft,
+    borderRadius: t.radius.pill,
+    paddingHorizontal: t.spacing.sm,
+    paddingVertical: t.spacing.xs,
   },
   detail: {
     ...t.typeScale.small,
