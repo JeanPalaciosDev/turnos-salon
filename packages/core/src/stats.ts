@@ -8,7 +8,6 @@
  * - Con `onlyCurrency` (chip "Solo USD") todo se calcula con lo que se movió en esa moneda, sin
  *   convertir: no hay días ni cobros que se salteen por falta de tasa.
  */
-import { apportionAmount } from './commissions';
 import { convertToBase, currenciesOf, type CurrencyAmounts, type ExchangeRates } from './currency';
 import { WEEKDAY_ORDER, weekdayOf } from './dayClosing';
 import type { AppointmentStatus } from './types';
@@ -206,8 +205,8 @@ export type AppointmentForStats = {
   start_time: string;
   status: AppointmentStatus;
   client_id: string;
-  /** Servicios con su peso de precio (reparte lo cobrado entre ellos). */
-  services: { service_id: string; price_weight: number }[];
+  /** Servicios con lo cobrado de cada uno, por moneda (`allocateCollected`). */
+  services: { service_id: string; collected: CurrencyAmounts }[];
   /** Cobros activos del turno, por moneda. */
   collected: CurrencyAmounts;
 };
@@ -219,9 +218,9 @@ export type AppointmentStats = {
   top_clients: RankedItem[];
   /** Clientes cuya última visita Finalizada es anterior a `today − inactiveDays`, más antiguos al final. */
   lapsed_clients: { id: string; last_visit: string; days_since: number }[];
-  /** Servicios por cantidad de veces hechos. */
+  /** Servicios por cantidad de turnos en que se hicieron (uno compartido por dos personas es uno). */
   top_services_by_count: RankedItem[];
-  /** Servicios por lo cobrado (repartido por precio entre los servicios del turno). */
+  /** Servicios por lo cobrado de cada uno. */
   top_services_by_revenue: RankedItem[];
   /** Turnos (sin Cancelados) por hora de inicio, mayor primero. */
   peak_hours: { hour: number; count: number }[];
@@ -318,17 +317,16 @@ export function appointmentStats(input: {
     }
     if (appointment.status !== 'done') continue;
 
-    const total = only ? (appointment.collected[only] ?? 0) : collectedInBase(appointment.collected);
-    bump(clients, appointment.client_id, 1, total);
+    const totalOf = (amounts: CurrencyAmounts) =>
+      only ? (amounts[only] ?? 0) : collectedInBase(amounts);
+    bump(clients, appointment.client_id, 1, totalOf(appointment.collected));
 
-    const shares = apportionAmount(
-      total,
-      appointment.services.map((s) => s.price_weight)
-    );
-    appointment.services.forEach((service, i) => {
-      bump(servicesByCount, service.service_id, 1, 0);
-      bump(servicesByRevenue, service.service_id, 0, shares[i] ?? 0);
-    });
+    for (const serviceId of new Set(appointment.services.map((s) => s.service_id))) {
+      bump(servicesByCount, serviceId, 1, 0);
+    }
+    for (const service of appointment.services) {
+      bump(servicesByRevenue, service.service_id, 0, totalOf(service.collected));
+    }
   }
 
   const lapsed = Object.entries(input.lastVisitByClient)

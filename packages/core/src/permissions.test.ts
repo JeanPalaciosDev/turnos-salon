@@ -5,6 +5,7 @@ import {
   canEditAppointment,
   canCancelAppointment,
   canCompleteAppointment,
+  canWorkerSetStatus,
   canManageServices,
   canManageWorkers,
   canManageClients,
@@ -68,6 +69,24 @@ describe('canViewAppointment', () => {
 
   it('el worker NO puede ver turnos de otro (worker_id distinto)', () => {
     expect(canViewAppointment(workerUser, appointmentDeOtro)).toBe(false);
+  });
+});
+
+describe('canWorkerSetStatus', () => {
+  it('en su propio turno cambia todo menos cancelar', () => {
+    const own = { status: 'in_progress', isShared: false } as const;
+    expect(canWorkerSetStatus(own, 'done')).toBe(true);
+    expect(canWorkerSetStatus({ ...own, status: 'done' }, 'pending')).toBe(true);
+    expect(canWorkerSetStatus(own, 'cancelled')).toBe(false);
+    expect(canWorkerSetStatus({ ...own, status: 'cancelled' }, 'pending')).toBe(false);
+  });
+
+  it('en un turno compartido no lo finaliza ni lo reabre', () => {
+    const shared = { status: 'pending', isShared: true } as const;
+    expect(canWorkerSetStatus(shared, 'in_progress')).toBe(true);
+    expect(canWorkerSetStatus(shared, 'done')).toBe(false);
+    expect(canWorkerSetStatus(shared, 'no_show')).toBe(false);
+    expect(canWorkerSetStatus({ ...shared, status: 'done' }, 'in_progress')).toBe(false);
   });
 });
 

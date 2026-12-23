@@ -76,7 +76,7 @@
   - `buildDayClosingDraft`:
     - incluye a todos los trabajadores activos, con o sin turnos, y a los inactivos con turnos ese
       día;
-    - "Trabajó hoy" activado por defecto;
+    - "Trabajó hoy" activado solo con algún turno no cancelado ese día (cambio del 2026-12-23);
     - comisión final prellenada en una moneda, en varias (convertida a la base) y con tasa
       faltante (0 y aviso);
     - salario prellenado con el de referencia y 0 en la base si no tiene;

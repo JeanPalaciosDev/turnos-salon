@@ -1,6 +1,6 @@
 -- Pruebas de regresión del sync y de las RPC del trabajador (tarea 7.1 de la revisión integral).
 --
--- Cubren lo que ni tsc ni Vitest ejecutan: PL/pgSQL de 00018–00031. Corren en UNA transacción
+-- Cubren lo que ni tsc ni Vitest ejecutan: PL/pgSQL de 00018–00035. Corren en UNA transacción
 -- que termina en ROLLBACK: no dejan datos. Cada caso hace RAISE EXCEPTION si falla, así que
 -- psql con ON_ERROR_STOP sale con código distinto de 0.
 --
@@ -461,6 +461,164 @@ BEGIN
   worker_pull := public.sync_pull(cursor_worker, 9, NULL);
   PERFORM pg_temp.expect(ana_line::text = ANY (pg_temp.ids(worker_pull, 'day_closing_lines', 'deleted')),
     'una línea borrada le llega al trabajador en deleted');
+END;
+$function$;
+
+-- ---------------------------------------------------------------- varios trabajadores (00035)
+-- Turno de Dora con Beto como principal: Corte lo hace Beto y Color lo hace Ana (W1, con cuenta).
+DO $function$
+DECLARE
+  owner_id CONSTANT uuid := '00000000-0000-4000-8000-000000000001';
+  worker_uid CONSTANT uuid := '00000000-0000-4000-8000-000000000002';
+  business CONSTANT uuid := '00000000-0000-4000-8000-0000000000b1';
+  ana CONSTANT uuid := '00000000-0000-4000-8000-0000000000a1';
+  beto CONSTANT uuid := '00000000-0000-4000-8000-0000000000a2';
+  corte CONSTANT uuid := '00000000-0000-4000-8000-0000000000c1';
+  color CONSTANT uuid := '00000000-0000-4000-8000-0000000000c2';
+  dora CONSTANT uuid := '00000000-0000-4000-8000-0000000000d2';
+  appt CONSTANT uuid := '00000000-0000-4000-8000-0000000000e5';
+  other_appt CONSTANT uuid := '00000000-0000-4000-8000-0000000000e2';
+  beto_line CONSTANT uuid := '00000000-0000-4000-8000-000000000091';
+  ana_line CONSTANT uuid := '00000000-0000-4000-8000-000000000092';
+  pay CONSTANT uuid := '00000000-0000-4000-8000-000000000093';
+  pay_group CONSTANT uuid := '00000000-0000-4000-8000-000000000094';
+  line_row jsonb;
+  pay_row jsonb;
+  pull jsonb;
+  worker_pull jsonb;
+  cursor_owner bigint;
+  cursor_worker bigint;
+  failed boolean;
+  message text;
+  r jsonb;
+BEGIN
+  INSERT INTO public.services (id, business_id, name, duration_minutes, default_price_amount, default_price_currency)
+  VALUES (color, business, 'Color', 60, 900000, 'ARS');
+  line_row := jsonb_build_object('id', ana_line, 'appointment_id', appt, 'service_id', color,
+    'worker_id', ana, 'duration_minutes', 60, 'price_amount', 900000, 'price_currency', 'ARS');
+  pay_row := jsonb_build_object('id', pay, 'appointment_id', appt, 'appointment_service_id', ana_line,
+    'payment_group_id', pay_group, 'amount', 900000, 'currency', 'ARS', 'method', 'cash', 'paid_at', 1893283200000);
+
+  PERFORM pg_temp.act_as(worker_uid);
+  worker_pull := public.sync_pull(NULL, 10, NULL);
+  cursor_worker := (worker_pull ->> 'timestamp')::bigint;
+  PERFORM pg_temp.expect(cursor_worker > 0, 'sync_pull acepta el schema local v10 (00035)');
+  PERFORM pg_temp.expect(pg_temp.row_of(worker_pull, 'clients', dora) IS NULL, 'Ana todavía no tiene a Dora');
+
+  -- El dueño crea el turno compartido y un cobro del servicio de Ana.
+  PERFORM pg_temp.act_as(owner_id);
+  pull := public.sync_pull(NULL, 10, NULL);
+  cursor_owner := (pull ->> 'timestamp')::bigint;
+  PERFORM public.sync_push(jsonb_build_object(
+    'appointments', jsonb_build_object('created', jsonb_build_array(jsonb_build_object(
+      'id', appt, 'date', '2030-01-12', 'start_time', '10:00', 'end_time', '12:00', 'status', 'created',
+      'service_id', corte, 'worker_id', beto, 'client_id', dora))),
+    'appointment_services', jsonb_build_object('created', jsonb_build_array(
+      jsonb_build_object('id', beto_line, 'appointment_id', appt, 'service_id', corte, 'worker_id', NULL,
+        'duration_minutes', 60, 'price_amount', 500000, 'price_currency', 'ARS'),
+      line_row)),
+    'payments', jsonb_build_object('created', jsonb_build_array(pay_row))
+  ), cursor_owner);
+  pull := public.sync_pull(cursor_owner, 10, NULL);
+  PERFORM pg_temp.expect(pg_temp.row_of(pull, 'appointment_services', ana_line) ->> 'worker_id' = ana::text,
+    'el trabajador de cada servicio sube y baja por el sync');
+  r := pg_temp.row_of(pull, 'payments', pay);
+  PERFORM pg_temp.expect(r ->> 'appointment_service_id' = ana_line::text AND r ->> 'payment_group_id' = pay_group::text,
+    'el cobro conserva el servicio que paga y su grupo');
+
+  -- Un teléfono que pasa de v9 a v10 recibe otra vez las filas con columnas nuevas.
+  cursor_owner := (pull ->> 'timestamp')::bigint;
+  pull := public.sync_pull(cursor_owner, 10, '{"from": 9, "tables": [], "columns": []}');
+  PERFORM pg_temp.expect(pg_temp.row_of(pull, 'appointment_services', ana_line) IS NOT NULL
+    AND pg_temp.row_of(pull, 'appointment_services', beto_line) IS NULL
+    AND pg_temp.row_of(pull, 'payments', pay) IS NOT NULL,
+    'al actualizar la app bajan otra vez solo las filas con trabajador o servicio propio');
+  pull := public.sync_pull(cursor_owner, 10, NULL);
+  PERFORM pg_temp.expect(pg_temp.row_of(pull, 'payments', pay) IS NULL, 'sin actualización no se reenvían');
+
+  -- Un cliente anterior a v10 no manda las columnas nuevas: no se borran.
+  PERFORM public.sync_push(jsonb_build_object(
+    'appointment_services', jsonb_build_object('updated', jsonb_build_array(line_row - 'worker_id')),
+    'payments', jsonb_build_object('updated', jsonb_build_array(
+      pay_row - 'appointment_service_id' - 'payment_group_id'))
+  ), cursor_owner);
+  PERFORM pg_temp.expect((SELECT worker_id = ana FROM public.appointment_services WHERE id = ana_line)
+    AND (SELECT appointment_service_id = ana_line AND payment_group_id = pay_group FROM public.payments WHERE id = pay),
+    'un cliente viejo no borra el trabajador del servicio ni el servicio del cobro');
+
+  -- El servicio que se paga tiene que ser de ese turno.
+  BEGIN
+    INSERT INTO public.payments (id, business_id, appointment_id, appointment_service_id, amount, currency, method, paid_at)
+    VALUES (gen_random_uuid(), business, other_appt, ana_line, 100, 'ARS', 'cash', 1);
+    failed := false;
+  EXCEPTION WHEN OTHERS THEN
+    failed := true;
+  END;
+  PERFORM pg_temp.expect(failed, 'un cobro no puede apuntar al servicio de otro turno');
+
+  -- Ana no es la principal: recibe el turno con solo su servicio, sin datos de Beto ni cobros.
+  PERFORM pg_temp.act_as(worker_uid);
+  worker_pull := public.sync_pull(cursor_worker, 10, NULL);
+  r := pg_temp.row_of(worker_pull, 'appointments', appt);
+  PERFORM pg_temp.expect(r ->> 'worker_id' = ana::text AND r ->> 'service_id' = color::text AND (r ->> 'is_shared')::boolean,
+    'quien no es principal recibe el turno a su nombre, con su servicio y marcado como compartido');
+  PERFORM pg_temp.expect(pg_temp.ids(worker_pull, 'appointment_services', 'updated') = ARRAY[ana_line::text],
+    'recibe solo su servicio');
+  PERFORM pg_temp.expect(worker_pull::text NOT LIKE '%' || beto::text || '%', 'no recibe quién más participa');
+  PERFORM pg_temp.expect(cardinality(pg_temp.ids(worker_pull, 'payments', 'updated')) = 0, 'no recibe los cobros');
+  PERFORM pg_temp.expect(pg_temp.row_of(worker_pull, 'clients', dora) ->> 'name' = 'Dora', 'recibe el nombre de la clienta');
+  worker_pull := public.sync_pull(NULL, 10, NULL);
+  PERFORM pg_temp.expect(pg_temp.row_of(worker_pull, 'appointment_services', ana_line) IS NOT NULL
+    AND pg_temp.row_of(worker_pull, 'appointment_services', beto_line) IS NULL
+    AND pg_temp.row_of(worker_pull, 'appointments', appt) ->> 'worker_id' = ana::text,
+    'el pull inicial tiene el mismo alcance');
+  cursor_worker := (worker_pull ->> 'timestamp')::bigint;
+
+  -- Turno compartido: Ana lo pone En curso, pero no lo finaliza ni lo reabre.
+  PERFORM public.set_own_appointment_status(appt, 'in_progress');
+  PERFORM pg_temp.expect((SELECT status = 'in_progress' AND worker_id = beto FROM public.appointments WHERE id = appt),
+    'quien participa puede poner En curso el turno compartido');
+  BEGIN
+    PERFORM public.set_own_appointment_status(appt, 'done');
+    failed := false;
+  EXCEPTION WHEN OTHERS THEN
+    failed := true;
+    message := SQLERRM;
+  END;
+  PERFORM pg_temp.expect(failed AND message LIKE '%compartido%', 'un trabajador no finaliza un turno compartido');
+  BEGIN
+    PERFORM public.complete_own_appointment(appt);
+    failed := false;
+  EXCEPTION WHEN OTHERS THEN
+    failed := true;
+  END;
+  PERFORM pg_temp.expect(failed, 'tampoco con la RPC anterior');
+  UPDATE public.appointments SET status = 'done' WHERE id = appt;
+  BEGIN
+    PERFORM public.set_own_appointment_status(appt, 'pending');
+    failed := false;
+  EXCEPTION WHEN OTHERS THEN
+    failed := true;
+  END;
+  PERFORM pg_temp.expect(failed, 'ni reabre uno que el dueño finalizó');
+
+  -- Si solo cambia el servicio (no el turno), igual sale del alcance de Ana, con la clienta.
+  worker_pull := public.sync_pull(cursor_worker, 10, NULL);
+  cursor_worker := (worker_pull ->> 'timestamp')::bigint;
+  UPDATE public.appointment_services SET worker_id = NULL WHERE id = ana_line;
+  worker_pull := public.sync_pull(cursor_worker, 10, NULL);
+  PERFORM pg_temp.expect(appt::text = ANY (pg_temp.ids(worker_pull, 'appointments', 'deleted'))
+    AND ana_line::text = ANY (pg_temp.ids(worker_pull, 'appointment_services', 'deleted'))
+    AND dora::text = ANY (pg_temp.ids(worker_pull, 'clients', 'deleted')),
+    'al pasar su servicio a otra persona, el turno sale de su teléfono');
+
+  -- Y si vuelve a participar, llega completo.
+  cursor_worker := (worker_pull ->> 'timestamp')::bigint;
+  UPDATE public.appointment_services SET worker_id = ana WHERE id = ana_line;
+  worker_pull := public.sync_pull(cursor_worker, 10, NULL);
+  PERFORM pg_temp.expect(pg_temp.row_of(worker_pull, 'appointments', appt) IS NOT NULL
+    AND pg_temp.row_of(worker_pull, 'appointment_services', ana_line) IS NOT NULL,
+    'al sumar a alguien a un servicio, el turno le llega');
 END;
 $function$;
 

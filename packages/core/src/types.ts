@@ -107,6 +107,10 @@ export type Payment = {
   id: string;
   business_id: string;
   appointment_id: string;
+  /** Servicio del turno que paga (00035). Sin valor = cobro del turno entero. */
+  appointment_service_id?: string;
+  /** Une los cobros registrados juntos: un pago que cubre varios servicios. */
+  payment_group_id?: string;
   amount: MoneyAmount;
   method: PaymentMethod;
   exchange_rate?: number; // ej: 1 USD = 1200 ARS → 1200

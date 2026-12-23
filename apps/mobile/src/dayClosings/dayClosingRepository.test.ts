@@ -2,9 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { TABLES } from '@turnos/models';
 
 import type { BusinessConfigModel, DayClosingLineModel, DayClosingModel } from '../database';
-import { createAppointmentWithServices, setAppointmentStatus } from '../appointments/appointmentRepository';
+import {
+  createAppointmentWithServices,
+  setAppointmentStatus,
+  updateAppointmentWithServices,
+} from '../appointments/appointmentRepository';
+import { getAppointmentServices } from '../appointments/appointmentServiceRepository';
 import { recordPayment } from '../appointments/paymentRepository';
-import { ANA, BUSINESS_ID, CLARA, CORTE, owner, seedBusiness, worker } from '../test/fixtures';
+import { ANA, BETO, BUSINESS_ID, CLARA, COLOR, CORTE, owner, seedBusiness, worker } from '../test/fixtures';
 import { database, resetMemoryDatabase } from '../test/memoryDatabase';
 import {
   closeDay,
@@ -26,20 +31,29 @@ beforeEach(async () => {
   const appt = await createAppointmentWithServices(owner, {
     date: DAY,
     startTime: '10:00',
-    serviceIds: [CORTE],
-    workerId: ANA,
+    lines: [{ serviceId: CORTE, workerId: ANA }],
     clientId: CLARA,
   });
   appointmentId = appt.id;
 });
 
+/** Cobro del primer servicio del turno. */
+async function collect(amount: number, method: 'cash' | 'transfer' = 'cash') {
+  const [line] = await getAppointmentServices(owner, appointmentId);
+  await recordPayment(owner, { appointmentId, currency: 'ARS', method, parts: [{ lineId: line?.id, amount }] });
+}
+
 async function finishWithPayment(amount = 500000) {
-  await recordPayment(owner, { appointmentId, amount, currency: 'ARS', method: 'cash' });
+  await collect(amount);
   await setAppointmentStatus(owner, appointmentId, 'done');
 }
 
 const closings = () => database.get<DayClosingModel>(TABLES.DAY_CLOSINGS).query().fetch();
-const lines = () => database.get<DayClosingLineModel>(TABLES.DAY_CLOSING_LINES).query().fetch();
+/** Líneas de todos los cierres; la de Ana primero. */
+const lines = async () =>
+  (await database.get<DayClosingLineModel>(TABLES.DAY_CLOSING_LINES).query().fetch()).sort((a, b) =>
+    a.workerId.localeCompare(b.workerId),
+  );
 
 const anaInput = (extra: Partial<Parameters<typeof closeDay>[2][number]> = {}) => ({
   workerId: ANA,
@@ -47,6 +61,41 @@ const anaInput = (extra: Partial<Parameters<typeof closeDay>[2][number]> = {}) =
   commissionPaid: { ARS: 150000 },
   salaryPaid: { ARS: 100000 },
   ...extra,
+});
+
+describe('turno con varios trabajadores', () => {
+  it('cada uno recibe lo cobrado de su servicio, y cambiar quién lo hizo mueve el dinero', async () => {
+    const [corte] = await getAppointmentServices(owner, appointmentId);
+    const draft = (colorWorker: string, colorId?: string) => ({
+      date: DAY,
+      startTime: '10:00',
+      clientId: CLARA,
+      lines: [
+        { id: corte.id, serviceId: CORTE, workerId: ANA },
+        { id: colorId, serviceId: COLOR, workerId: colorWorker },
+      ],
+    });
+    await updateAppointmentWithServices(owner, appointmentId, draft(BETO));
+    const color = (await getAppointmentServices(owner, appointmentId)).find((l) => l.serviceId === COLOR);
+    if (!color) throw new Error('sin color');
+    await recordPayment(owner, {
+      appointmentId, currency: 'ARS', method: 'cash',
+      parts: [{ lineId: corte.id, amount: 500000 }, { lineId: color.id, amount: 900000 }],
+    });
+    await setAppointmentStatus(owner, appointmentId, 'done');
+
+    const byWorker = async () => {
+      const day = await loadDayClosing(owner, DAY);
+      expect(day.collected).toEqual({ ARS: 1400000 });
+      return Object.fromEntries(
+        day.lines.map((l) => [l.worker_id, [l.appointments_done, l.collected.ARS ?? 0, l.commission_calculated.ARS ?? 0]]),
+      );
+    };
+    expect(await byWorker()).toEqual({ [ANA]: [1, 500000, 200000], [BETO]: [1, 900000, 90000] });
+
+    await updateAppointmentWithServices(owner, appointmentId, draft(ANA, color.id));
+    expect(await byWorker()).toEqual({ [ANA]: [1, 1400000, 560000], [BETO]: [0, 0, 0] });
+  });
 });
 
 describe('closeDay', () => {
@@ -59,8 +108,10 @@ describe('closeDay', () => {
     expect(closing.collectedByMethod).toEqual({ cash: { ARS: 500000 } });
     expect(closing.closedBy).toBe(owner.id);
 
-    const [ana] = await lines();
-    expect(await lines()).toHaveLength(1);
+    const [ana, beto] = await lines();
+    // Beto está activo: entra aunque no tuvo turnos, como que no trabajó.
+    expect(await lines()).toHaveLength(2);
+    expect(beto).toMatchObject({ workerId: BETO, worked: false, salaryPaid: {} });
     expect(ana?.closingId).toBe(closing.id);
     expect(ana?.collected).toEqual({ ARS: 500000 });
     // Ana tiene 40 %: la calculada queda como referencia y la pagada es la editada.
@@ -138,7 +189,7 @@ describe('refreshDayClosingFromCurrent', () => {
     const closing = await closeDay(owner, DAY, [anaInput()]);
 
     // Un cobro registrado tarde.
-    await recordPayment(owner, { appointmentId, amount: 100000, currency: 'ARS', method: 'transfer' });
+    await collect(100000, 'transfer');
     await refreshDayClosingFromCurrent(owner, closing.id);
 
     const [saved] = await closings();
@@ -147,6 +198,21 @@ describe('refreshDayClosingFromCurrent', () => {
     const [ana] = await lines();
     expect(ana?.commissionCalculated).toEqual({ ARS: 240000 });
     expect(ana?.commissionPaid).toEqual({ ARS: 150000 });
+
+    // El corte lo hizo Beto, que figuraba sin turnos: pasa a "Trabajó hoy" con su comisión.
+    const [corte] = await getAppointmentServices(owner, appointmentId);
+    await updateAppointmentWithServices(owner, appointmentId, {
+      date: DAY,
+      startTime: '10:00',
+      clientId: CLARA,
+      lines: [{ id: corte.id, serviceId: CORTE, workerId: BETO }],
+    });
+    expect((await lines())[1]?.worked).toBe(false);
+    await refreshDayClosingFromCurrent(owner, closing.id);
+    const beto = (await lines())[1];
+    expect(beto).toMatchObject({ workerId: BETO, worked: true, appointmentsDone: 1 });
+    expect(beto?.commissionPaid).toEqual(beto?.commissionCalculated);
+    expect(beto?.commissionPaid.ARS).toBeGreaterThan(0);
   });
 });
 

@@ -1,5 +1,6 @@
 import { Q } from '@nozbe/watermelondb';
 import {
+  allocateCollected,
   appointmentStats,
   type AppointmentStats,
   canViewDashboard,
@@ -14,9 +15,8 @@ import {
 import { TABLES } from '@turnos/models';
 
 import {
-  loadPaymentsAndServices,
+  loadLinesAndPayments,
   readExchangeRates,
-  serviceWeights,
 } from '../commissions/commissionInputs';
 import {
   database,
@@ -146,21 +146,30 @@ export async function loadStats(
     database.get<ServiceModel>(TABLES.SERVICES).query(Q.where('business_id', profile.business_id)).fetch(),
   ]);
 
-  const { paymentsByAppointment, servicesByAppointment } = await loadPaymentsAndServices(
+  // Lo cobrado solo cuenta en los Finalizados.
+  const done = await loadLinesAndPayments(
     profile,
-    appointments.filter((a) => a.status === 'done').map((a) => a.id)
+    appointments.filter((a) => a.status === 'done'),
+    rates,
+    base
   );
+  const doneById = new Map(done.map((a) => [a.appointment_id, a]));
   const activeClients = new Set(clients.map((c) => c.id));
-  const appointmentInputs = appointments.map((appointment) => ({
-    date: appointment.date,
-    start_time: appointment.startTime,
-    status: appointment.status,
-    client_id: appointment.clientId,
-    services: serviceWeights(servicesByAppointment.get(appointment.id) ?? [], rates, base),
-    collected: sumCollectedByCurrency(
-      (paymentsByAppointment.get(appointment.id) ?? []).map((p) => ({ amount: p.amount, currency: p.currency }))
-    ),
-  }));
+  const appointmentInputs = appointments.map((appointment) => {
+    const { lines, payments } = doneById.get(appointment.id) ?? { lines: [], payments: [] };
+    const collected = allocateCollected(lines, payments);
+    return {
+      date: appointment.date,
+      start_time: appointment.startTime,
+      status: appointment.status,
+      client_id: appointment.clientId,
+      services: lines.map((line, i) => ({
+        service_id: line.service_id,
+        collected: collected[i] ?? {},
+      })),
+      collected: sumCollectedByCurrency(payments),
+    };
+  });
 
   return {
     base_currency: base,

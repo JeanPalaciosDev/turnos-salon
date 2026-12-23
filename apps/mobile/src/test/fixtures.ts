@@ -5,6 +5,7 @@ import { database } from './memoryDatabase';
 
 export const BUSINESS_ID = 'b0000000-0000-4000-8000-000000000001';
 export const ANA = 'a0000000-0000-4000-8000-000000000001';
+export const BETO = 'a0000000-0000-4000-8000-000000000009';
 export const CLARA = 'c0000000-0000-4000-8000-000000000001';
 export const CORTE = 'e0000000-0000-4000-8000-000000000001';
 export const COLOR = 'e0000000-0000-4000-8000-000000000002';
@@ -33,13 +34,17 @@ function synced(id: string, fields: Record<string, unknown>) {
   return { id, _status: 'synced', _changed: '', updated_at: 0, sync_version: 1, ...fields };
 }
 
-/** Negocio en ARS con Ana, la clienta Clara y dos servicios (Corte 30 min, Color 60 min). */
+/** Negocio en ARS con Ana (40 %), Beto (10 %), la clienta Clara y dos servicios (Corte 30 min, Color 60 min). */
 export async function seedBusiness(): Promise<void> {
   await database.write(async () => {
     const rows = [
       [TABLES.BUSINESS_CONFIG, synced(BUSINESS_ID, { name: 'Salón', base_currency: 'ARS', timezone: 'UTC' })],
       [TABLES.WORKERS, synced(ANA, {
         business_id: BUSINESS_ID, name: 'Ana', commission_type: 'percentage', commission_value: 40,
+        is_active: true, is_deleted: false,
+      })],
+      [TABLES.WORKERS, synced(BETO, {
+        business_id: BUSINESS_ID, name: 'Beto', commission_type: 'percentage', commission_value: 10,
         is_active: true, is_deleted: false,
       })],
       [TABLES.CLIENTS, synced(CLARA, { business_id: BUSINESS_ID, name: 'Clara', is_deleted: false })],

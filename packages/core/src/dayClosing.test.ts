@@ -52,7 +52,7 @@ function appointment(
     status,
     worker_id: workerId,
     payments,
-    services: [{ service_id: 's1', price_weight: 1 }],
+    lines: [{ line_id: `${id}-l1`, service_id: 's1', price_weight: 1 }],
   };
 }
 
@@ -115,12 +115,46 @@ describe('buildDayClosingDraft', () => {
     expect(draft.lines.map((l) => l.worker_name)).toEqual(['Ana', 'Beto', 'Carla', 'Darío']);
   });
 
-  it('"Trabajó hoy" viene activado', () => {
-    expect(buildDayClosingDraft(draftInput()).lines.every((l) => l.worked)).toBe(true);
+  it('"Trabajó hoy" viene activado solo para quien tuvo turnos no cancelados', () => {
+    const worked = (input: DayClosingDraftInput) =>
+      buildDayClosingDraft(input).lines.filter((l) => l.worked).map((l) => l.worker_name);
+    expect(worked(draftInput())).toEqual(['Ana', 'Beto', 'Darío']);
+    expect(
+      worked(draftInput({ appointments: [appointment('b1', 'w-ana', 'cancelled'), appointment('b2', 'w-beto', 'no_show')] }))
+    ).toEqual(['Beto']);
   });
 
   it('marca los turnos que no están en un estado de fin', () => {
     expect(buildDayClosingDraft(draftInput()).pending_appointment_ids).toEqual(['a7']);
+  });
+
+  it('turno compartido: cada cobro suma a quien hizo el servicio y el total no se duplica', () => {
+    const shared: DayClosingAppointmentInput = {
+      appointment_id: 'c1',
+      date: DAY,
+      status: 'done',
+      worker_id: 'w-ana',
+      lines: [
+        { line_id: 'corte', service_id: 's1', price_weight: 20000 },
+        { line_id: 'color', service_id: 's2', worker_id: 'w-elena', price_weight: 45000 },
+      ],
+      payments: [
+        { amount: 20000, currency: 'CUP', method: 'cash', line_id: 'corte' },
+        { amount: 30000, currency: 'CUP', method: 'cash', line_id: 'color' },
+        { amount: 500, currency: 'USD', method: 'card', line_id: 'color' },
+      ],
+    };
+    const draft = buildDayClosingDraft(draftInput({ appointments: [shared] }));
+    const of = (id: string) => draft.lines.find((l) => l.worker_id === id);
+    expect(draft.collected).toEqual({ CUP: 50000, USD: 500 });
+    expect(of('w-ana')).toMatchObject({ appointments_done: 1, collected: { CUP: 20000 }, commission_calculated: { CUP: 2000 } });
+    // Elena está inactiva, pero participó: aparece.
+    expect(of('w-elena')).toMatchObject({
+      appointments_done: 1,
+      collected: { CUP: 30000, USD: 500 },
+      commission_calculated: { CUP: 3000, USD: 50 },
+    });
+    expect(of('w-beto')).toMatchObject({ appointments_done: 0, collected: {} });
   });
 
   it('cobrado del día: solo Finalizados de esa fecha, incluidos los sin asignar, por método', () => {

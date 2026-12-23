@@ -3,7 +3,7 @@ import { FlatList, View } from 'react-native';
 import { createStyles } from '../../theme';
 import type { AppointmentStatus } from '@turnos/core';
 
-import { AppointmentCard } from './AppointmentCard';
+import { AppointmentCard, type AppointmentCardLine } from './AppointmentCard';
 import { NowLine } from './NowLine';
 
 interface WeekListItem {
@@ -13,8 +13,8 @@ interface WeekListItem {
   endTime?: string;
   clientName: string;
   clientPhone?: string;
-  serviceName: string;
-  workerName?: string;
+  lines: AppointmentCardLine[];
+  shared?: boolean;
   status: AppointmentStatus;
   colorIndex?: number;
 }
@@ -61,9 +61,9 @@ export function WeekList({ items, onItemPress, onStatusPress, nowIndex }: WeekLi
             endTime={item.endTime}
             clientName={item.clientName}
             clientPhone={item.clientPhone}
-            serviceName={item.serviceName}
+            lines={item.lines}
+            shared={item.shared}
             status={item.status}
-            workerName={item.workerName}
             colorIndex={item.colorIndex}
             onPress={() => onItemPress(item.id)}
             onStatusPress={onStatusPress ? () => onStatusPress(item.id) : undefined}

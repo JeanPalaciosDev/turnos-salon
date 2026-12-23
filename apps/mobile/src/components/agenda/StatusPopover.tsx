@@ -3,7 +3,7 @@ import type { AppointmentStatus } from '@turnos/core';
 
 import { APPOINTMENT_STATUS_ORDER, statusColors, statusIcon, statusLabel } from '../../appointments/status';
 import { createStyles, useTheme } from '../../theme';
-import { Divider } from '../atoms';
+import { AppText, Divider } from '../atoms';
 import { ModalPanel, PickerModalHeader } from '../modals';
 
 /** Estados elegibles; Cancelado va aparte, separado del resto. */
@@ -16,8 +16,10 @@ interface StatusPopoverProps {
   current: AppointmentStatus;
   onSelect: (status: AppointmentStatus) => void;
   onClose: () => void;
-  /** Si es false oculta "Cancelado" (el trabajador no puede cancelar). */
-  allowCancel?: boolean;
+  /** Estados que esta persona puede poner; por defecto, todos. El actual siempre se ve. */
+  canSelect?: (status: AppointmentStatus) => boolean;
+  /** Aclaración bajo el título, p. ej. por qué faltan estados. */
+  note?: string;
 }
 
 /**
@@ -25,7 +27,7 @@ interface StatusPopoverProps {
  * fija, glifo y color de estado, marca junto a la opción actual y Cancelado
  * separado del resto.
  */
-export function StatusPopover({ visible, subtitle, current, onSelect, onClose, allowCancel = true }: StatusPopoverProps) {
+export function StatusPopover({ visible, subtitle, current, onSelect, onClose, canSelect = () => true, note }: StatusPopoverProps) {
   const styles = useStyles();
   const { palette } = useTheme();
 
@@ -60,8 +62,13 @@ export function StatusPopover({ visible, subtitle, current, onSelect, onClose, a
   return (
     <ModalPanel visible={visible} onClose={onClose} placement="center">
       <PickerModalHeader title="Cambiar estado" subtitle={subtitle} onClose={onClose} compact />
-      {OPTIONS.map(renderRow)}
-      {allowCancel ? (
+      {note ? (
+        <AppText variant="small" tone="secondary">
+          {note}
+        </AppText>
+      ) : null}
+      {OPTIONS.filter((status) => status === current || canSelect(status)).map(renderRow)}
+      {canSelect('cancelled') ? (
         <>
           <Divider spaced />
           {renderRow('cancelled')}

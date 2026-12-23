@@ -1,22 +1,24 @@
 import { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { canViewPayments, occupiesSlot, sumCollectedByCurrency } from '@turnos/core';
 
 import { useAuth } from '../../../../src/auth/AuthProvider';
-import { loadAppointmentDetail } from '../../../../src/appointments/appointmentDetail';
+import {
+  type AppointmentLineDetail,
+  loadAppointmentDetail,
+} from '../../../../src/appointments/appointmentDetail';
 import { appointmentReminderMessage } from '../../../../src/appointments/reminder';
 import { sendWhatsAppMessage } from '../../../../src/lib/contactLinks';
-import { observePaymentsForAppointment, voidPayment } from '../../../../src/appointments/paymentRepository';
+import { observePaymentsForAppointment } from '../../../../src/appointments/paymentRepository';
 import { useBusinessSettings } from '../../../../src/business/businessSettingsRepository';
 import type { PaymentModel } from '../../../../src/database';
 import { useObservable } from '../../../../src/lib/useObservable';
 import { describeAmounts } from '../../../../src/lib/currencyDisplay';
-import { formatMoney } from '../../../../src/lib/money';
 import { formatIsoDateLong } from '../../../../src/lib/clock';
 import { useFormatTime } from '../../../../src/lib/hourFormat';
 import { AppScreen } from '../../../../src/components';
-import { AppText, Button, IconButton, ServiceTag } from '../../../../src/components/atoms';
+import { AppText, Button } from '../../../../src/components/atoms';
 import { DetailRow, DetailStatusBanner, SectionHeading } from '../../../../src/components/detail';
 import { StatusPopover } from '../../../../src/components/agenda';
 import { toAppointmentStatus } from '../../../../src/appointments/status';
@@ -24,18 +26,10 @@ import { formatTimeRange, hasOpenEnd } from '../../../../src/appointments/timeRa
 import { useAppointmentStatusChange } from '../../../../src/appointments/useAppointmentStatusChange';
 import { createStyles, tabularNums } from '../../../../src/theme';
 
-const METHOD_LABEL: Record<string, string> = {
-  cash: 'Efectivo',
-  card: 'Tarjeta',
-  transfer: 'Transferencia',
-  other: 'Otro',
-};
-
 interface DetailData {
   statusKey: string;
   clientName: string;
-  workerName: string;
-  serviceNames: string[];
+  lines: AppointmentLineDetail[];
   dateTime: string;
   /** "10:00–10:10", para el subtítulo del selector de estado. */
   timeRange: string;
@@ -79,6 +73,8 @@ export default function AppointmentDetailScreen() {
     baseCurrency,
   );
 
+  const openPayments = () => router.push(`/(app)/appointments/${id}/payment`);
+
   // Se recarga cada vez que la pantalla vuelve a enfocarse (p. ej. tras editar el turno).
   useFocusEffect(
     useCallback(() => {
@@ -86,14 +82,15 @@ export default function AppointmentDetailScreen() {
     let alive = true;
     void (async () => {
       try {
-        const { appointment: appt, serviceNames, clientName, clientPhone, workerName } =
-          await loadAppointmentDetail(profile, id);
+        const { appointment: appt, lines, clientName, clientPhone } = await loadAppointmentDetail(
+          profile,
+          id,
+        );
         if (!alive) return;
         setData({
           statusKey: appt.status,
           clientName,
-          workerName,
-          serviceNames: serviceNames.length > 0 ? serviceNames : ['Sin servicios'],
+          lines,
           dateTime: hasOpenEnd(appt.startTime, appt.endTime)
             ? `${formatIsoDateLong(appt.date)} · ${formatTime(appt.startTime)} · duración libre`
             : `${formatIsoDateLong(appt.date)} · ${formatTimeRange(appt.startTime, appt.endTime, formatTime)}`,
@@ -102,7 +99,8 @@ export default function AppointmentDetailScreen() {
             clientName,
             date: appt.date,
             time: formatTime(appt.startTime),
-            serviceNames,
+            // Un servicio repartido entre dos personas se nombra una vez.
+            serviceNames: [...new Set(lines.map((line) => line.serviceName))],
             businessName: businessName || undefined,
           }),
           clientPhone,
@@ -131,13 +129,12 @@ export default function AppointmentDetailScreen() {
         />
 
         <DetailRow label="Cliente" value={data?.clientName ?? '—'} />
-        <DetailRow label="Trabajador" value={data?.workerName ?? '—'} />
-        <DetailRow label="Servicios">
-          <View style={styles.tags}>
-            {(data?.serviceNames ?? []).map((name) => (
-              <ServiceTag key={name} label={name} />
-            ))}
-          </View>
+        <DetailRow label="Servicios" value={data?.lines.length === 0 ? 'Sin servicios' : undefined}>
+          {(data?.lines ?? []).map((line) => (
+            <AppText key={line.id}>
+              {line.serviceName} · {line.workerName}
+            </AppText>
+          ))}
         </DetailRow>
         <DetailRow label="Fecha y hora" value={data?.dateTime ?? '—'} />
 
@@ -145,37 +142,30 @@ export default function AppointmentDetailScreen() {
           <>
             <SectionHeading
               title="Cobros"
-              action={{ label: 'Registrar', onPress: () => router.push(`/(app)/appointments/${id}/payment`) }}
+              action={{
+                label: payments.length > 0 ? 'Ver y registrar' : 'Registrar',
+                onPress: openPayments,
+              }}
             />
             {payments.length > 0 ? (
-              <>
-                {payments.map((p) => (
-                  <View key={p.id} style={styles.paymentRow}>
-                    <View style={styles.paymentInfo}>
-                      <AppText>{formatMoney(p.amount, p.currency)}</AppText>
-                      <AppText variant="small" tone="secondary">{METHOD_LABEL[p.method] ?? p.method}</AppText>
-                    </View>
-                    <IconButton
-                      icon="✕"
-                      variant="danger"
-                      onPress={() => {
-                        if (profile) void voidPayment(profile, p.id);
-                      }}
-                    />
-                  </View>
-                ))}
-                {/* F9: el total va en la moneda base; si no se puede convertir, por moneda. */}
-                <View style={styles.totalBox}>
-                  <AppText variant="small" tone="secondary">Total cobrado</AppText>
-                  <Text style={styles.totalValue}>{collected.baseTotal ?? collected.text}</Text>
-                  {collected.baseTotalIsApprox ? (
-                    <AppText variant="micro" tone="secondary">
-                      Aproximado, con las tasas de cambio de Ajustes.
-                    </AppText>
-                  ) : null}
-                  {collected.note ? <AppText variant="micro" tone="secondary">{collected.note}</AppText> : null}
-                </View>
-              </>
+              // El detalle y la anulación están en la pantalla de cobros. F9: el total va en la moneda
+              // base; si no se puede convertir, por moneda.
+              <Pressable
+                onPress={openPayments}
+                style={({ pressed }) => [styles.totalBox, pressed && styles.totalBoxPressed]}
+                accessibilityRole="button"
+              >
+                <AppText variant="small" tone="secondary">
+                  Total cobrado · {payments.length === 1 ? '1 cobro' : `${payments.length} cobros`}
+                </AppText>
+                <Text style={styles.totalValue}>{collected.baseTotal ?? collected.text}</Text>
+                {collected.baseTotalIsApprox ? (
+                  <AppText variant="micro" tone="secondary">
+                    Aproximado, con las tasas de cambio de Ajustes.
+                  </AppText>
+                ) : null}
+                {collected.note ? <AppText variant="micro" tone="secondary">{collected.note}</AppText> : null}
+              </Pressable>
             ) : (
               <Text style={styles.paymentsEmpty}>
                 Sin cobros registrados. Un turno puede cerrarse sin cobros.
@@ -212,7 +202,7 @@ export default function AppointmentDetailScreen() {
           if (id) void changeStatus(id, bannerStatus, status);
         }}
         onClose={() => setStatusOpen(false)}
-        allowCancel={profile?.role !== 'worker'}
+        canSelect={(status) => profile?.role !== 'worker' || status !== 'cancelled'}
       />
       {confirmModal}
     </AppScreen>
@@ -221,7 +211,6 @@ export default function AppointmentDetailScreen() {
 
 const useStyles = createStyles((t) => ({
   scroll: { paddingBottom: t.spacing.xxl },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   error: {
     color: t.palette.statusCancelledBorder,
     paddingHorizontal: t.spacing.xl,
@@ -234,16 +223,6 @@ const useStyles = createStyles((t) => ({
     paddingHorizontal: t.spacing.xl,
     paddingTop: t.spacing.xl,
   },
-  paymentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: t.spacing.xl,
-    paddingVertical: t.spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: t.palette.borderSubtle,
-  },
-  paymentInfo: { gap: t.spacing.xs },
   totalBox: {
     marginHorizontal: t.spacing.xl,
     marginTop: t.spacing.md,
@@ -252,6 +231,7 @@ const useStyles = createStyles((t) => ({
     borderRadius: t.radius.card,
     backgroundColor: t.palette.brandSoft,
   },
+  totalBoxPressed: { opacity: 0.85 },
   totalValue: {
     ...t.typeScale.figure,
     color: t.palette.textPrimary,

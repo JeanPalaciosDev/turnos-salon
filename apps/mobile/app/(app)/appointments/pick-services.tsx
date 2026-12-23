@@ -9,7 +9,8 @@ import { serviceDurationLabel, servicePriceLabel } from '../../../src/services/s
 import { matchesSearch } from '../../../src/lib/search';
 import {
   getAppointmentDraft,
-  patchAppointmentDraft,
+  setDraftServices,
+  suggestedWorker,
 } from '../../../src/appointments/appointmentDraft';
 import { createdFirst, useCreatedInPicker } from '../../../src/appointments/pickerCreation';
 import { PickerCreateRow, PickerScreen, ServiceOptionRow } from '../../../src/components/modals';
@@ -19,10 +20,18 @@ function pluralize(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-/** Pantalla 17 — Buscador de servicios (§8.7). Multi-select, datos reales. */
+/**
+ * Pantalla 17 — Buscador de servicios (§8.7). Multi-select, datos reales. Los nuevos quedan a nombre
+ * del último trabajador elegido, si los hace; un servicio con cobros no se puede desmarcar.
+ */
 export default function PickServicesModal() {
   const { profile } = useAuth();
-  const [selected, setSelected] = useState<string[]>(() => getAppointmentDraft().serviceIds);
+  const [selected, setSelected] = useState<string[]>(() =>
+    getAppointmentDraft().lines.map((l) => l.serviceId),
+  );
+  const [paid] = useState(() =>
+    getAppointmentDraft().lines.flatMap((l) => (l.hasPayments ? l.serviceId : [])),
+  );
 
   const services = useObservable(
     () => (profile ? observeServices(profile) : undefined),
@@ -35,7 +44,7 @@ export default function PickServicesModal() {
   const [worker, setWorker] = useState<{ name: string; serviceIds: string[] } | null>(null);
   const [showAll, setShowAll] = useState(false);
   useEffect(() => {
-    const { workerId } = getAppointmentDraft();
+    const { workerId } = suggestedWorker();
     if (!profile || !workerId) return;
     let alive = true;
     getWorker(profile, workerId)
@@ -65,14 +74,22 @@ export default function PickServicesModal() {
   const chosen = services.filter((s) => selected.includes(s.id));
   const chosenCount = pluralize(chosen.length, 'elegido', 'elegidos');
 
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    if (paid.includes(id)) return;
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
 
   const confirm = () => {
-    patchAppointmentDraft({
-      serviceIds: chosen.map((s) => s.id),
-      serviceNames: chosen.map((s) => s.name),
-    });
+    const usual = worker?.serviceIds ?? [];
+    setDraftServices(
+      chosen.map((s) => ({
+        id: s.id,
+        name: s.name,
+        priceAmount: s.defaultPriceAmount,
+        currency: s.defaultPriceCurrency,
+      })),
+      (id) => usual.length === 0 || usual.includes(id),
+    );
   };
 
   return (
@@ -81,7 +98,7 @@ export default function PickServicesModal() {
       subtitle={restricted && worker ? `Los que hace ${worker.name} · ${chosenCount}` : chosenCount}
       createLabel="Crear nuevo servicio"
       createHref="/(app)/services/new"
-      confirmLabel={`Agregar ${pluralize(chosen.length, 'servicio', 'servicios')}`}
+      confirmLabel={`Confirmar ${pluralize(chosen.length, 'servicio', 'servicios')}`}
       canConfirm={chosen.length > 0}
       emptyLabel="Elige al menos un servicio"
       onConfirm={confirm}
@@ -97,7 +114,11 @@ export default function PickServicesModal() {
           key={s.id}
           label={s.name}
           price={servicePriceLabel(s.defaultPriceAmount, s.defaultPriceCurrency)}
-          duration={serviceDurationLabel(s.durationMinutes)}
+          duration={
+            paid.includes(s.id)
+              ? 'Con cobros: no se puede quitar'
+              : serviceDurationLabel(s.durationMinutes)
+          }
           selected={selected.includes(s.id)}
           isNew={createdIds.includes(s.id)}
           onPress={() => toggle(s.id)}

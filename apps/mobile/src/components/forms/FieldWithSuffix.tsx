@@ -14,6 +14,8 @@ interface FieldWithSuffixProps {
   onSuffixPress?: () => void;
   /** Etiqueta accesible del sufijo tocable. */
   suffixAccessibilityLabel?: string;
+  /** Etiqueta accesible del campo, cuando no tiene un título propio al lado. */
+  accessibilityLabel?: string;
 }
 
 export function FieldWithSuffix({
@@ -24,6 +26,7 @@ export function FieldWithSuffix({
   keyboardType = 'number-pad',
   onSuffixPress,
   suffixAccessibilityLabel,
+  accessibilityLabel,
 }: FieldWithSuffixProps) {
   const [focused, setFocused] = useState(false);
   const styles = useStyles();
@@ -35,6 +38,7 @@ export function FieldWithSuffix({
         onChangeText={onChangeText}
         placeholder={placeholder}
         keyboardType={keyboardType}
+        accessibilityLabel={accessibilityLabel}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={styles.input}
@@ -76,6 +80,8 @@ const useStyles = createStyles((t) => ({
   },
   input: {
     flex: 1,
+    // En web el campo no se achica solo y empujaría el sufijo fuera del borde.
+    minWidth: 0,
     height: '100%',
     paddingHorizontal: t.spacing.md,
     ...t.typeScale.body,

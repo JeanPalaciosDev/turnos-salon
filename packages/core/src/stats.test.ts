@@ -129,8 +129,9 @@ describe('appointmentStats', () => {
     start_time: '10:00',
     status: 'done',
     client_id: 'clara',
-    services: [{ service_id: 'corte', price_weight: 1 }],
     collected: { CUP: 1000 },
+    // Un solo servicio: todo lo cobrado es suyo.
+    services: [{ service_id: 'corte', collected: extra.collected ?? { CUP: 1000 } }],
     ...extra,
   });
   const base = { lastVisitByClient: {}, today: '2030-03-01', inactiveDays: 45, baseCurrency: 'CUP', rates: RATES };
@@ -141,14 +142,25 @@ describe('appointmentStats', () => {
       appointments: [
         appt({ client_id: 'clara', collected: { CUP: 1000 } }),
         appt({ client_id: 'clara', collected: { USD: 2 } }),
-        appt({ client_id: 'luis', collected: { CUP: 5000 }, services: [{ service_id: 'corte', price_weight: 1 }, { service_id: 'color', price_weight: 3 }] }),
+        appt({ client_id: 'luis', collected: { CUP: 5000 }, services: [{ service_id: 'corte', collected: { CUP: 1250 } }, { service_id: 'color', collected: { CUP: 3750 } }] }),
         appt({ client_id: 'mara', status: 'cancelled', collected: { CUP: 99999 } }),
       ],
     });
     expect(stats.top_clients.map((c) => [c.id, c.total, c.count])).toEqual([['luis', 5000, 1], ['clara', 3000, 2]]);
     expect(stats.top_services_by_count[0]).toMatchObject({ id: 'corte', count: 3 });
-    // Luis: 5000 repartidos 1:3 (corte 1250, color 3750). Clara: corte 1000 + 2000.
+    // Luis: corte 1250 y color 3750. Clara: corte 1000 + 2000.
     expect(stats.top_services_by_revenue.map((s) => [s.id, s.total])).toEqual([['corte', 4250], ['color', 3750]]);
+  });
+
+  it('un servicio compartido por dos personas cuenta una vez y suma los dos cobros', () => {
+    const stats = appointmentStats({
+      ...base,
+      appointments: [
+        appt({ collected: { CUP: 3000 }, services: [{ service_id: 'color', collected: { CUP: 2000 } }, { service_id: 'color', collected: { CUP: 1000 } }] }),
+      ],
+    });
+    expect(stats.top_services_by_count).toEqual([{ id: 'color', count: 1, total: 0 }]);
+    expect(stats.top_services_by_revenue).toEqual([{ id: 'color', count: 0, total: 3000 }]);
   });
 
   it('clientes que no vuelven según el umbral de días', () => {

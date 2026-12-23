@@ -26,6 +26,12 @@ export function nowHm(timeZone?: string): string {
   return at(timeZone).toFormat('HH:mm');
 }
 
+/** Fecha ISO y hora "HH:mm" de un instante (ms) en la zona del negocio. */
+export function instantParts(ms: number, timeZone?: string): { date: string; time: string } {
+  const dt = DateTime.fromMillis(ms, timeZone ? { zone: timeZone } : undefined);
+  return { date: dt.toFormat('yyyy-LL-dd'), time: dt.toFormat('HH:mm') };
+}
+
 /** Formato de hora visible: 12 horas con AM/PM o 24 horas. */
 export type HourFormat = '12h' | '24h';
 

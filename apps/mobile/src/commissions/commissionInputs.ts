@@ -1,17 +1,21 @@
 import { Q } from '@nozbe/watermelondb';
 import {
+  type AppointmentLine,
   comparablePriceWeights,
-  type CommissionableServiceLine,
   type CommissionRule,
   type ExchangeRates,
+  type LinePayment,
   parseExchangeRates,
+  type PaymentMethod,
   type UserProfile,
   type WorkerCommissionConfig,
 } from '@turnos/core';
 import { TABLES } from '@turnos/models';
 
+import { linesByAppointment } from '../appointments/appointmentServiceRepository';
 import {
   database,
+  type AppointmentModel,
   type AppointmentServiceModel,
   type BusinessConfigModel,
   type PaymentModel,
@@ -49,18 +53,39 @@ export async function readCommissionsEnabled(profile: UserProfile): Promise<bool
   }
 }
 
-/** Peso de cada servicio del turno en el reparto de lo cobrado (precio snapshot comparable). */
-export function serviceWeights(
-  rows: AppointmentServiceModel[],
+/**
+ * Servicios de un turno para el dominio: quién hace cada uno y su precio comparable, que solo pesa
+ * para repartir los cobros que no dicen qué servicio pagan.
+ */
+export function toAppointmentLines(
+  rows: Pick<
+    AppointmentServiceModel,
+    'id' | 'serviceId' | 'workerId' | 'priceAmount' | 'priceCurrency'
+  >[],
   rates: ExchangeRates | null,
   baseCurrency: string
-): CommissionableServiceLine[] {
+): AppointmentLine[] {
   const weights = comparablePriceWeights(
-    rows.map((row) => ({ amount: row.priceAmount ?? 0, currency: row.priceCurrency ?? baseCurrency })),
+    rows.map((row) => ({ amount: row.priceAmount ?? 0, currency: row.priceCurrency || baseCurrency })),
     rates,
     baseCurrency
   );
-  return rows.map((row, i) => ({ service_id: row.serviceId, price_weight: weights[i] ?? 0 }));
+  return rows.map((row, i) => ({
+    line_id: row.id,
+    service_id: row.serviceId,
+    worker_id: row.workerId,
+    price_weight: weights[i] ?? 0,
+  }));
+}
+
+export function toLinePayment(payment: PaymentModel): LinePayment & { method: PaymentMethod } {
+  return {
+    amount: payment.amount,
+    currency: payment.currency,
+    method: payment.method as PaymentMethod,
+    is_deleted: payment.isDeleted,
+    line_id: payment.appointmentServiceId,
+  };
 }
 
 function groupBy<T>(rows: T[], key: (row: T) => string): Map<string, T[]> {
@@ -73,30 +98,30 @@ function groupBy<T>(rows: T[], key: (row: T) => string): Map<string, T[]> {
   return map;
 }
 
-/** Cobros activos y filas puente activas de los turnos, agrupados por turno. */
-export async function loadPaymentsAndServices(
+/** Los turnos con sus servicios y cobros activos, listos para repartir lo cobrado (splitByWorker). */
+export async function loadLinesAndPayments(
   profile: UserProfile,
-  appointmentIds: string[]
-): Promise<{
-  paymentsByAppointment: Map<string, PaymentModel[]>;
-  servicesByAppointment: Map<string, AppointmentServiceModel[]>;
-}> {
-  if (appointmentIds.length === 0) {
-    return { paymentsByAppointment: new Map(), servicesByAppointment: new Map() };
-  }
+  appointments: AppointmentModel[],
+  rates: ExchangeRates | null,
+  baseCurrency: string
+) {
   const byAppointments = [
     Q.where('business_id', profile.business_id),
     Q.where('is_deleted', false),
-    Q.where('appointment_id', Q.oneOf(appointmentIds)),
+    Q.where('appointment_id', Q.oneOf(appointments.map((a) => a.id))),
   ];
-  const [payments, bridges] = await Promise.all([
+  const [payments, services] = await Promise.all([
     database.get<PaymentModel>(TABLES.PAYMENTS).query(...byAppointments).fetch(),
     database.get<AppointmentServiceModel>(TABLES.APPOINTMENT_SERVICES).query(...byAppointments).fetch(),
   ]);
-  return {
-    paymentsByAppointment: groupBy(payments, (p) => p.appointmentId),
-    servicesByAppointment: groupBy(bridges, (b) => b.appointmentId),
-  };
+  const paymentsByAppointment = groupBy(payments, (p) => p.appointmentId);
+  const lines = linesByAppointment(services);
+  return appointments.map((appointment) => ({
+    appointment_id: appointment.id,
+    worker_id: appointment.workerId,
+    lines: toAppointmentLines(lines.get(appointment.id) ?? [], rates, baseCurrency),
+    payments: (paymentsByAppointment.get(appointment.id) ?? []).map(toLinePayment),
+  }));
 }
 
 /** Trabajadores del negocio (activos e inactivos) y la configuración de comisión de cada uno. */

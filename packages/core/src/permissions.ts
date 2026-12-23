@@ -1,4 +1,5 @@
-import type { UserProfile, Appointment } from './types';
+import { FINAL_STATUSES } from './dayClosing';
+import type { UserProfile, Appointment, AppointmentStatus } from './types';
 
 /**
  * El owner tiene acceso total.
@@ -27,6 +28,20 @@ export function canCompleteAppointment(user: UserProfile, appointment: Appointme
   if (user.role === 'owner') return true;
   // Worker puede marcar completado solo sus propios turnos
   return user.worker_id === appointment.worker_id;
+}
+
+/**
+ * Estados que un trabajador puede poner en un turno suyo. Nunca Cancelado. En un turno compartido
+ * (00035) tampoco lo finaliza ni lo reabre: cerraría el turno de los demás; eso es del dueño. El
+ * servidor aplica la misma regla en set_own_appointment_status.
+ */
+export function canWorkerSetStatus(
+  appointment: { status: AppointmentStatus; isShared: boolean },
+  next: AppointmentStatus
+): boolean {
+  if (appointment.status === 'cancelled' || next === 'cancelled') return false;
+  if (!appointment.isShared) return true;
+  return !FINAL_STATUSES.includes(appointment.status) && !FINAL_STATUSES.includes(next);
 }
 
 export function canManageServices(user: UserProfile): boolean {

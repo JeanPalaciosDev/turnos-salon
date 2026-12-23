@@ -7,6 +7,12 @@ import { useFormatTime } from '../../lib/hourFormat';
 import { createStyles, themedShadow, useTheme } from '../../theme';
 import { AppText } from '../atoms';
 
+/** Servicio del turno y quién lo hace (sin nombre cuando quien mira es ese trabajador). */
+export interface AppointmentCardLine {
+  serviceName: string;
+  workerName?: string;
+}
+
 interface AppointmentCardProps {
   /** "HH:mm" (24 h); la tarjeta la muestra en el formato elegido. */
   time: string;
@@ -15,9 +21,10 @@ interface AppointmentCardProps {
   clientName: string;
   /** Teléfono del cliente, para distinguir nombres repetidos. El trabajador no lo recibe. */
   clientPhone?: string;
-  serviceName: string;
+  lines: AppointmentCardLine[];
+  /** El trabajador ve solo sus servicios: avisa que en el turno participa alguien más. */
+  shared?: boolean;
   status: AppointmentStatus;
-  workerName?: string;
   colorIndex?: number;
   onPress?: () => void;
   /** Si se pasa, el bloque de estado es pulsable y abre el cambio de estado. */
@@ -29,9 +36,9 @@ export function AppointmentCard({
   endTime,
   clientName,
   clientPhone,
-  serviceName,
+  lines,
+  shared = false,
   status,
-  workerName,
   colorIndex = 0,
   onPress,
   onStatusPress,
@@ -41,6 +48,14 @@ export function AppointmentCard({
   const { palette, personColors, tabularNums } = useTheme();
   const { border, bg } = statusColors(palette, status);
   const personColor = personColors[colorIndex % 3];
+
+  // Una sola persona: sus servicios juntos y su nombre. Varias: qué hace cada una.
+  const workerNames = [...new Set(lines.map((line) => line.workerName))];
+  const [onlyWorker] = workerNames.length === 1 ? workerNames : [];
+  const rows =
+    workerNames.length > 1
+      ? lines.map((line) => `${line.serviceName} · ${line.workerName ?? 'Sin asignar'}`)
+      : [onlyWorker, shared ? 'Turno compartido' : undefined].filter((text) => text !== undefined);
 
   const statusBlock = (
     <>
@@ -74,17 +89,19 @@ export function AppointmentCard({
             {clientPhone}
           </Text>
         ) : null}
-        <AppText tone="secondary" numberOfLines={1}>
-          {serviceName}
-        </AppText>
-        {workerName ? (
-          <View style={styles.workerRow}>
+        {workerNames.length > 1 ? null : (
+          <AppText tone="secondary" numberOfLines={2}>
+            {lines.map((line) => line.serviceName).join(' + ')}
+          </AppText>
+        )}
+        {rows.map((text, index) => (
+          <View key={index} style={styles.workerRow}>
             <View style={[styles.personDot, { backgroundColor: personColor }]} />
-            <AppText variant="small" tone="secondary" numberOfLines={1}>
-              {workerName}
+            <AppText variant="small" tone="secondary" numberOfLines={1} style={styles.workerText}>
+              {text}
             </AppText>
           </View>
-        ) : null}
+        ))}
       </View>
 
       <View style={styles.separator} />
@@ -153,6 +170,7 @@ const useStyles = createStyles((t) => ({
     gap: t.spacing.xs,
     marginTop: 2,
   },
+  workerText: { flexShrink: 1 },
   personDot: {
     width: 6,
     height: 6,

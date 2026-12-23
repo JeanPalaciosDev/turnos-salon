@@ -4,11 +4,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../../../../src/auth/AuthProvider';
 import { updateAppointmentWithServices } from '../../../../src/appointments/appointmentRepository';
 import { loadAppointmentDetail } from '../../../../src/appointments/appointmentDetail';
+import { getPaidLineIds } from '../../../../src/appointments/paymentRepository';
 import {
   draftToAppointment,
+  newDraftLine,
   resetAppointmentDraft,
 } from '../../../../src/appointments/appointmentDraft';
 import { AppointmentDraftFields } from '../../../../src/appointments/AppointmentDraftFields';
+import { requireBusinessBaseCurrency } from '../../../../src/services/serviceRepository';
 import { FormScreen } from '../../../../src/components/forms';
 import { useAppointmentForm } from '../../../../src/appointments/useAppointmentForm';
 
@@ -27,17 +30,28 @@ export default function AppointmentEditScreen() {
     let alive = true;
     void (async () => {
       try {
-        const { appointment: appt, serviceIds, serviceNames, clientName, workerName } =
-          await loadAppointmentDetail(profile, id);
+        const [{ appointment: appt, lines, clientName }, paid, baseCurrency] = await Promise.all([
+          loadAppointmentDetail(profile, id),
+          getPaidLineIds(profile, id),
+          requireBusinessBaseCurrency(profile),
+        ]);
         if (!alive) return;
         resetAppointmentDraft({
           clientId: appt.clientId,
           clientName,
-          workerId: appt.workerId,
-          // Un turno anterior sin trabajador abre el campo vacío: hay que elegir uno para guardar.
-          workerName: appt.workerId ? workerName : undefined,
-          serviceIds,
-          serviceNames,
+          lines: lines.map((line) =>
+            newDraftLine({
+              lineId: line.id,
+              serviceId: line.serviceId,
+              serviceName: line.serviceName,
+              workerId: line.workerId,
+              // Un turno anterior sin trabajador abre el campo vacío: hay que elegir uno para guardar.
+              workerName: line.workerId ? line.workerName : undefined,
+              priceAmount: line.priceAmount,
+              currency: line.priceCurrency || baseCurrency,
+              hasPayments: paid.has(line.id),
+            }),
+          ),
           date: appt.date,
           time: appt.startTime,
         });

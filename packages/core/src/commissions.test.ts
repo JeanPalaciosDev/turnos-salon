@@ -1,15 +1,39 @@
 import { describe, it, expect } from 'vitest';
+import { splitByWorker } from './appointmentLines';
 import {
   apportionAmount,
   areCommissionsEnabled,
   buildDashboardSummary,
-  calculateWorkerCommission,
+  calculateWorkerCommission as calculateFromShares,
   resolveCommissionRule,
   validateCommissionRule,
-  type CommissionableAppointment,
   type WorkerCommission,
   type WorkerCommissionConfig,
 } from './commissions';
+
+/** Turno con lo cobrado en total y los servicios con su precio: el cobro no dice qué paga. */
+type CommissionableAppointment = {
+  appointment_id: string;
+  collected: Record<string, number>;
+  services: { service_id: string; price_weight: number }[];
+};
+
+/** Comisión de un trabajador que hizo todos los servicios de cada turno (como antes de 00035). */
+function calculateWorkerCommission(
+  config: WorkerCommissionConfig,
+  appointments: CommissionableAppointment[],
+  base: string
+): WorkerCommission {
+  const shares = appointments.flatMap((appt) =>
+    splitByWorker({
+      appointment_id: appt.appointment_id,
+      worker_id: config.worker_id,
+      lines: appt.services.map((service, i) => ({ line_id: `l${i}`, ...service })),
+      payments: Object.entries(appt.collected).map(([currency, amount]) => ({ currency, amount })),
+    })
+  );
+  return calculateFromShares(config, shares.map((s) => s.share), base);
+}
 
 const pct = (value: number): WorkerCommissionConfig['default_rule'] => ({
   commission_type: 'percentage',
@@ -351,6 +375,24 @@ describe('buildDashboardSummary', () => {
     expect(summary.total_collected).toEqual({ ARS: 16000, USD: 2000 });
     expect(summary.total_commissions).toEqual({ ARS: 7000, USD: 800 });
     expect(summary.net).toEqual({ ARS: 9000, USD: 1200 });
+  });
+
+  it('un turno compartido por dos trabajadores cuenta una sola vez', () => {
+    const shares = splitByWorker({
+      appointment_id: 'a1',
+      worker_id: 'w1',
+      lines: [
+        { line_id: 'l1', service_id: 's1', price_weight: 1 },
+        { line_id: 'l2', service_id: 's2', worker_id: 'w2', price_weight: 1 },
+      ],
+      payments: [{ amount: 3000, currency: 'ARS', line_id: 'l1' }, { amount: 1000, currency: 'ARS', line_id: 'l2' }],
+    });
+    const summary = buildDashboardSummary(
+      shares.map((s) => calculateFromShares({ worker_id: s.worker_id, default_rule: pct(10) }, [s.share], 'ARS'))
+    );
+    expect(summary.completed_appointments).toBe(1);
+    expect(summary.total_collected).toEqual({ ARS: 4000 });
+    expect(summary.per_worker.map((w) => w.total_commission)).toEqual([{ ARS: 300 }, { ARS: 100 }]);
   });
 
   it('devuelve vacíos para un período sin trabajadores con turnos', () => {

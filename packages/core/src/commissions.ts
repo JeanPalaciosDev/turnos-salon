@@ -37,24 +37,22 @@ export type WorkerCommissionConfig = {
   overrides?: Record<string, CommissionRule>;
 };
 
-/** Servicio prestado en un turno, con su precio snapshot de la tabla puente. */
+/** Servicio que prestó el trabajador en un turno, con lo cobrado de ese servicio por moneda. */
 export type CommissionableServiceLine = {
   service_id: string;
-  /** Precio snapshot (entero). Solo pondera el reparto de lo cobrado entre servicios. */
-  price_weight: number;
+  collected: CurrencyAmounts;
 };
 
 /**
- * Turno finalizado de un trabajador, ya enriquecido con los datos que el cálculo
- * de comisión necesita. El repositorio de la app arma esta forma leyendo el turno,
- * sus cobros (sumCollectedByCurrency) y los servicios de la tabla puente
- * appointment_services. El cálculo es puro: no accede a la base.
+ * Parte de un turno finalizado que le corresponde a un trabajador. La arma `splitByWorker` a
+ * partir del turno, sus servicios y sus cobros: en un turno compartido, cada persona recibe solo
+ * sus servicios y lo cobrado de ellos.
  */
 export type CommissionableAppointment = {
   appointment_id: string;
-  /** Lo cobrado del turno por moneda real (F9: nunca convertido). */
+  /** Lo cobrado de sus servicios por moneda real (F9: nunca convertido). */
   collected: CurrencyAmounts;
-  /** Servicios del turno. Vacío si el turno no tiene filas puente. */
+  /** Sus servicios en el turno. Vacío si el turno no tiene filas puente. */
   services: CommissionableServiceLine[];
 };
 
@@ -130,9 +128,8 @@ export function resolveCommissionRule(
  * si existe, si no la regla por defecto del trabajador).
  *
  *  - percentage: porcentaje de lo cobrado, POR COBRO Y EN SU MONEDA (decisión F9): 10% de
- *    20 USD son 2 USD y 10% de 50.000 COP son 5.000 COP. Cuando el turno tiene varios
- *    servicios, lo cobrado en cada moneda se reparte entre ellos en proporción a su precio
- *    snapshot (apportionAmount) y cada parte se multiplica por su propio porcentaje.
+ *    20 USD son 2 USD y 10% de 50.000 COP son 5.000 COP. Lo cobrado de cada servicio se
+ *    multiplica por su propio porcentaje.
  *  - fixed_per_service: monto fijo por cada servicio prestado, en la moneda de la regla
  *    (la base del negocio si la regla no la indica), sin importar lo cobrado.
  *
@@ -164,30 +161,18 @@ export function calculateWorkerCommission(
         }
       }
     } else {
-      const rules = appt.services.map((service) => {
-        const override = config.overrides?.[service.service_id];
-        if (override) overriddenServiceCount += 1;
-        return override ?? config.default_rule;
-      });
-
-      for (const [currency, amount] of Object.entries(appt.collected)) {
-        const shares = apportionAmount(
-          amount,
-          appt.services.map((s) => s.price_weight)
-        );
-        rules.forEach((rule, index) => {
-          if (rule.commission_type === 'percentage') {
-            addNumerator(currency, shares[index] * rule.commission_value);
+      for (const service of appt.services) {
+        if (config.overrides?.[service.service_id]) overriddenServiceCount += 1;
+        const rule = resolveCommissionRule(config, service.service_id);
+        if (rule.commission_type === 'percentage') {
+          for (const [currency, amount] of Object.entries(service.collected)) {
+            addNumerator(currency, amount * rule.commission_value);
           }
-        });
-      }
-
-      rules.forEach((rule) => {
-        if (rule.commission_type !== 'percentage') {
+        } else {
           const currency = rule.commission_currency?.trim().toUpperCase() || base;
           fixed = addAmounts(fixed, { [currency]: rule.commission_value });
         }
-      });
+      }
     }
 
     const fromPercentage: CurrencyAmounts = {};
@@ -264,7 +249,7 @@ export function validateCommissionRule(rule: {
 
 /** Resumen del dashboard del owner para un período, por moneda real (F9). */
 export type DashboardSummary = {
-  /** Turnos finalizados considerados en el período. */
+  /** Turnos finalizados considerados en el período. Uno compartido cuenta una sola vez. */
   completed_appointments: number;
   /** Total cobrado en el período, por moneda. */
   total_collected: CurrencyAmounts;
@@ -295,7 +280,7 @@ export function buildDashboardSummary(perWorker: WorkerCommission[]): DashboardS
   }
 
   return {
-    completed_appointments: perWorker.reduce((sum, w) => sum + w.lines.length, 0),
+    completed_appointments: new Set(perWorker.flatMap((w) => w.lines.map((line) => line.appointment_id))).size,
     total_collected,
     total_commissions,
     net: addAmounts(total_collected, negatedCommissions),

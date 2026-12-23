@@ -8,7 +8,7 @@ import {
   type CommissionableAppointment,
   type DashboardSummary,
   type ExchangeRates,
-  sumCollectedByCurrency,
+  splitByWorker,
   type UserProfile,
   type WorkerCommission,
 } from '@turnos/core';
@@ -18,10 +18,9 @@ import { database, type AppointmentModel, type BusinessConfigModel } from '../da
 import { requireBusinessBaseCurrency } from '../services/serviceRepository';
 import { getSupabaseClient } from '../lib/supabase';
 import {
-  loadPaymentsAndServices,
+  loadLinesAndPayments,
   loadWorkersWithCommission,
   readExchangeRates,
-  serviceWeights,
 } from './commissionInputs';
 
 /** Comisión de un trabajador del período, con su nombre para la UI. */
@@ -77,11 +76,10 @@ export async function setCommissionsEnabled(
 
 /**
  * Calcula las comisiones del período para el owner. Un período es un rango de
- * fechas ISO "YYYY-MM-DD" inclusivo. Solo cuentan los turnos finalizados (done)
- * con trabajador asignado. Para cada turno se arma un CommissionableAppointment:
- * lo cobrado por moneda real (sumCollectedByCurrency, F9: sin convertir) y los
- * servicios (filas activas de la tabla puente). El cálculo de la
- * comisión por trabajador y la agregación del dashboard viven en @turnos/core.
+ * fechas ISO "YYYY-MM-DD" inclusivo. Solo cuentan los turnos finalizados (done).
+ * splitByWorker reparte cada turno entre quienes participaron: sus servicios y lo
+ * cobrado de ellos por moneda real (F9: sin convertir), igual que el cierre del día.
+ * El cálculo de la comisión y la agregación del dashboard viven en @turnos/core.
  *
  * Lectura puntual (no reactiva): cruza turnos + cobros + tabla puente y filtra
  * por rango, fuera del alcance de una query observable simple.
@@ -110,36 +108,13 @@ export async function getCommissionsForPeriod(
     loadWorkersWithCommission(profile),
   ]);
 
-  const assigned = appointments.filter((a) => a.workerId);
-  const { paymentsByAppointment, servicesByAppointment } = await loadPaymentsAndServices(
-    profile,
-    assigned.map((a) => a.id)
-  );
-
+  const withLines = await loadLinesAndPayments(profile, appointments, exchangeRates, baseCurrency);
   const commissionablesByWorker = new Map<string, CommissionableAppointment[]>();
-  for (const appointment of assigned) {
-    const workerId = appointment.workerId as string;
-    const appointmentPayments = paymentsByAppointment.get(appointment.id) ?? [];
-    const collected = sumCollectedByCurrency(
-      appointmentPayments.map((p) => ({
-        amount: p.amount,
-        currency: p.currency,
-        is_deleted: p.isDeleted,
-      }))
-    );
-
-    const entry: CommissionableAppointment = {
-      appointment_id: appointment.id,
-      collected,
-      // El precio snapshot pondera el reparto de lo cobrado entre servicios, que es lo que
-      // permite aplicar un porcentaje distinto por servicio. Con precios en monedas distintas,
-      // los pesos se llevan a la moneda base.
-      services: serviceWeights(servicesByAppointment.get(appointment.id) ?? [], exchangeRates, baseCurrency),
-    };
-
-    const list = commissionablesByWorker.get(workerId) ?? [];
-    list.push(entry);
-    commissionablesByWorker.set(workerId, list);
+  for (const { worker_id, share } of withLines.flatMap(splitByWorker)) {
+    commissionablesByWorker.set(worker_id, [
+      ...(commissionablesByWorker.get(worker_id) ?? []),
+      share,
+    ]);
   }
 
   const perWorker: WorkerCommissionView[] = [];

@@ -1,7 +1,7 @@
 ---
 area: Sync y backend
 tipo: Canónico
-resumen: "Catálogo de las migraciones 00001–00034: qué hace cada una y dónde está aplicada."
+resumen: "Catálogo de las migraciones 00001–00035: qué hace cada una y dónde está aplicada."
 actualizado: 2026-12-21
 ---
 
@@ -11,9 +11,9 @@ Una línea por migración de `backend/supabase/migrations/`. Las migraciones son
 verdad del schema: no se editan las aplicadas, se agrega la siguiente numerada. Antes de
 escribir una, lee la skill `turnos-supabase-migrations` y [[sync-schema-pitfalls]].
 
-**Estado de aplicación (as of 2026-12-21):** la base local tiene hasta `00034`. El host de
-Supabase tiene hasta `00032` (verificado con `npx supabase migration list --linked`); `00033` y
-`00034` están pendientes de subir. Que una migración exista en el repo no significa que esté
+**Estado de aplicación (as of 2026-12-23):** la base local tiene hasta `00035`. El host de
+Supabase tiene hasta `00034` según `.kiro/specs/deploy-y-mejoras/tasks.md` (2026-12-22); `00035`
+está pendiente de subir. Que una migración exista en el repo no significa que esté
 desplegada.
 
 | N.º | Qué hace | Toca sync | Notas |
@@ -52,6 +52,7 @@ desplegada.
 | 00032 | Comisión y salario del cierre en varias monedas: `day_closing_lines.commission_paid` y `salary_paid` (CurrencyAmounts en JSON, `CHECK` con `is_currency_amounts()`: claves ISO y enteros > 0) reemplazan y **borran** `commission_final`/`commission_currency`/`salary`/`salary_currency`, con backfill. `sync_apply_record` convierte el monto + moneda de un cliente < v9 con `day_closing_legacy_amount()`. `sync_pull` acepta v9 y **no envía las tablas del cierre a clientes < v9** | — | `SCHEMA_VERSION` 9; en local, `add_columns` + relleno SQL (solo SQLite) y `create_table` v7 con `legacyColumns`. Spec `cierre-del-dia`, fase 4. Cubierta por `npm run test:sql` |
 | 00033 | Duración y precio opcionales en servicios: `CHECK` relajados a `>= 0` (`services_duration_nonnegative`, `services_price_nonnegative`; 0 = sin duración fija / precio a definir) y `appointments_time_order` a `start_time <= end_time`. Un turno con fin = inicio (algún servicio sin duración fija) no ocupa rango: `assert_appointment_slot_available` y `validate_appointment_slot` no lo validan y lo ignoran como conflicto; la GiST no cambia (un `int4range` vacío no se solapa) | — | Sin datos ni `SCHEMA_VERSION` (sigue 9). Probada con `ROLLBACK` en local. Su lógica de solapamiento la reemplaza `00034` |
 | 00034 | Se permiten turnos solapados del mismo trabajador (atiende clientas intercaladas): se borra la GiST `appointments_no_overlapping_active_slots`; `assert_appointment_slot_available` solo valida formato y orden de fecha/hora (conserva la firma, la llaman `sync_apply_record` y las RPC del trabajador); `validate_appointment_slot` conserva los controles de acceso y nunca devuelve conflictos | — | Sin datos ni `SCHEMA_VERSION` (sigue 9). La app deja de validar en local (`packages/core`, `appointmentRepository`). Cubierta por `npm run test:sql` |
+| 00035 | Varios trabajadores por turno y cobros por servicio: `appointment_services.worker_id`, `payments.appointment_service_id` y `payments.payment_group_id`. RLS, `sync_pull` y RPC del trabajador pasan a "participa en el turno" (`worker_in_appointment`): recibe solo sus servicios y la marca `is_shared`, y no puede poner ni sacar Finalizado/Ausente en un turno compartido | Sí | `SCHEMA_VERSION` 10. Subirla antes que la OTA. Un cliente anterior que no manda las columnas nuevas no las borra; al pasar a v10 el pull reenvía las filas que las usan. Cubierta por `npm run test:sql` |
 
 ## Al agregar una migración
 

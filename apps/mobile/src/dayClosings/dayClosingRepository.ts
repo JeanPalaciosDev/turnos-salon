@@ -7,7 +7,6 @@ import {
   type DayClosingLineDraft,
   type ExchangeRates,
   parseExchangeRates,
-  type PaymentMethod,
   type UserProfile,
   normalizeAmounts,
   validateDayClosingLine,
@@ -16,11 +15,10 @@ import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
 import {
-  loadPaymentsAndServices,
+  loadLinesAndPayments,
   loadWorkersWithCommission,
   readCommissionsEnabled,
   readExchangeRates,
-  serviceWeights,
 } from '../commissions/commissionInputs';
 import {
   database,
@@ -143,10 +141,8 @@ async function currentDraft(
       )
       .fetch(),
   ]);
-  const { paymentsByAppointment, servicesByAppointment } = await loadPaymentsAndServices(
-    profile,
-    appointments.filter((a) => a.status === 'done').map((a) => a.id)
-  );
+  const withLines = await loadLinesAndPayments(profile, appointments, exchangeRates, baseCurrency);
+  const appointmentsById = new Map(appointments.map((a) => [a.id, a]));
 
   const draft = buildDayClosingDraft({
     date,
@@ -161,18 +157,10 @@ async function currentDraft(
       salary_currency: worker.salaryCurrency,
       commission: configFor(worker),
     })),
-    appointments: appointments.map((appointment) => ({
-      appointment_id: appointment.id,
-      date: appointment.date,
-      status: appointment.status,
-      worker_id: appointment.workerId,
-      payments: (paymentsByAppointment.get(appointment.id) ?? []).map((p) => ({
-        amount: p.amount,
-        currency: p.currency,
-        method: p.method as PaymentMethod,
-        is_deleted: p.isDeleted,
-      })),
-      services: serviceWeights(servicesByAppointment.get(appointment.id) ?? [], exchangeRates, baseCurrency),
+    appointments: withLines.map((appointment) => ({
+      ...appointment,
+      date,
+      status: appointmentsById.get(appointment.appointment_id)?.status ?? 'cancelled',
     })),
   });
   const pending = new Set(draft.pending_appointment_ids);
@@ -274,8 +262,9 @@ function draftAsInput(line: DayClosingLineDraft): DayClosingLineInput {
   return {
     workerId: line.worker_id,
     worked: line.worked,
-    commissionPaid: line.commission_paid,
-    salaryPaid: line.salary_paid,
+    // Sin "Trabajó hoy", los montos de la propuesta son solo una sugerencia.
+    commissionPaid: line.worked ? line.commission_paid : {},
+    salaryPaid: line.worked ? line.salary_paid : {},
   };
 }
 
@@ -380,7 +369,8 @@ export async function updateDayClosing(
 /**
  * R4.3 "Actualizar con los datos actuales": recalcula lo cobrado y la comisión calculada de un día
  * cerrado (p. ej., se registró un cobro tarde) y agrega a los trabajadores que falten. Conserva lo
- * editado por el dueño y las tasas congeladas.
+ * editado por el dueño y las tasas congeladas. Excepción: quien figuraba sin turnos y sin trabajar, y
+ * ahora tiene turnos, pasa a "Trabajó hoy" con su comisión y su salario; si no, lo suyo no contaría.
  */
 export async function refreshDayClosingFromCurrent(
   profile: UserProfile,
@@ -403,8 +393,11 @@ export async function refreshDayClosingFromCurrent(
     }),
     ...lines.map((line) =>
       line.prepareUpdate((record) => {
-        const fresh = draft.lines.find((d) => d.worker_id === line.workerId) ?? empty;
-        assignComputed(record, fresh);
+        const fresh = draft.lines.find((d) => d.worker_id === line.workerId);
+        if (fresh?.worked && !record.worked && record.appointmentsDone === 0 && fresh.appointments_done > 0) {
+          assignEditable(record, { ...draftAsInput(fresh), note: record.note });
+        }
+        assignComputed(record, fresh ?? empty);
         record.updatedAt = Date.now();
       })
     ),

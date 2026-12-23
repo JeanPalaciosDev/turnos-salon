@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import { Pressable, Text } from 'react-native';
 
 import { createStyles } from '../../theme';
 
 interface IconButtonProps {
-  icon: string;
+  /** Un carácter ("✕") o un icono ya armado (`NavIcon`). */
+  icon: ReactNode;
   onPress?: () => void;
   variant?: 'default' | 'danger';
   /** Lo que lee el lector de pantalla: el ícono solo no dice qué hace. */
@@ -25,7 +27,11 @@ export function IconButton({ icon, onPress, variant = 'default', accessibilityLa
       // Se dibuja de 36px (tamaño del diseño) con área pulsable de 44px.
       hitSlop={4}
     >
-      <Text style={[styles.icon, variant === 'danger' && styles.iconDanger]}>{icon}</Text>
+      {typeof icon === 'string' ? (
+        <Text style={[styles.icon, variant === 'danger' && styles.iconDanger]}>{icon}</Text>
+      ) : (
+        icon
+      )}
     </Pressable>
   );
 }

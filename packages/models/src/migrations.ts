@@ -46,7 +46,8 @@ export const migrations: Migration[] = [
     // existentes (es solo validación de escritura), así que no requieren step.
     toVersion: 2,
     steps: [
-      { type: 'create_table', name: 'appointment_services' },
+      // worker_id llega en v10.
+      { type: 'create_table', name: 'appointment_services', omitColumns: ['worker_id'] },
       {
         type: 'add_columns',
         table: 'services',
@@ -159,6 +160,31 @@ export const migrations: Migration[] = [
           'UPDATE "day_closing_lines" SET ' +
           `"commission_paid" = CASE WHEN "commission_final" IS NULL OR "commission_final" <= 0 OR TRIM(COALESCE("commission_currency", '')) = '' THEN '{}' ELSE '{"' || UPPER(TRIM("commission_currency")) || '":' || CAST("commission_final" AS INTEGER) || '}' END, ` +
           `"salary_paid" = CASE WHEN "salary" IS NULL OR "salary" <= 0 OR TRIM(COALESCE("salary_currency", '')) = '' THEN '{}' ELSE '{"' || UPPER(TRIM("salary_currency")) || '":' || CAST("salary" AS INTEGER) || '}' END;`,
+      },
+    ],
+  },
+  {
+    // v10 (2026-12): trabajador por servicio, cobros por servicio y turnos compartidos (SQL:
+    // 00035). Sin relleno: vacío ya significa "el trabajador del turno" y "cobro del turno entero".
+    toVersion: 10,
+    steps: [
+      {
+        type: 'add_columns',
+        table: 'appointments',
+        columns: [{ name: 'is_shared', type: 'boolean', isOptional: true }],
+      },
+      {
+        type: 'add_columns',
+        table: 'appointment_services',
+        columns: [{ name: 'worker_id', type: 'string', isOptional: true }],
+      },
+      {
+        type: 'add_columns',
+        table: 'payments',
+        columns: [
+          { name: 'appointment_service_id', type: 'string', isOptional: true },
+          { name: 'payment_group_id', type: 'string', isOptional: true },
+        ],
       },
     ],
   },

@@ -62,7 +62,8 @@ lo proponga sin escribirlo cada vez.
    pago.
 4. **Una fila por cada trabajador activo**, atienda clientes o no, más cualquier trabajador
    inactivo que haya tenido turnos ese día. Cada fila muestra:
-   - interruptor "Trabajó hoy" (activado por defecto);
+   - interruptor "Trabajó hoy": activado si tuvo algún turno no cancelado ese día; quien no tuvo
+     turnos viene apagado y, si cobra salario, el dueño lo activa a mano (2026-12-23);
    - turnos finalizados del día y lo cobrado en ellos;
    - comisión calculada (referencia, no editable);
    - comisión final (editable, monto y moneda);
@@ -95,7 +96,8 @@ lo proponga sin escribirlo cada vez.
 2. Editarlo no recalcula las tasas congeladas ni lo cobrado guardado.
 3. La pantalla ofrece "Actualizar con los datos actuales", que vuelve a tomar lo cobrado y las
    comisiones calculadas del día (por si se anuló o agregó un cobro después de cerrar) sin tocar
-   los valores editados a mano ni las tasas.
+   los valores editados a mano ni las tasas. Quien figuraba sin turnos y sin trabajar, y ahora
+   tiene turnos finalizados, pasa a "Trabajó hoy" con su comisión y su salario.
 
 ### R5. Confirmación al finalizar un turno sin cobro
 

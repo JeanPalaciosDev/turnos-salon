@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createAppointmentWithServices, setAppointmentStatus } from '../appointments/appointmentRepository';
+import { getAppointmentServices } from '../appointments/appointmentServiceRepository';
 import { recordPayment } from '../appointments/paymentRepository';
 import { closeDay } from '../dayClosings/dayClosingRepository';
 import { ANA, CLARA, CORTE, owner, seedBusiness, worker } from '../test/fixtures';
@@ -18,11 +19,13 @@ async function finishedVisit(date: string, amount: number) {
   const appt = await createAppointmentWithServices(owner, {
     date,
     startTime: '10:00',
-    serviceIds: [CORTE],
-    workerId: ANA,
+    lines: [{ serviceId: CORTE, workerId: ANA }],
     clientId: CLARA,
   });
-  await recordPayment(owner, { appointmentId: appt.id, amount, currency: 'ARS', method: 'cash' });
+  const [line] = await getAppointmentServices(owner, appt.id);
+  await recordPayment(owner, {
+    appointmentId: appt.id, currency: 'ARS', method: 'cash', parts: [{ lineId: line?.id, amount }],
+  });
   await setAppointmentStatus(owner, appt.id, 'done');
 }
 
@@ -60,8 +63,7 @@ describe('loadStats', () => {
     await createAppointmentWithServices(owner, {
       date: '2030-03-05',
       startTime: '10:00',
-      serviceIds: [CORTE],
-      workerId: ANA,
+      lines: [{ serviceId: CORTE, workerId: ANA }],
       clientId: CLARA,
     });
     const stats = statsFor(await loadStats(owner, options));

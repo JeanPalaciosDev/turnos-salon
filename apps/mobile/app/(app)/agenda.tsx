@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import type { AppointmentStatus } from '@turnos/core';
+import { type AppointmentStatus, canWorkerSetStatus } from '@turnos/core';
 
 import { useAuth } from '../../src/auth/AuthProvider';
 import { observeAppointmentsForDay } from '../../src/appointments/appointmentRepository';
+import {
+  linesByAppointment,
+  observeAppointmentServices,
+} from '../../src/appointments/appointmentServiceRepository';
 import { resetAppointmentDraft } from '../../src/appointments/appointmentDraft';
 import { useAppointmentStatusChange } from '../../src/appointments/useAppointmentStatusChange';
 import { formatTimeRange, hasOpenEnd } from '../../src/appointments/timeRange';
@@ -13,6 +17,7 @@ import { observeWorkers } from '../../src/workers/workerRepository';
 import { observeServiceCatalog } from '../../src/services/serviceRepository';
 import type {
   AppointmentModel,
+  AppointmentServiceModel,
   ClientModel,
   ServiceModel,
   WorkerModel,
@@ -61,6 +66,7 @@ export default function AgendaScreen() {
     id: string;
     status: AppointmentStatus;
     subtitle: string;
+    isShared: boolean;
   } | null>(null);
   // El trabajador cambia por RPC y sin cancelar; finalizar sin cobro pide confirmación.
   const { changeStatus, confirmModal } = useAppointmentStatusChange();
@@ -156,6 +162,31 @@ export default function AgendaScreen() {
     [services],
   );
 
+  // Todos los servicios del día, con quién hace cada uno.
+  const appointmentIds = appointments.map((a) => a.id);
+  const serviceRows = useObservable(
+    () => (profile ? observeAppointmentServices(profile, appointmentIds) : undefined),
+    [profile?.id, appointmentIds.join()],
+    [] as AppointmentServiceModel[],
+  );
+  const serviceRowsById = useMemo(() => linesByAppointment(serviceRows), [serviceRows]);
+  const cardLines = (a: AppointmentModel) => {
+    const rows: Pick<AppointmentServiceModel, 'serviceId' | 'workerId'>[] =
+      serviceRowsById.get(a.id) ?? [{ serviceId: a.serviceId ?? '', workerId: a.workerId }];
+    return rows.map((row) => {
+      const workerId = row.workerId ?? a.workerId;
+      return {
+        serviceName: serviceNames.get(row.serviceId) ?? '',
+        // El trabajador ya sabe que los servicios son suyos: no mostramos su propio nombre.
+        workerName: isWorker
+          ? undefined
+          : workerId
+            ? (workerNames.get(workerId) ?? 'Trabajador no disponible')
+            : 'Sin asignar',
+      };
+    });
+  };
+
   const items = appointments.map((a) => ({
     id: a.id,
     time: a.startTime,
@@ -163,13 +194,8 @@ export default function AgendaScreen() {
     endTime: hasOpenEnd(a.startTime, a.endTime) ? undefined : a.endTime,
     clientName: clientsById.get(a.clientId)?.name ?? 'Cliente',
     clientPhone: clientsById.get(a.clientId)?.phone,
-    serviceName: a.serviceId ? serviceNames.get(a.serviceId) ?? '' : '',
-    // El trabajador ya sabe que los turnos son suyos: no mostramos "Sin asignar" ni su propio nombre.
-    workerName: isWorker
-      ? undefined
-      : a.workerId
-        ? workerNames.get(a.workerId) ?? 'Trabajador no disponible'
-        : 'Sin asignar',
+    lines: cardLines(a),
+    shared: a.isShared,
     status: toAppointmentStatus(a.status),
   }));
 
@@ -238,6 +264,7 @@ export default function AgendaScreen() {
                   setStatusTarget({
                     id,
                     status: appt.status,
+                    isShared: appt.isShared,
                     subtitle: `${client} · ${formatTimeRange(appt.startTime, appt.endTime, formatTime)}`,
                   });
                 }
@@ -254,7 +281,14 @@ export default function AgendaScreen() {
           current={statusTarget?.status ?? 'created'}
           onSelect={(status) => void onSelectStatus(status)}
           onClose={() => setStatusTarget(null)}
-          allowCancel={!isWorker}
+          canSelect={(status) =>
+            !isWorker || (statusTarget !== null && canWorkerSetStatus(statusTarget, status))
+          }
+          note={
+            isWorker && statusTarget?.isShared
+              ? 'Es un turno compartido: solo el dueño lo finaliza.'
+              : undefined
+          }
         />
         {confirmModal}
       </View>

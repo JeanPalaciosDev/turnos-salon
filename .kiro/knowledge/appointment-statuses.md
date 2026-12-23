@@ -36,8 +36,8 @@ está en `docs/checklist-dispositivo.md` (§14) y en [[migrations-catalog]].
 | Actor | Vía | Estados permitidos | Sin conexión |
 |---|---|---|---|
 | Dueño | Popover de la agenda → escritura local + push genérico | Los 6 | Sí (offline-first) |
-| Trabajador | RPC `set_own_appointment_status` (`00024`) | Todos menos `cancelled`; no reabre un cancelado | No: requiere red y no escribe local; el pull trae el cambio |
-| Trabajador | RPC `complete_own_appointment` (`00023`), botón "Marcar próximo turno completado" | `created`/`pending`/`in_progress` → `done` | No |
+| Trabajador | RPC `set_own_appointment_status` (`00024`) | Todos menos `cancelled`; no reabre un cancelado. En un turno compartido, tampoco pone ni saca `done`/`no_show` (`00035`) | No: requiere red y no escribe local; el pull trae el cambio |
+| Trabajador | RPC `complete_own_appointment` (`00023`), botón "Marcar próximo turno completado" | `created`/`pending`/`in_progress` → `done`, salvo en turnos compartidos | No |
 
 - "Editar turno" ya no tiene selector de estado (2026-12-11): el estado solo se cambia desde el
   popover de la agenda y desde la tarjeta del inicio del trabajador.

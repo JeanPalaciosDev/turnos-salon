@@ -87,7 +87,7 @@ WHERE n.nspname = 'public' AND p.proname = 'sync_pull';
 ```
 
 Busca `p_schema_version NOT IN (...)` y confirma que tu version este incluida. Hoy acepta
-1 a 9 (00032). `npm run doctor` desde la raiz compara ambos lados y falla si divergen.
+1 a 10 (00035). `npm run doctor` desde la raiz compara ambos lados y falla si divergen.
 
 ## Trampa de los triggers y RPCs compartidas
 
@@ -173,7 +173,7 @@ Verificacion final obligatoria, en este orden:
 ## Reglas inamovibles
 
 - Migraciones numeradas INMUTABLES: no editar una aplicada, agregar la siguiente
-  (hoy la ultima es `00034`).
+  (hoy la ultima es `00035`).
 - Que una migracion exista en el repo NO significa que este desplegada. No afirmar deploy sin
   verificarlo contra el destino real (`npx supabase migration list`).
 - Sin service-role en el bundle: la autorizacion la aplican RLS y las RPCs `SECURITY DEFINER`

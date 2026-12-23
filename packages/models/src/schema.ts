@@ -34,8 +34,10 @@ export type TableName = (typeof TABLES)[keyof typeof TABLES];
  * v7 (2026-12): cierre del día (migración 00030) — tablas day_closings y day_closing_lines,
  * salario de referencia en workers.
  * v8 (2026-12): day_closing_lines.closing_date, copia de la fecha del cierre (migración 00031).
+ * v9 (2026-12): comisión y salario pagados en varias monedas (migración 00032).
+ * v10 (2026-12): trabajador por servicio y cobros por servicio (migración 00035).
  */
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 /**
  * Definición del schema para WatermelonDB.
@@ -124,10 +126,14 @@ export const schemaDefinition = {
         // service_id opcional: la fuente de verdad de servicios pasa a la tabla
         // puente appointment_services (varios servicios por turno).
         { name: 'service_id', type: 'string' as const, isOptional: true },
-        // worker_id obligatorio en la app; opcional aquí por los turnos anteriores a 2026-12-23.
+        // Trabajador principal: obligatorio en la app; opcional aquí por los turnos anteriores a
+        // 2026-12-23. En el teléfono de un trabajador es siempre él mismo (00035).
         { name: 'worker_id', type: 'string' as const, isOptional: true },
         { name: 'client_id', type: 'string' as const },
         { name: 'notes', type: 'string' as const, isOptional: true },
+        // v10 (00035): participan varios trabajadores. Lo calcula el servidor y solo lo recibe el
+        // trabajador; no es una columna de Postgres.
+        { name: 'is_shared', type: 'boolean' as const, isOptional: true },
         { name: 'updated_at', type: 'number' as const },
         { name: 'sync_version', type: 'number' as const },
         { name: 'is_deleted', type: 'boolean' as const },
@@ -138,6 +144,8 @@ export const schemaDefinition = {
         { name: 'business_id', type: 'string' as const },
         { name: 'appointment_id', type: 'string' as const },
         { name: 'service_id', type: 'string' as const },
+        // v10 (00035): quién hace el servicio. Vacío = el trabajador principal del turno.
+        { name: 'worker_id', type: 'string' as const, isOptional: true },
         { name: 'duration_minutes', type: 'number' as const, isOptional: true },
         { name: 'price_amount', type: 'number' as const, isOptional: true },
         { name: 'price_currency', type: 'string' as const, isOptional: true },
@@ -150,6 +158,9 @@ export const schemaDefinition = {
       columns: [
         { name: 'business_id', type: 'string' as const },
         { name: 'appointment_id', type: 'string' as const },
+        // v10 (00035): servicio que paga (vacío = el turno entero) y grupo de cobros registrados juntos.
+        { name: 'appointment_service_id', type: 'string' as const, isOptional: true },
+        { name: 'payment_group_id', type: 'string' as const, isOptional: true },
         { name: 'amount', type: 'number' as const },
         { name: 'currency', type: 'string' as const },
         { name: 'method', type: 'string' as const },

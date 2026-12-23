@@ -109,6 +109,8 @@ Criterios de aceptación:
 1. CUANDO se crea o mueve un turno ENTONCES el sistema DEBE validar que no se solape con otro del mismo worker.
 2. La base DEBE proteger slots activos con exclusión GiST y el sync DEBE validar el intervalo transaccionalmente.
 3. Un worker DEBE ver solo su propia agenda y poder marcar completado vía `complete_own_appointment`.
+4. Un turno DEBE admitir varios trabajadores, uno por servicio. En un turno compartido, cada worker
+   DEBE ver solo sus servicios y solo el owner DEBE poder finalizarlo.
 
 ### R9 — Cobros, comisiones y dashboard
 
@@ -116,7 +118,8 @@ Criterios de aceptación:
 
 Criterios de aceptación:
 
-1. Un appointment DEBE admitir múltiples pagos con método, cada uno en la moneda en que se cobró.
+1. Un appointment DEBE admitir múltiples pagos con método, cada uno en la moneda en que se cobró y
+   asociado al servicio del turno (y a su trabajador) que paga. Un pago PUEDE cubrir varios servicios.
 2. Las comisiones DEBEN calcularse en `@turnos/core` sobre pagos/turnos del período, por moneda
    real. La conversión a `base_currency` es solo visual, con tasas cargadas por el owner
    (decisión F9 del 2026-12-15).

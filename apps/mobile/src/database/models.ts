@@ -312,7 +312,10 @@ export class AppointmentModel extends SyncedModel {
     this.writeOptional('service_id', value);
   }
 
-  /** worker_id obligatorio en la app; opcional aquí por los turnos anteriores a 2026-12-23. */
+  /**
+   * Trabajador principal: el de los servicios que no indican otro. Obligatorio en la app; opcional
+   * aquí por los turnos anteriores a 2026-12-23. En el teléfono de un trabajador es él mismo.
+   */
   get workerId(): string | undefined {
     return this.readOptional('worker_id');
   }
@@ -329,6 +332,11 @@ export class AppointmentModel extends SyncedModel {
     this._setRaw('client_id', value);
   }
 
+  /** Participan varios trabajadores. Solo lo recibe el trabajador; lo calcula el servidor (00035). */
+  get isShared(): boolean {
+    return this._getRaw('is_shared') === true;
+  }
+
   get notes(): string | undefined {
     return this.readOptional('notes');
   }
@@ -340,6 +348,24 @@ export class AppointmentModel extends SyncedModel {
 
 export class PaymentModel extends SyncedModel {
   static table = TABLES.PAYMENTS;
+
+  /** Servicio del turno que paga (00035). Sin valor = cobro del turno entero. */
+  get appointmentServiceId(): string | undefined {
+    return this.readOptional('appointment_service_id');
+  }
+
+  set appointmentServiceId(value: string | undefined) {
+    this.writeOptional('appointment_service_id', value);
+  }
+
+  /** Une los cobros registrados juntos: un pago que cubre varios servicios. */
+  get paymentGroupId(): string | undefined {
+    return this.readOptional('payment_group_id');
+  }
+
+  set paymentGroupId(value: string | undefined) {
+    this.writeOptional('payment_group_id', value);
+  }
 
   get appointmentId(): string {
     return this.read('appointment_id');
@@ -423,6 +449,15 @@ export class AppointmentServiceModel extends SyncedModel {
 
   set serviceId(value: string) {
     this._setRaw('service_id', value);
+  }
+
+  /** Quién hace el servicio (00035). Sin valor = el trabajador principal del turno. */
+  get workerId(): string | undefined {
+    return this.readOptional('worker_id');
+  }
+
+  set workerId(value: string | undefined) {
+    this.writeOptional('worker_id', value);
   }
 
   get durationMinutes(): number | undefined {

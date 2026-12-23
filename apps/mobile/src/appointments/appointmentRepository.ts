@@ -5,32 +5,36 @@ import {
   canCancelAppointment,
   canCreateAppointment,
   canEditAppointment,
-  type UserProfile,
+  canWorkerSetStatus,
   isFlexibleDuration,
+  type UserProfile,
 } from '@turnos/core';
 import { TABLES } from '@turnos/models';
 
 import { generateUuidV7 } from '../auth/uuid';
 import { database, type AppointmentModel, type ServiceModel } from '../database';
 import { getSupabaseClient } from '../lib/supabase';
-import { setAppointmentServices } from './appointmentServiceRepository';
+import {
+  type AppointmentLineDraft,
+  getAppointmentServices,
+  prepareAppointmentLines,
+} from './appointmentServiceRepository';
+import { getPaidLineIds } from './paymentRepository';
 import { ValidationError } from '../lib/errors';
 
 /**
- * Borrador de turno: varios servicios y trabajador obligatorio (decisión de Jean, 2026-12-23; en
- * la base la columna sigue opcional por los turnos anteriores). La hora de fin se deriva de la suma
- * de duraciones de los servicios elegidos.
+ * Borrador de turno: uno o más servicios, cada uno con su trabajador y su precio (decisión de Jean,
+ * 2026-12-23). La hora de fin se deriva de la suma de duraciones de los servicios.
  */
 export type AppointmentFullDraft = {
   date: string; // "YYYY-MM-DD"
   startTime: string; // "HH:mm"
-  serviceIds: string[];
-  workerId: string;
+  /** Servicios en orden. El trabajador del primero queda como principal del turno. */
+  lines: AppointmentLineDraft[];
   clientId: string;
   notes?: string;
 };
 
-const WORKER_REQUIRED_MESSAGE = 'Elige un trabajador.';
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -87,25 +91,83 @@ function deriveEndTime(startTime: string, durationMinutes: number): string {
 
 /**
  * Hora de fin a partir de la suma de duraciones de los servicios del turno (30 minutos si no
- * suman nada, p. ej. servicios borrados). Rechaza si cruza medianoche.
+ * suman nada, p. ej. servicios borrados). Rechaza si cruza medianoche. Un servicio que se
+ * reparten dos personas cuenta una sola vez: lo hacen juntas.
  * Si al menos un servicio no tiene duración fija (00033), todo el turno queda sin hora de fin:
  * fin = inicio (decisión de Jean, 2026-12-21).
  */
-async function deriveEndTimeForServices(
-  profile: UserProfile,
+function deriveEndTimeForServices(
+  catalog: Map<string, ServiceModel>,
   serviceIds: string[],
   startTime: string
-): Promise<string> {
-  const services = await getServicesCollection()
-    .query(Q.where('business_id', profile.business_id), Q.where('is_deleted', false))
-    .fetch();
-  const byId = new Map(services.map((s) => [s.id, s]));
-  const selected = serviceIds.flatMap((id) => byId.get(id) ?? []);
+): string {
+  const selected = [...new Set(serviceIds)].flatMap((id) => catalog.get(id) ?? []);
   if (selected.some((s) => isFlexibleDuration(s.durationMinutes))) {
     return startTime;
   }
   const totalDuration = selected.reduce((sum, s) => sum + s.durationMinutes, 0);
   return deriveEndTime(startTime, totalDuration || 30);
+}
+
+async function fetchCatalog(profile: UserProfile): Promise<Map<string, ServiceModel>> {
+  const services = await getServicesCollection()
+    .query(Q.where('business_id', profile.business_id), Q.where('is_deleted', false))
+    .fetch();
+  return new Map(services.map((s) => [s.id, s]));
+}
+
+function lineErrors(lines: AppointmentLineDraft[]): string[] {
+  if (lines.length === 0) return ['Elige al menos un servicio.'];
+  const errors: string[] = [];
+  if (lines.some((line) => !line.workerId)) {
+    errors.push(
+      lines.length === 1 ? 'Elige un trabajador.' : 'Elige un trabajador para cada servicio.'
+    );
+  }
+  const assigned = lines.filter((line) => line.workerId);
+  if (new Set(assigned.map((line) => `${line.serviceId} ${line.workerId}`)).size < assigned.length) {
+    errors.push('Un servicio compartido necesita trabajadores distintos.');
+  }
+  if (
+    lines.some(
+      ({ priceAmount }) =>
+        priceAmount !== undefined && (!Number.isInteger(priceAmount) || priceAmount < 0)
+    )
+  ) {
+    errors.push('Revisa los precios: deben ser un número mayor o igual a 0.');
+  }
+  return errors;
+}
+
+/** Valida el borrador y resuelve lo que comparten el alta y la edición. */
+async function prepareDraft(profile: UserProfile, draft: AppointmentFullDraft) {
+  const date = draft.date.trim();
+  const startTime = draft.startTime.trim();
+  const errors: string[] = [];
+  if (!DATE_PATTERN.test(date)) errors.push('La fecha debe tener el formato AAAA-MM-DD.');
+  if (!TIME_PATTERN.test(startTime)) {
+    errors.push('La hora de inicio debe tener el formato HH:mm.');
+  }
+  if (!draft.clientId) errors.push('Elige un cliente.');
+  errors.push(...lineErrors(draft.lines));
+  const main = draft.lines[0];
+  if (errors.length > 0 || !main) throw new AppointmentValidationError(errors);
+
+  const catalog = await fetchCatalog(profile);
+  const serviceIds = draft.lines.map((line) => line.serviceId);
+  return {
+    catalog,
+    fields: {
+      date,
+      startTime,
+      endTime: deriveEndTimeForServices(catalog, serviceIds, startTime),
+      // Trabajador principal y servicio del turno: los del primer servicio (00035).
+      workerId: main.workerId,
+      serviceId: main.serviceId,
+      clientId: draft.clientId,
+      notes: draft.notes?.trim() || undefined,
+    },
+  };
 }
 
 function assertAppointmentBelongsToProfile(
@@ -195,55 +257,41 @@ export async function cancelAppointment(
 }
 
 /**
- * Crea un turno del modelo del rediseño: varios servicios (tabla puente) y
- * trabajador obligatorio. Deriva end_time de la suma de duraciones. Solo owner.
+ * Crea un turno con sus servicios, cada uno con su trabajador y su precio, en una sola escritura.
+ * Deriva end_time de la suma de duraciones. Solo owner.
  */
 export async function createAppointmentWithServices(
   profile: UserProfile,
   draft: AppointmentFullDraft
 ): Promise<AppointmentModel> {
   assertCanCreate(profile);
-
-  const date = draft.date.trim();
-  const startTime = draft.startTime.trim();
-  const errors: string[] = [];
-  if (!DATE_PATTERN.test(date)) errors.push('La fecha debe tener el formato AAAA-MM-DD.');
-  if (!TIME_PATTERN.test(startTime))
-    {errors.push('La hora de inicio debe tener el formato HH:mm.');}
-  if (!draft.clientId) errors.push('Elige un cliente.');
-  if (!draft.workerId) errors.push(WORKER_REQUIRED_MESSAGE);
-  if (draft.serviceIds.length === 0) errors.push('Elige al menos un servicio.');
-  if (errors.length > 0) throw new AppointmentValidationError([...new Set(errors)]);
-
-  // Sumar duraciones de los servicios elegidos.
-  const endTime = await deriveEndTimeForServices(profile, draft.serviceIds, startTime);
-
+  const { catalog, fields } = await prepareDraft(profile, draft);
   const id = generateUuidV7();
-  const notes = draft.notes?.trim() || undefined;
 
-  const appointment = await database.write(async () =>
-    getAppointmentsCollection().create((record) => {
+  return database.write(async () => {
+    const appointment = getAppointmentsCollection().prepareCreate((record) => {
       record._raw.id = id;
       record.businessId = profile.business_id;
-      record.date = date;
-      record.startTime = startTime;
-      record.endTime = endTime;
+      Object.assign(record, fields);
       record.status = 'created';
-      record.serviceId = draft.serviceIds[0]; // compat legacy
-      record.workerId = draft.workerId;
-      record.clientId = draft.clientId;
-      record.notes = notes;
       record.isDeleted = false;
       record.updatedAt = Date.now();
       record.syncVersion = 0;
-    })
-  );
-
-  await setAppointmentServices(profile, id, draft.serviceIds);
-  return appointment;
+    });
+    const main = { id, workerId: fields.workerId };
+    await database.batch(
+      appointment,
+      ...prepareAppointmentLines(profile, main, [], draft.lines, catalog)
+    );
+    return appointment;
+  });
 }
 
-/** Actualiza un turno multi-servicio (owner). Reemplaza el set de servicios. */
+/**
+ * Actualiza un turno y sus servicios (owner) en una sola escritura. No deja quitar un servicio que
+ * tiene cobros: ese dinero quedaría sin saber a quién suma. Cambiar quién lo hizo sí se puede, y
+ * sus cobros pasan a sumar a esa persona.
+ */
 export async function updateAppointmentWithServices(
   profile: UserProfile,
   appointmentId: string,
@@ -253,27 +301,27 @@ export async function updateAppointmentWithServices(
   if (!canEditAppointment(profile, toAppointment(appointment))) {
     throw new Error('Solo la cuenta owner puede editar turnos.');
   }
-  if (!draft.workerId) throw new AppointmentValidationError([WORKER_REQUIRED_MESSAGE]);
+  const { catalog, fields } = await prepareDraft(profile, draft);
+  const existing = await getAppointmentServices(profile, appointmentId);
+  const paid = await getPaidLineIds(profile, appointmentId);
+  const kept = new Set(draft.lines.map((line) => line.id));
+  if (existing.some((row) => paid.has(row.id) && !kept.has(row.id))) {
+    throw new AppointmentValidationError([
+      'No puedes quitar un servicio con cobros. Anula primero esos cobros.',
+    ]);
+  }
 
-  const date = draft.date.trim();
-  const startTime = draft.startTime.trim();
-  const endTime = await deriveEndTimeForServices(profile, draft.serviceIds, startTime);
-
-  await database.write(async () =>
-    appointment.update((record) => {
-      assertAppointmentBelongsToProfile(record, profile);
-      record.date = date;
-      record.startTime = startTime;
-      record.endTime = endTime;
-      record.serviceId = draft.serviceIds[0];
-      record.workerId = draft.workerId;
-      record.clientId = draft.clientId;
-      record.notes = draft.notes?.trim() || undefined;
-      record.updatedAt = Date.now();
-    })
-  );
-
-  await setAppointmentServices(profile, appointmentId, draft.serviceIds);
+  await database.write(async () => {
+    assertAppointmentBelongsToProfile(appointment, profile);
+    const main = { id: appointmentId, workerId: fields.workerId };
+    await database.batch(
+      appointment.prepareUpdate((record) => {
+        Object.assign(record, fields);
+        record.updatedAt = Date.now();
+      }),
+      ...prepareAppointmentLines(profile, main, existing, draft.lines, catalog)
+    );
+  });
   return appointment;
 }
 
@@ -291,6 +339,9 @@ export async function setOwnAppointmentStatus(
   if (profile.role !== 'worker') throw new Error('Solo un trabajador usa esta acción.');
   if (status === 'cancelled') throw new Error('Solo el dueño puede cancelar turnos.');
   if (appointment.status === 'cancelled') throw new Error('El turno está cancelado.');
+  if (!canWorkerSetStatus(appointment, status)) {
+    throw new Error('Este turno es compartido: solo el dueño puede finalizarlo o reabrirlo.');
+  }
 
   const { error } = await getSupabaseClient().rpc('set_own_appointment_status', {
     p_appointment_id: appointmentId,

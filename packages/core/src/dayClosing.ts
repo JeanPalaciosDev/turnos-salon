@@ -9,10 +9,12 @@
  * (`commission_paid`, `salary_paid`): el dueño puede pagar 100 CUP + 2 USD.
  */
 import {
-  calculateWorkerCommission,
-  type CommissionableServiceLine,
-  type WorkerCommissionConfig,
-} from './commissions';
+  type AppointmentWithLines,
+  appointmentWorkers,
+  type LinePayment,
+  splitByWorker,
+} from './appointmentLines';
+import { calculateWorkerCommission, type WorkerCommissionConfig } from './commissions';
 import {
   addAmounts,
   convertToBase,
@@ -20,7 +22,6 @@ import {
   type CurrencyAmounts,
   type ExchangeRates,
   subtractAmounts,
-  sumCollectedByCurrency,
 } from './currency';
 import type { AppointmentStatus, PaymentMethod } from './types';
 
@@ -32,22 +33,14 @@ import type { AppointmentStatus, PaymentMethod } from './types';
 export const FINAL_STATUSES: readonly AppointmentStatus[] = ['done', 'no_show', 'cancelled'];
 
 /** Cobro de un turno, tal como lo necesita el cierre. */
-export type DayClosingPaymentInput = {
-  amount: number;
-  currency: string;
-  method: PaymentMethod;
-  is_deleted?: boolean;
-};
+export type DayClosingPaymentInput = LinePayment & { method: PaymentMethod };
 
 /** Turno del día con sus cobros y servicios (filas activas de la tabla puente). */
-export type DayClosingAppointmentInput = {
-  appointment_id: string;
+export type DayClosingAppointmentInput = Omit<AppointmentWithLines, 'payments'> & {
   /** Fecha del turno, `YYYY-MM-DD`. El cierre agrupa por esta fecha (D4). */
   date: string;
   status: AppointmentStatus;
-  worker_id?: string;
   payments: DayClosingPaymentInput[];
-  services: CommissionableServiceLine[];
 };
 
 /** Trabajador con su regla de comisión y su salario de referencia por día. */
@@ -77,17 +70,20 @@ export type DayClosingDraftInput = {
 export type DayClosingLineDraft = {
   worker_id: string;
   worker_name: string;
-  /** "Trabajó hoy": activado por defecto. */
+  /** "Trabajó hoy": activado solo si tuvo algún turno no cancelado ese día. */
   worked: boolean;
-  /** Turnos finalizados del trabajador ese día. */
+  /** Turnos finalizados en los que participó ese día. */
   appointments_done: number;
-  /** Cobrado en sus turnos finalizados, por moneda. */
+  /** Cobrado de los servicios que hizo en turnos finalizados, por moneda. */
   collected: CurrencyAmounts;
   /** Comisión según las reglas, por moneda. Se guarda como referencia. */
   commission_calculated: CurrencyAmounts;
   /** Comisión que se paga, por moneda: prellenada con la calculada, sin convertir (D10). */
   commission_paid: CurrencyAmounts;
-  /** Salario del día, por moneda: prellenado con el de referencia de la ficha (D11). */
+  /**
+   * Salario del día, por moneda: prellenado con el de referencia de la ficha (D11). Si no trabajó es
+   * solo la sugerencia para cuando el dueño active "Trabajó hoy": no suma ni se guarda.
+   */
   salary_paid: CurrencyAmounts;
 };
 
@@ -132,7 +128,9 @@ export function normalizeAmounts(amounts: CurrencyAmounts): CurrencyAmounts {
 /**
  * Arma la propuesta de cierre de un día. Solo entran los turnos de esa fecha. Cobrado y comisión
  * salen de los turnos Finalizados: los Ausentes y Cancelados no suman. Aparecen todos los
- * trabajadores activos, atiendan clientes o no, y los inactivos que tienen algún turno ese día.
+ * trabajadores activos y los inactivos que tienen algún turno ese día. Quien no tuvo turnos (o
+ * todos se cancelaron) viene como que no trabajó: si cobra salario, el dueño lo activa a mano
+ * (decisión de Jean, 2026-12-23).
  */
 export function buildDayClosingDraft(input: DayClosingDraftInput): DayClosingDraft {
   const base = input.base_currency.trim().toUpperCase();
@@ -150,22 +148,22 @@ export function buildDayClosingDraft(input: DayClosingDraftInput): DayClosingDra
     }
   }
 
-  const workersWithAppointments = new Set(ofDay.map((appointment) => appointment.worker_id));
+  // En un turno compartido, a cada persona le corresponden sus servicios y lo cobrado de ellos.
+  const shares = done.flatMap(splitByWorker);
+  const workersWithAppointments = new Set(ofDay.flatMap(appointmentWorkers));
+  const workersOnDuty = new Set(
+    ofDay.filter((appointment) => appointment.status !== 'cancelled').flatMap(appointmentWorkers)
+  );
   const lines = input.workers
     .filter((worker) => worker.is_active || workersWithAppointments.has(worker.worker_id))
     .map((worker): DayClosingLineDraft => {
-      const own = done.filter((appointment) => appointment.worker_id === worker.worker_id);
-      const commissionables = own.map((appointment) => ({
-        appointment_id: appointment.appointment_id,
-        collected: sumCollectedByCurrency(appointment.payments),
-        services: appointment.services,
-      }));
-      const commission = calculateWorkerCommission(worker.commission, commissionables, base);
+      const own = shares.filter((s) => s.worker_id === worker.worker_id).map((s) => s.share);
+      const commission = calculateWorkerCommission(worker.commission, own, base);
       const calculated = input.commissions_enabled ? commission.total_commission : {};
       return {
         worker_id: worker.worker_id,
         worker_name: worker.name,
-        worked: true,
+        worked: workersOnDuty.has(worker.worker_id),
         appointments_done: own.length,
         collected: commission.total_collected,
         commission_calculated: calculated,

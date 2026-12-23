@@ -27,8 +27,7 @@ beforeEach(async () => {
   const appt = await createAppointmentWithServices(owner, {
     date: DAY,
     startTime: '10:00',
-    serviceIds: [CORTE],
-    workerId: ANA,
+    lines: [{ serviceId: CORTE, workerId: ANA }],
     clientId: CLARA,
   });
   await setAppointmentStatus(owner, appt.id, 'done');

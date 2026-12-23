@@ -20,6 +20,8 @@ interface FormScreenProps {
   onSubmit: () => Promise<void>;
   /** Deshabilita el botón principal además de mientras `busy`. */
   submitDisabled?: boolean;
+  /** Texto del botón que sale sin guardar. */
+  cancelLabel?: string;
   /**
    * Acciones del menú ⋯ del encabezado (pantallas de edición). Con menú, el pie lleva solo el
    * botón principal, para que el teclado no tape los campos. Sin menú, el pie suma "Cancelar".
@@ -42,6 +44,7 @@ export function FormScreen({
   busy,
   onSubmit,
   submitDisabled = false,
+  cancelLabel = 'Cancelar',
   menuActions,
   overlay,
   children,
@@ -75,7 +78,7 @@ export function FormScreen({
 
       <FormFooter>
         {hasMenu ? null : (
-          <Button variant="secondary" label="Cancelar" onPress={() => router.back()} />
+          <Button variant="secondary" label={cancelLabel} onPress={() => router.back()} />
         )}
         <Button
           variant="primary"

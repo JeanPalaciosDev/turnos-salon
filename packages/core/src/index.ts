@@ -4,6 +4,7 @@ export * from './permissions';
 export * from './payments';
 export * from './currency';
 export * from './commissions';
+export * from './appointmentLines';
 export * from './contacts';
 export * from './dayClosing';
 export * from './stats';

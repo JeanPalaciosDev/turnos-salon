@@ -11,7 +11,7 @@ export function LinkText({ label, onPress }: LinkTextProps) {
   const styles = useStyles();
 
   return (
-    <Pressable onPress={onPress} accessibilityRole="link">
+    <Pressable onPress={onPress} accessibilityRole="link" hitSlop={12}>
       {({ pressed }) => (
         <Text style={[styles.text, pressed && styles.textPressed]}>{label}</Text>
       )}

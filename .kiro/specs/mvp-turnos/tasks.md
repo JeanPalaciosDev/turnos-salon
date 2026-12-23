@@ -412,7 +412,7 @@
   - Borrados por no usarse fuera de la galería: `ColorSwatch`, `CurrencySelect`, `QuickGrid`,
     `QuickList` y `ServiceCountPill`. La galería usa `ThemePanel` y muestra las piezas nuevas.
 
-- [-] 28. Selectores del turno: confirmar solo con algo elegido
+- [x] 28. Selectores del turno: confirmar solo con algo elegido
   - `PickerScreen`: sin selección, el botón queda desactivado y dice qué falta. Cambia el aspecto de
     todos los botones principales desactivados (`Button`).
   - Los tres selectores abren con lo ya elegido. Antes, confirmar en Trabajadores sin tocar nada
@@ -422,5 +422,28 @@
     turnos anteriores ni de versiones ya instaladas. Esos turnos se siguen viendo como "Sin asignar".
   - Lo creado desde un selector vuelve elegido, primero y con la etiqueta "Nuevo"
     (`src/appointments/pickerCreation.ts`); en Servicios se suma a los ya elegidos.
-  - _Pendiente: probar en dispositivo (alta desde los tres selectores, con y sin búsqueda escrita, y
-    edición de un turno con trabajador)._
+  - Validado por Jean en el S25 (development build, 2026-12-23).
+
+- [x] 29. Turnos con varios trabajadores y cobros por servicio
+  - Cada servicio del turno tiene su trabajador; el mismo servicio se puede repartir
+    entre varios. La primera elección de trabajador vale para todos los servicios.
+  - "Cobrar turno" funciona como una cuenta: se escribe un monto por servicio, se ve el total y una
+    sola acción registra un cobro por servicio. Los ya hechos están debajo de su servicio y se anulan
+    por separado; un servicio ya cobrado pide "Otro cobro" para no repetirlo por error.
+  - El precio del catálogo es solo una aproximación: no se usa ni se muestra en el turno ni en los
+    cobros (decisión de Jean, 2026-12-23). Solo reparte los cobros anteriores que no indican servicio.
+  - Cierre del día, comisiones y estadísticas usan lo cobrado de cada servicio. Un turno compartido
+    cuenta una vez en el negocio y una en cada participante. Los cobros anteriores se siguen
+    repartiendo por precio.
+  - Reglas aprobadas por Jean (2026-12-23): solo el dueño finaliza un turno compartido; cada
+    trabajador ve el turno con sus propios servicios, sin los ajenos ni los cobros; un servicio se
+    puede repetir con otro trabajador.
+  - El precio no se muestra ni se edita al crear o editar el turno: al agendar no se puede estimar
+    (decisión de Jean, 2026-12-23). Se guarda el del catálogo.
+  - No se puede quitar un servicio con cobros. Cambiar su trabajador mueve lo cobrado.
+  - Migración `00035` y schema local v10. Aplicada solo en la base local. El S25 pasó a v10 sin perder datos
+    (2026-12-23): turnos, servicios y cobros coinciden con el servidor local.
+  - Revisado en Expo web contra Supabase local: alta, reparto, cobros, anulación, cierre,
+    comisiones, estadísticas y vista del trabajador.
+  - Validado por Jean en el S25 (development build, 2026-12-23).
+  - _Despliegue pendiente: subir `00035` al host y después publicar la OTA, en ese orden._

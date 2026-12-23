@@ -21,4 +21,4 @@ Procedimientos: skills `turnos-supabase-migrations` (tabla o columna sincronizad
 `SCHEMA_VERSION`, triggers) y `turnos-domain-sync` (reglas offline-first, permisos, RLS).
 
 Código clave: `backend/supabase/functions/sync/index.ts` (`TABLE_NAMES`),
-`apps/mobile/src/database/sync.ts`, `packages/models/src/schema.ts` (`SCHEMA_VERSION = 4`).
+`apps/mobile/src/database/sync.ts`, `packages/models/src/schema.ts` (`SCHEMA_VERSION`, hoy 10).

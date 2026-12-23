@@ -214,10 +214,10 @@ export default function GalleryScreen() {
           onSelect={setDayIdx}
         />
         <View style={styles.agendaCards}>
-          <AppointmentCard time="14:30" clientName="Rocío Fernández" serviceName="Corte + Color" status="created" workerName="Sol Medina" colorIndex={0} onPress={() => {}} />
-          <AppointmentCard time="16:00" clientName="Ana Gómez" serviceName="Manicura" status="pending" workerName="Nico Alba" colorIndex={1} />
-          <AppointmentCard time="10:00" clientName="Marta Díaz" serviceName="Barba" status="in_progress" colorIndex={2} />
-          <AppointmentCard time="09:00" clientName="Cancelado" serviceName="Color" status="cancelled" />
+          <AppointmentCard time="14:30" clientName="Rocío Fernández" lines={[{ serviceName: 'Corte', workerName: 'Sol Medina' }, { serviceName: 'Color', workerName: 'Nico Alba' }]} status="created" colorIndex={0} onPress={() => {}} />
+          <AppointmentCard time="16:00" clientName="Ana Gómez" lines={[{ serviceName: 'Manicura', workerName: 'Nico Alba' }]} status="pending" colorIndex={1} />
+          <AppointmentCard time="10:00" clientName="Marta Díaz" lines={[{ serviceName: 'Barba' }]} shared status="in_progress" colorIndex={2} />
+          <AppointmentCard time="09:00" clientName="Cancelado" lines={[{ serviceName: 'Color' }]} status="cancelled" />
         </View>
         <WeekEmptyState />
       </Section>

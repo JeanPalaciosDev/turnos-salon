@@ -2,7 +2,7 @@
 area: Dominio y negocio
 tipo: Canónico
 resumen: "Qué ve y qué puede hacer un trabajador vinculado: datos que recibe, escrituras por RPC y pantallas."
-actualizado: 2026-12-15
+actualizado: 2026-12-23
 ---
 
 # Alcance del rol trabajador
@@ -13,7 +13,8 @@ Resumen del rol worker tal como quedó en diciembre de 2026. La regla de product
 ## Qué datos recibe (pull)
 
 - Su propio perfil y su registro de trabajador (`00007`).
-- Solo los turnos asignados a él (filtro por `worker_id` en `sync_pull` y RLS).
+- Solo los turnos en los que participa (`worker_in_appointment`, `00035`). De un turno compartido
+  recibe sus servicios y la marca `is_shared`, nunca los servicios ni los trabajadores ajenos.
 - El **nombre** de los clientes con al menos un turno suyo, sin teléfono ni notas (`00020`,
   decisión "Opción A" del 2026-12-08).
 - El catálogo de servicios completo (`sync_pull` no filtra `services` por rol) y las filas de
@@ -31,7 +32,8 @@ Resumen del rol worker tal como quedó en diciembre de 2026. La regla de product
 
 - Nada por el push genérico: `sync_push` lo rechaza.
 - Estado de sus turnos por RPC online: `set_own_appointment_status` y `complete_own_appointment`
-  (ver [[appointment-statuses]]).
+  (ver [[appointment-statuses]]). En un turno compartido no puede poner ni sacar Finalizado o
+  Ausente: lo hace el dueño (`00035`).
 - Canjear un código de vinculación (`redeem_worker_invite_code`, `00012`).
 
 ## Pantallas

@@ -14,12 +14,12 @@
 | Monorepo | En código | Turborepo + `@turnos/core` + `@turnos/models` + Expo + Supabase. `npm run verify` (build, tests, typecheck y lint estricto) en verde. Móvil y Supabase dependen de EAS/CLI. |
 | Dominio compartido | En código | Tipos, validadores, permisos owner/worker, estados de turno, cobros, comisiones por moneda y tasas de cambio en `packages/core`, con 106 tests en verde. La app suma 15 tests de repositorios (turnos y cobros) y `npm run test:sql` 22 pruebas del sync. |
 | Esquema remoto | Validado localmente | Migraciones `00001`–`00029` (catálogo en `knowledge/migrations-catalog.md`). En el host faltan de `00010` en adelante (Etapa 6 de la revisión integral). |
-| WatermelonDB/SQLite | En código | `SCHEMA_VERSION` 6. Base aislada por `business_id`, rol y `worker_id`; se reinicia al cambiar de ámbito. Sin development build nuevo para v5/v6. |
+| WatermelonDB/SQLite | En código | `SCHEMA_VERSION` 10. Base aislada por `business_id`, rol y `worker_id`; se reinicia al cambiar de ámbito. La v10 falta probarla en dispositivo. |
 | Sync offline | Validado localmente | Pull/push, Edge Function `sync`, cursor global, borrados lógicos en el pull y limpieza del alcance del trabajador. Falta E2E en dispositivo y contra el host. |
 | Auth y onboarding | Probado en dispositivo (local) | Email/password, SecureStore, alta del salón y vinculación del trabajador por código de 6 dígitos. |
 | ABM servicios, clientes y trabajadores | Parcial en dispositivo | Alta, edición, borrado lógico, importación de contactos y gestión de vinculación. Falta probar "Guardar cambios" en clientes y trabajadores (checklist §5–§6). Las pantallas se reescribieron el 2026-12-15 sobre piezas compartidas: falta repasarlas en el teléfono. |
-| Agenda y turnos | En código | Agenda diaria y semanal, cambio de estado por popover, turnos solapados permitidos (00034); el trabajador cambia el estado de sus turnos por RPC. |
-| Cobros, comisiones y dashboard | En código | Cobro por turno en varias monedas, comisiones por regla y por servicio, panel de ingresos. Nunca probado en dispositivo. |
+| Agenda y turnos | En código | Agenda diaria y semanal, cambio de estado por popover, turnos solapados permitidos (00034), un trabajador por servicio (00035); el trabajador cambia el estado de sus turnos por RPC. |
+| Cobros, comisiones y dashboard | En código | Cobros por servicio del turno en varias monedas (00035), comisiones por regla y por servicio, panel de ingresos. Cobros por servicio validados por Jean en el S25 (2026-12-23). |
 | Sistema de diseño | En código | Tema conmutable con 14 paletas (`src/theme`), fuentes Fraunces/Public Sans locales. Ver `steering/design.md`. |
 | Release | Bloqueado | Sin binario con el schema v5. Upload EAS bloqueado por `403` histórico; OTA sin decidir. |
 
@@ -66,6 +66,18 @@ backend/supabase/
   creación las filas remotas que el servidor devuelve en `updated`.
 - **Conflicto de slots:** no aplica desde 00034: un trabajador puede tener turnos cruzados (atiende clientas intercaladas). Se borró la exclusión GiST.
 - **Soft deletes:** `is_deleted` en services/workers/clients/appointments/payments. Desactivar servicio es `is_active=false`.
+
+### Turnos con varios trabajadores y cobros por servicio (00035)
+
+- `appointment_services.worker_id` vacío = el trabajador principal (`appointments.worker_id`, el del
+  primer servicio). Solo se guarda cuando es otro.
+- `payments.appointment_service_id` = servicio que paga. Vacío = cobro del turno entero (los
+  anteriores), repartido por precio.
+- `payments.payment_group_id` solo deja constancia de los cobros registrados en una misma acción:
+  cada uno se muestra y se anula por separado.
+- El precio del servicio no interviene en los cobros: es una aproximación.
+- El reparto vive en `packages/core/src/appointmentLines.ts`; cierre, comisiones y estadísticas lo
+  comparten. La duración de un servicio repartido cuenta una sola vez.
 
 ### RBAC
 
